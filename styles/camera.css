@@ -359,7 +359,9 @@ body.on #visorResultado {
     z-index: 4;
 }
 
-body.on.buscando #visorResultado {
+body.on.buscando #visorResultado,
+body.on.calibrando #visorResultado,
+body.on.calibrando #bar {
     display: none;
 }
 

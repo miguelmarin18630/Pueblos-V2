@@ -414,10 +414,11 @@ function pintarYa(){
   if(vis)a2hsTrasIdentificar();
   // El aviso depende del pueblo mostrado (o de un fallo global reciente), no de la última consulta suelta
   var sinRel=usarRelieve?(vis?(panVis(vis)===null&&sinRelK[clave(vis)]===true):(!pan&&Date.now()<bloqRel)):false;
+  var tipoVis=vis?(vis.t==="city"?"Ciudad":vis.t==="town"?"Villa":vis.t==="hamlet"?"Aldea":vis.t==="isolated_dwelling"?"Caserío":"Pueblo"):"";
   $("mejor").textContent=vis?vis.n:"—";
   $("mejor").style.color=vis?colorDe(vis):"";
   $("mejor").style.fontSize=Math.round(vis?Math.min(26,(SZ[vis.t]||30)*0.75):24)+"px";
-  $("lista").innerHTML=vis?'<div class="it"><span style="font-size:'+(SZL[vis.t]||15)+'px"><b style="color:'+colorDe(vis)+'">●</b> '+esc(vis.n)+'</span><span>'+vis.k.toFixed(0)+' km · ±'+vis.d.toFixed(1)+'°</span></div>':"";
+  $("lista").innerHTML=vis?'<div class="it"><span><b style="color:'+colorDe(vis)+'">●</b> '+tipoVis+'</span><span>'+(vis.k<10?vis.k.toFixed(1):Math.round(vis.k))+' km · ±'+vis.d.toFixed(1)+'°</span></div>':"";
   $("msg").textContent=fuera?"Apunta hacia el horizonte con el móvil en vertical.":!usarRelieve?"Relieve desactivado: se muestran los pueblos por dirección, sin comprobar si una montaña los tapa.":vis?(sinRel?"⚠ Sin datos de relieve"+(errRel?" ("+errRel+")":"")+": solo compruebo lo cercano (menos de 10 km).":"Relieve comprobado ("+fuenteRel+")"):pend?(panEnCurso?"Descargando el relieve de la zona… "+panProg:"Comprobando visibilidad…"):(sinRel?"No veo ningún pueblo cercano. Sin datos de relieve"+(errRel?" ("+errRel+")":"")+" no puedo comprobar lo lejano.":sinPueblos(pe,hdc,r));
   $("msg").className=(!fuera&&!vis&&!pend&&!sinRel)?"aviso":"";
   if(verPicos){
@@ -428,7 +429,7 @@ function pintarYa(){
     $("mejor").textContent=pm?"▲ "+pm.n:"—";
     $("mejor").style.color=pm?COLPK:"";
     $("mejor").style.fontSize="24px";
-    $("lista").innerHTML=pm?'<div class="it"><span style="font-size:17px"><b style="color:'+COLPK+'">▲</b> '+esc(pm.n)+'</span><span>'+Math.round(pm.e).toLocaleString("es-ES")+' m · '+(pm.dk<10?pm.dk.toFixed(1):Math.round(pm.dk))+' km</span></div>':"";
+    $("lista").innerHTML=pm?'<div class="it"><span><b style="color:'+COLPK+'">▲</b> Cumbre</span><span>'+Math.round(pm.e).toLocaleString("es-ES")+' m · '+(pm.dk<10?pm.dk.toFixed(1):Math.round(pm.dk))+' km</span></div>':"";
     $("msg").className=(pkEstado==="error"||(!fuera&&PK.length&&!pm&&pan))?"aviso":"";
     $("msg").textContent=fuera?"Baja un poco el móvil: apunta hacia la cumbre, no al cielo.":
       pkEstado==="cargando"&&!PK.length?"Descargando los picos de tu zona (radio de 80 km)…":
@@ -928,6 +929,7 @@ function salir(){try{clearTimeout(tTap);tapSel=null;$("toque").style.display="no
   $("cam").srcObject=null;
   a2hsOcultar();
   document.body.classList.remove("on");
+  document.body.classList.remove("calibrando");
   cerrarMas();
   cerrarOcho();$("cal").style.display="none";
   // Cerrar búsqueda y modo flecha
@@ -1027,7 +1029,7 @@ function reiniciarVivo(){
   if($("calVivoRange"))$("calVivoRange").value="0";
   if($("calVivoVal"))$("calVivoVal").textContent="0°";
   if($("calMetodos"))$("calMetodos").hidden=true;
-  if($("calMasToggle")){$("calMasToggle").setAttribute("aria-expanded","false");$("calMasToggle").textContent="Otros métodos guiados ▾"}
+  if($("calMasToggle")){$("calMasToggle").setAttribute("aria-expanded","false");$("calMasToggle").textContent="Métodos ▾"}
 }
 function aplicarVivo(delta){
   if(!calVivoSnap)reiniciarVivo();
@@ -1055,6 +1057,7 @@ function abrirCalibracion(){
   calVista(0);
   var cd=declinacion();
   $("caldecl").textContent="Declinación magnética (WMM2025): "+fmtDec(cd)+". Se aplica sola al rumbo.";
+  document.body.classList.add("calibrando");
   $("cal").style.display="block";
   ajustarMira();
 }
@@ -1069,12 +1072,13 @@ if($("eGps"))$("eGps").onclick=function(){
   avisar(pos&&typeof pos.accuracy==="number"?"📍 Ubicación activa (±"+Math.round(pos.accuracy)+" m)":"📍 Buscando señal de ubicación…",3000);
 };
 // Menú de métodos: cada opción abre su propia vista con los pasos
-// Con el panel de calibración abierto, la mira sube al centro del hueco libre para que no quede tapada.
-// Solo cambia su altura en pantalla: la dirección (izquierda/derecha) sigue siendo la del centro del móvil.
+// Con el panel de calibración abierto, la mira sube al centro del hueco libre solo si el panel llega cerca del centro.
 function ajustarMira(){
   var cal=$("cal"),m=$("mira");
   if(cal.style.display!=="block"||!document.body.classList.contains("on")){m.style.top="";return}
-  var topPanel=cal.getBoundingClientRect().top,hb=document.querySelector("main").getBoundingClientRect().bottom+28;
+  var topPanel=cal.getBoundingClientRect().top;
+  if(topPanel>=innerHeight*0.5+44){m.style.top="";return}
+  var hb=document.querySelector("main").getBoundingClientRect().bottom+28;
   var y=Math.min(Math.max((hb+topPanel)/2,hb+44),topPanel-44);
   if(y>hb)m.style.top=Math.round(y)+"px";else m.style.top="";
 }
@@ -1097,7 +1101,7 @@ if($("calMasToggle"))$("calMasToggle").onclick=function(){
   var ab=m.hidden;
   m.hidden=!ab;
   this.setAttribute("aria-expanded",ab?"true":"false");
-  this.textContent=ab?"Ocultar otros métodos ▴":"Otros métodos guiados ▾";
+  this.textContent=ab?"Métodos ▴":"Métodos ▾";
   ajustarMira();
 };
 if($("calVivoRange"))$("calVivoRange").oninput=function(){aplicarVivo(parseFloat(this.value)||0)};
@@ -1121,6 +1125,7 @@ if($("calVivoOk"))$("calVivoOk").onclick=function(){
   var d=calVivoDelta;
   calVivoSnap=null;calVivoDelta=0;
   $("calst").textContent="";
+  document.body.classList.remove("calibrando");
   $("cal").style.display="none";
   ajustarMira();
   pintar();
@@ -1330,7 +1335,7 @@ function calAndar(c){
 }
 $("calreset").onclick=function(){off=0;tab={};ocho8=false;calAnd=null;cal2={b:null,o:null};finCal("Calibración quitada")};
 $("ochocerrar").onclick=function(){calVista(0)};
-$("calcerrar").onclick=function(){if(calVivoDelta!==0)guardarOff();calVivoSnap=null;calVivoDelta=0;cerrarOcho();calAnd=null;cal2={b:null,o:null};$("calst").textContent="";$("cal").style.display="none";ajustarMira()};
+$("calcerrar").onclick=function(){if(calVivoDelta!==0)guardarOff();calVivoSnap=null;calVivoDelta=0;cerrarOcho();calAnd=null;cal2={b:null,o:null};$("calst").textContent="";document.body.classList.remove("calibrando");$("cal").style.display="none";ajustarMira()};
 // ---- Modo coche (se activa solo al detectar velocidad) ----
 var hdH=[],gT=0,modoCoche=false,velAlta=0,velBaja=0,posT=0,rumboGPS=null,velGPS=0,autoT=0,wl=null;
 function actualizarMarcha(c){

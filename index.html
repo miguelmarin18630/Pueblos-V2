@@ -267,33 +267,28 @@
 <div id="cal" role="dialog" aria-labelledby="calT" class="menu">
     <div id="calmenu">
         <div class="cal-cab">
-            <div>
+            <div class="cal-tit">
                 <h3 id="calT">Ajustar puntería</h3>
-                <p class="nota" id="caldecl"></p>
+                <b id="calVivoVal">0°</b>
             </div>
             <button id="calcerrar" type="button" aria-label="Cerrar calibración">✕</button>
         </div>
 
-        <!-- Ajuste rápido en vivo: desliza viendo la cámara hasta que encaje -->
         <div class="cal-vivo">
-            <div class="cal-vivo-cab">
-                <span>Desliza para alinear las etiquetas</span>
-                <b id="calVivoVal">0°</b>
-            </div>
             <div class="cal-vivo-ctrl">
                 <button id="calVivoMenos" type="button" aria-label="Mover 1 grado a la izquierda">−1°</button>
                 <input type="range" id="calVivoRange" min="-25" max="25" step="0.5" value="0" aria-label="Ajuste fino de brújula en grados">
                 <button id="calVivoMas" type="button" aria-label="Mover 1 grado a la derecha">+1°</button>
             </div>
             <div class="cal-vivo-acciones">
+                <button id="calMasToggle" type="button" aria-expanded="false">Métodos ▾</button>
                 <button id="calVivoDeshacer" type="button">Deshacer</button>
                 <button id="calVivoOk" type="button">✓ Listo</button>
             </div>
         </div>
 
-        <button id="calMasToggle" type="button" aria-expanded="false">Otros métodos guiados ▾</button>
-
         <div id="calMetodos" hidden>
+            <p class="nota" id="caldecl"></p>
             <button class="cm" id="cm1" type="button">
                 <span class="ic" aria-hidden="true">🎯</span>
                 <span>Con un lugar que veo<small>Recomendado: pones la mira sobre un pueblo conocido.</small></span>
