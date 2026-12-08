@@ -1,197 +1,201 @@
-/* ================= Portada ================= */
-#hero {
-    text-align: center;
-    padding: 22px 0 6px;
+/* ================= Portada (Desktop 2 columnas / Móvil 1 pantalla) ================= */
+body:not(.on) main {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: grid;
+    grid-template-columns: 1fr;
+    align-content: center;
+    gap: 20px;
+    max-width: 540px;
 }
 
-.logo {
-    width: 104px;
-    height: 104px;
-    display: block;
-    margin: 0 auto 14px;
-    filter: drop-shadow(0 14px 24px rgba(0, 0, 0, .5));
+@media (min-width: 880px) {
+    body:not(.on) main {
+        max-width: 1040px;
+        grid-template-columns: 1.15fr 0.85fr;
+        align-items: center;
+        gap: 48px;
+        padding: 40px 32px;
+    }
+}
+
+#hero {
+    text-align: left;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+}
+
+.hero-copy {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+}
+
+.hero-kicker {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--amber-bright);
 }
 
 #hero h1 {
-    font-size: 36px;
-    line-height: 1.1;
-    margin: 0 0 8px;
-    letter-spacing: -.5px;
-    background: linear-gradient(90deg, #ffe259, #ff9a9e 55%, #7ee8fa);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
+    font-size: clamp(2.15rem, 5.2vw, 3.35rem);
+    font-weight: 800;
+    line-height: 1.06;
+    margin: 0;
+    letter-spacing: -0.03em;
+    color: var(--text);
+    text-wrap: balance;
 }
 
-#hero p {
+.hero-sub {
     font-size: 16px;
-    line-height: 1.4;
-    margin: 0 auto 22px;
-    max-width: 30ch;
-    color: #dfe6ff;
+    line-height: 1.55;
+    margin: 0;
+    max-width: 40ch;
+    color: var(--text-soft);
 }
 
-#autor {
-    display: block;
-    margin: -4px 0 12px;
-    font-size: 12px;
-    line-height: 1.6;
-    letter-spacing: .04em;
-    color: #dfe6ff;
-    opacity: .7;
-    text-align: center;
+.hero-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    max-width: 420px;
+    margin-top: 4px;
 }
 
-#autor a {
-    color: inherit;
-    text-decoration: underline;
+.btn-primary {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    min-height: 58px;
+    padding: 14px 20px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--amber);
+    color: #090d12;
+    box-shadow: 0 10px 28px rgba(245, 158, 11, 0.22);
+    text-align: left;
 }
 
-#go {
-    background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+.btn-primary:hover {
+    background: var(--amber-bright);
 }
 
-@keyframes pulso {
-    0%, 100% {
-        box-shadow: 0 8px 22px rgba(221, 36, 118, .45), 0 0 0 0 rgba(255, 81, 47, .45);
-    }
-    50% {
-        box-shadow: 0 8px 22px rgba(221, 36, 118, .45), 0 0 0 14px rgba(255, 81, 47, 0);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    #go {
-        animation: none;
-    }
-}
-
-#go .go1 {
+.btn-primary .go1 {
     display: block;
     font-size: 17px;
     font-weight: 800;
     line-height: 1.2;
 }
 
-#go .go2 {
+.btn-primary .go2 {
     display: block;
     font-size: 12.5px;
-    font-weight: 500;
+    font-weight: 600;
     line-height: 1.3;
-    margin-top: 2px;
-    opacity: .95;
+    color: rgba(9, 13, 18, 0.78);
+}
+
+.hero-sec-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    width: 100%;
+}
+
+.btn-secondary,
+.btn-ghost {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.btn-secondary:hover,
+.btn-ghost:hover {
+    background: #17202c;
+    border-color: var(--border-strong);
+}
+
+.btn-secondary .ic,
+.btn-ghost .ic {
+    font-size: 16px;
+    line-height: 1;
+}
+
+#a2hsBtn[hidden] {
+    display: none;
+}
+
+/* ================= Bloque secundario / Herramientas ================= */
+#extras {
+    margin: 0;
+    padding: 18px;
+    background: rgba(17, 23, 32, 0.85);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
 }
 
 .pasos {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
-    margin: 8px 0 0;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
 }
 
 .pasos div {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    min-height: 28px;
-    min-width: 0;
-    padding: 3px 4px;
-    background: rgba(255, 255, 255, .1);
-    border: 1px solid rgba(255, 255, 255, .18);
-    border-radius: 10px;
-    text-align: center;
-    font-size: 11px;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 13px;
     font-weight: 600;
-    line-height: 1.1;
-    white-space: nowrap;
-    color: var(--texto);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
+    line-height: 1.3;
+    color: var(--text-soft);
+}
+
+.pasos b {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--amber-bright);
+    flex: none;
 }
 
 .pasos span {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
-.pasos b {
-    display: flex;
-    flex: none;
-    width: 16px;
-    height: 16px;
-    margin: 0;
-    border-radius: 50%;
-    align-items: center;
-    justify-content: center;
-    font-size: 10px;
-    color: #1b1040;
-    background: linear-gradient(135deg, #ffe259, #ff9a9e);
-}
-
-/* Botones secundarios de la portada */
-#vconsejos {
-    margin: 0;
-    border: 2px solid rgba(255, 226, 89, .5);
-    border-radius: 999px;
-    background: rgba(255, 226, 89, .12);
-    box-shadow: none;
-    color: #ffe98a;
-    font-size: 15.5px;
-    min-height: 48px;
-    padding: 10px 12px;
-}
-
-#vconsejos .ic {
-    font-size: 18px;
-}
-
-.fila-portada {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-top: 12px;
-}
-
-#probar, #cerrar {
-    border-radius: 999px;
-    background: transparent;
-    box-shadow: none;
-    border: 2px solid rgba(255, 255, 255, .32);
-    font-size: 13.5px;
-    font-weight: 600;
-    min-height: 44px;
-    padding: 8px 10px;
-    margin: 0;
-    line-height: 1.2;
-}
-
-#probres {
-    font-size: 13px;
-    line-height: 1.4;
-    margin-top: 8px;
-    text-align: center;
-    color: var(--amarillo);
-}
-
-.cnt {
-    font-size: 11px;
-    line-height: 1.4;
-    margin: 10px 0 0;
-    text-align: center;
-    color: #dfe6ff;
-    opacity: .6;
-}
-
-/* ================= Añadir / OpenStreetMap ================= */
+/* Desplegable de añadir / OSM */
 #faltan {
-    margin: 12px 0 0;
-    border: 1px solid rgba(255, 255, 255, .22);
-    border-radius: 14px;
-    background: rgba(255, 255, 255, .07);
-    text-align: left;
+    margin: 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.02);
     overflow: hidden;
 }
 
@@ -201,10 +205,9 @@
     gap: 8px;
     min-height: 44px;
     padding: 10px 14px;
-    font-size: 14.5px;
+    font-size: 14px;
     font-weight: 700;
-    line-height: 1.25;
-    color: var(--amarillo);
+    color: var(--text);
     cursor: pointer;
     list-style: none;
 }
@@ -217,7 +220,8 @@
     content: "▸";
     margin-left: auto;
     font-size: 13px;
-    transition: transform .15s;
+    color: var(--text-muted);
+    transition: transform 0.15s;
 }
 
 #faltan[open] > summary::after {
@@ -226,55 +230,115 @@
 
 #faltan .cuerpo {
     padding: 0 14px 14px;
+    border-top: 1px solid var(--border);
 }
 
 #faltan p {
     font-size: 13px;
-    line-height: 1.4;
-    margin: 0 0 4px;
-    color: #dfe6ff;
+    line-height: 1.45;
+    margin: 10px 0;
+    color: var(--text-muted);
+}
+
+.faltan-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
 }
 
 #osmact, #anadirb {
-    border-radius: 999px;
-    background: transparent;
-    border: 2px solid rgba(255, 255, 255, .35);
-    box-shadow: none;
-    font-size: 15px;
-    min-height: 46px;
-    padding: 10px;
-    margin-top: 8px;
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 13px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border);
+}
+
+#osmact:hover, #anadirb:hover {
+    background: rgba(255, 255, 255, 0.1);
 }
 
 #osmres {
     font-size: 13px;
     line-height: 1.45;
-    margin-top: 6px;
-    text-align: center;
-    color: var(--amarillo);
+    margin-top: 8px;
+    color: var(--amber-bright);
 }
 
-/* Pantallas bajas: la portada cabe sin desplazarse */
-@media (max-height: 700px) {
-    #hero {
-        padding-top: 4px;
-        gap: 7px;
-    }
+.fila-portada {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
 
-    #hero p {
-        display: none;
-    }
+#probar, #cerrar {
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-soft);
+    font-size: 13.5px;
+    font-weight: 600;
+}
 
-    .hero-actions {
-        gap: 8px;
+#probar:hover, #cerrar:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text);
+}
+
+#probres {
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: center;
+    color: var(--amber-bright);
+}
+
+#probres:empty {
+    display: none;
+}
+
+.cnt {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    line-height: 1.4;
+    margin: 2px 0 0;
+    text-align: left;
+    color: var(--text-muted);
+}
+
+#autor {
+    display: block;
+    margin: 0;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--text-muted);
+    text-align: left;
+}
+
+#autor a {
+    color: var(--text-soft);
+    text-decoration: underline;
+}
+
+.version-web {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    opacity: 0.7;
+}
+
+/* Pantallas móviles muy bajas: mantener portada cómoda */
+@media (max-width: 879px) and (max-height: 700px) {
+    body:not(.on) main {
+        gap: 14px;
+        padding-top: 14px;
     }
 
     .pasos {
         display: none;
-    }
-
-    #faltan {
-        margin-top: 10px;
     }
 
     .cnt {

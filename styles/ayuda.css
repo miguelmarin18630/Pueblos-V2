@@ -5,8 +5,8 @@
     inset: 0;
     z-index: 70;
     flex-direction: column;
-    background: #070a19;
-    color: #fff;
+    background: var(--bg);
+    color: var(--text);
 }
 
 #ayuda.abierta {
@@ -18,9 +18,9 @@
     align-items: center;
     gap: 10px;
     flex: none;
-    padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px;
-    background: rgba(7, 10, 25, .98);
-    border-bottom: 1px solid rgba(255, 255, 255, .16);
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 10px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
 }
 
 .ayuda-cab h2 {
@@ -28,7 +28,7 @@
     margin: 0;
     font-size: 16px;
     line-height: 1.2;
-    color: #fff;
+    color: var(--text);
 }
 
 .ayuda-cab .acciones {
@@ -44,31 +44,33 @@
     justify-content: center;
     gap: 6px;
     min-height: 40px;
+    width: auto;
     padding: 0 14px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, .28);
-    background: rgba(255, 255, 255, .10);
-    color: #fff;
-    font: 700 14px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text);
+    font: 600 13.5px/1 var(--font-sans);
     text-decoration: none;
     cursor: pointer;
 }
 
 .ayuda-cab a:hover,
 .ayuda-cab button:hover {
-    background: rgba(255, 255, 255, .18);
+    background: rgba(255, 255, 255, 0.12);
 }
 
 #ayudaPdf {
-    background: linear-gradient(135deg, #80ed99, #22c55e);
+    background: var(--emerald);
     border-color: transparent;
-    color: #04210f;
+    color: #062116;
+    font-weight: 700;
 }
 
 #ayudaCerrar {
     width: 40px;
     padding: 0;
-    font-size: 20px;
+    font-size: 18px;
 }
 
 #ayudaMarco {
@@ -76,7 +78,7 @@
     width: 100%;
     border: 0;
     display: block;
-    background: #070a19;
+    background: var(--bg);
 }
 
 body.ayuda-abierta {

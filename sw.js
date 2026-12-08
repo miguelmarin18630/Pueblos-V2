@@ -101,14 +101,18 @@ self.addEventListener('fetch', (event) => {
 
     // Navegación: red primero, y si no hay conexión, la copia guardada.
     if (req.mode === 'navigate') {
+        const esInicio = url.pathname === '/' || url.pathname.endsWith('/index.html');
         event.respondWith((async () => {
             try {
                 const res = await fetch(req);
-                const cache = await caches.open(CACHE_CODIGO);
-                cache.put('./index.html', res.clone()).catch(() => {});
+                if (res && res.ok) {
+                    const cache = await caches.open(CACHE_CODIGO);
+                    cache.put(esInicio ? './index.html' : req, res.clone()).catch(() => {});
+                }
                 return res;
             } catch (e) {
-                return (await caches.match('./index.html')) ||
+                return (await caches.match(esInicio ? './index.html' : req)) ||
+                       (await caches.match('./index.html')) ||
                        (await caches.match('./')) || Response.error();
             }
         })());
@@ -121,10 +125,14 @@ self.addEventListener('fetch', (event) => {
             const cache = await caches.open(CACHE_DATOS);
             const guardado = await cache.match(req);
             const red = fetch(req).then((res) => {
-                if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
+                if (res && res.ok) return cache.put(req, res.clone()).then(() => res).catch(() => res);
                 return res;
             }).catch(() => null);
-            return guardado || (await red) || Response.error();
+            if (guardado) {
+                event.waitUntil(red);
+                return guardado;
+            }
+            return (await red) || Response.error();
         })());
         return;
     }

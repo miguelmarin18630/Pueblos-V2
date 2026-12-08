@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>¿Qué pueblo es?</title>
 <meta name="description" content="Apunta con el móvil al horizonte y descubre qué pueblo o pico tienes delante.">
-<meta name="theme-color" content="#0b1026">
+<meta name="theme-color" content="#090d12">
 <meta name="color-scheme" content="dark">
 <meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="https://pueblos.marinweb.org/">
@@ -29,6 +29,9 @@
 
 <!-- El relieve se pide a Open-Meteo nada más arrancar: adelanta la conexión TLS -->
 <link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -45,106 +48,138 @@
 <link rel="stylesheet" href="styles/layout.css?v=69">
 <link rel="stylesheet" href="styles/camera.css?v=69">
 <link rel="stylesheet" href="styles/ayuda.css?v=69">
-
-<!-- La base de pueblos se necesita siempre: que empiece a descargarse ya -->
 </head>
 <body>
+<!-- Fondo topográfico sutil para la portada -->
+<div class="topo-bg" aria-hidden="true">
+    <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+        <path d="M-40,420 Q180,340 360,390 T760,330 T860,360" />
+        <path d="M-40,470 Q200,390 380,435 T760,385 T860,415" />
+        <path d="M-40,520 Q220,440 400,485 T760,445 T860,470" />
+        <path d="M-40,260 Q140,180 310,230 T640,160 T860,210" />
+        <path d="M-40,310 Q160,230 340,275 T680,220 T860,260" />
+        <path d="M-40,150 Q190,85 370,130 T710,90 T860,125" />
+    </svg>
+</div>
+
 <!-- Capas de cámara y etiquetas: se muestran al activar body.on -->
 <video id="cam" playsinline muted autoplay></video>
 <canvas id="sil" aria-hidden="true"></canvas>
 <div id="etq"></div>
-<div id="mira" aria-hidden="true"></div>
+<div id="mira" aria-hidden="true">
+    <span class="mira-n"></span>
+    <span class="mira-s"></span>
+    <span class="mira-o"></span>
+    <span class="mira-e"></span>
+</div>
 <div id="foco" aria-hidden="true"></div>
 
 <div id="giro" role="status">
-    📱 Pon el móvil en vertical
-    <small>La brújula y las etiquetas solo funcionan con el móvil en posición vertical.</small>
+    <span class="giro-ic" aria-hidden="true">📱</span>
+    <strong>Pon el móvil en vertical</strong>
+    <small>La brújula y las etiquetas funcionan con el móvil en posición vertical.</small>
 </div>
 <div id="toque" role="status" aria-live="polite"></div>
+
 <div id="leyenda" aria-hidden="true">
-    <div id="lgC"><i style="background:#ff4d6d"></i>ciudad</div>
-    <div id="lgP"><i style="background:#ffd60a"></i>pueblo</div>
-    <div id="lgA"><i style="background:#00e5ff"></i>aldea</div>
-    <div id="lgK"><i style="background:#80ed99"></i>pico</div>
+    <div id="lgC"><i style="background:#fb7185"></i>Ciudad</div>
+    <div id="lgP"><i style="background:#fbbf24"></i>Pueblo</div>
+    <div id="lgA"><i style="background:#38bdf8"></i>Aldea</div>
+    <div id="lgK"><i style="background:#34d399"></i>Pico</div>
 </div>
 
 <main>
-    <button id="plegar" type="button" aria-label="Ocultar o mostrar el panel" aria-expanded="true">▲</button>
+    <button id="plegar" type="button" aria-label="Ocultar o mostrar detalles" aria-expanded="true">▲</button>
 
-        <section id="hero">
-        <div class="hero-badge">🌄 ¿Qué pueblo es?</div>
-        <h1>Apunta al horizonte</h1>
-        <p>Descubre qué pueblo o pico tienes delante con la cámara de tu móvil.</p>
+    <section id="hero">
+        <div class="hero-copy">
+            <p class="hero-kicker">Visor topográfico · España offline</p>
+            <h1>Apunta al horizonte</h1>
+            <p class="hero-sub">Descubre al instante qué pueblo, aldea o cumbre tienes delante con la cámara, el relieve y la brújula de tu móvil.</p>
 
-        <div class="hero-actions">
-            <button id="go" type="button" class="btn-primary">
-                <span class="go1">Iniciar identificación</span>
-                <span class="go2">Activa GPS y brújula mientras la usas</span>
-            </button>
-            <button id="vconsejos" type="button" class="btn-secondary">
-                <span class="ic" aria-hidden="true">📘</span>
-                <span class="bs">Guía completa e instrucciones</span>
-            </button>
-            <button id="a2hsBtn" type="button" class="btn-secondary" hidden>
-                <span class="ic" aria-hidden="true">📲</span>
-                <span class="bs">Añadir a la pantalla de inicio</span>
-            </button>
+            <div class="hero-actions">
+                <button id="go" type="button" class="btn-primary">
+                    <span class="go1">Apuntar al horizonte</span>
+                    <span class="go2">Activa cámara, GPS y brújula mientras la usas</span>
+                </button>
+                <div class="hero-sec-row">
+                    <button id="buscarPortada" type="button" class="btn-ghost">
+                        <span class="ic" aria-hidden="true">🔍</span>
+                        <span class="bs">Buscar lugar</span>
+                    </button>
+                    <button id="vconsejos" type="button" class="btn-secondary">
+                        <span class="ic" aria-hidden="true">📘</span>
+                        <span class="bs">Guía completa</span>
+                    </button>
+                </div>
+                <button id="a2hsBtn" type="button" class="btn-ghost" hidden>
+                    <span class="ic" aria-hidden="true">📲</span>
+                    <span class="bs">Añadir a la pantalla de inicio</span>
+                </button>
+            </div>
         </div>
-
-        <small id="autor">Miguel Marín · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) · Elevación: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) · Relieve: <a href="https://dataspace.copernicus.eu/" target="_blank" rel="noopener">Copernicus DEM</a> · <a href="data/LICENCIA-DATOS.md" target="_blank" rel="noopener">licencia de los datos</a></small>
-        <small id="versionWeb" style="display:block;margin-top:4px;opacity:.6">web v??</small>
     </section>
 
     <div id="fila1">
-        <div id="rumbo"></div>
+        <div id="rumboWrap">
+            <div id="rumbo"></div>
+            <div id="cintaRumbo" aria-hidden="true"></div>
+        </div>
         <button id="buscar2" type="button" title="Buscar un pueblo o pico y ver hacia dónde apuntar" aria-label="Buscar pueblo o pico">
             <span aria-hidden="true">🔍</span><span>Buscar</span>
         </button>
         <button id="anadircam" type="button" title="Añadir un pueblo o pico que no aparezca" aria-label="Añadir un lugar">
-            <span aria-hidden="true">➕</span><span>Añadir</span>
+            <span aria-hidden="true">＋</span><span>Añadir</span>
         </button>
-        <button id="salir" type="button" title="Termina la identificación y apaga cámara, GPS y brújula">
-            <span aria-hidden="true">✕</span><span>Terminar</span>
+        <button id="salir" type="button" title="Termina la identificación y apaga cámara, GPS y brújula" aria-label="Terminar">
+            <span aria-hidden="true">✕</span><span>Salir</span>
         </button>
     </div>
 
     <div id="estado" aria-label="Estado de GPS, brújula y calibración">
-        <span id="eGps" class="ch n">GPS …</span>
-        <span id="eBrj" class="ch n">Brújula …</span>
-        <span id="eCal" class="ch n">Sin calibrar</span>
+        <button id="eGps" type="button" class="ch n">GPS …</button>
+        <button id="eBrj" type="button" class="ch n">Brújula …</button>
+        <button id="eCal" type="button" class="ch n">Sin calibrar</button>
     </div>
 
-    <!-- Tarjeta del destino de la búsqueda: va en el flujo del panel, debajo del
-         estado, para no tapar nunca el rumbo, el GPS ni la calibración -->
     <div id="invPanel" role="status" aria-live="polite">
         <div id="invNombre">Selecciona un destino</div>
         <div id="invDist">— km</div>
         <button id="invSalir" type="button">✕ Salir de la búsqueda</button>
     </div>
 
-    <div id="mejor" aria-live="polite" aria-atomic="true"></div>
-    <div id="lista"></div>
-    <div id="msg" role="status"></div>
-    <div id="brj"></div>
-    <button id="camReintentar" type="button" hidden>📷 Reintentar cámara</button>
-    <button id="camAbrirChrome" type="button" hidden>🌐 Abrir en Chrome</button>
-    <div id="info"></div>
+    <section id="visorResultado" aria-label="Lugar identificado">
+        <div class="res-cab">
+            <div id="mejor" aria-live="polite" aria-atomic="true"></div>
+            <button id="ajustarRapido" type="button" title="Ajustar puntería si el nombre está desplazado" aria-label="Ajustar brújula">
+                <span aria-hidden="true">🎯</span><span>Ajustar</span>
+            </button>
+        </div>
+        <div id="lista"></div>
+        <div id="msg" role="status"></div>
+        <div id="brj"></div>
+        <button id="camReintentar" type="button" hidden>📷 Reintentar cámara</button>
+        <button id="camAbrirChrome" type="button" hidden>🌐 Abrir en Chrome</button>
+        <div id="info"></div>
+    </section>
 
     <section id="extras">
         <div class="pasos">
-            <div title="Activa GPS y brújula"><b aria-hidden="true">1</b><span>Activa</span></div>
-            <div title="Apunta al horizonte"><b aria-hidden="true">2</b><span>Apunta</span></div>
-            <div title="Lee el nombre del pueblo"><b aria-hidden="true">3</b><span>Lee</span></div>
-            <div title="Busca el pueblo o pico con el botón «Buscar»"><b aria-hidden="true">4</b><span>Busca</span></div>
+            <div title="Activa GPS y brújula"><b>01</b><span>Activa sensores</span></div>
+            <div title="Apunta al horizonte"><b>02</b><span>Apunta al paisaje</span></div>
+            <div title="Lee el nombre del pueblo"><b>03</b><span>Identifica al vuelo</span></div>
+            <div title="Busca el pueblo o pico con el botón «Buscar»"><b>04</b><span>Encuentra destinos</span></div>
         </div>
 
         <details id="faltan">
             <summary id="faltaT">➕ ¿Falta algún pueblo o pico?</summary>
             <div class="cuerpo">
-                <p>Si ves uno que no aparece, puedes traerlo de OpenStreetMap o añadirlo a mano. Se guarda solo en este móvil. Para buscar te pido la ubicación (solo para saber qué hay cerca de ti).</p>
-                <button id="osmact" type="button">🔄 Actualizar desde OpenStreetMap</button>
+                <p>Si ves uno que no aparece, puedes traerlo de OpenStreetMap o añadirlo a mano. Se guarda solo en este móvil.</p>
+                <div class="faltan-btns">
+                    <button id="osmact" type="button">🔄 Actualizar de OpenStreetMap</button>
+                    <button id="anadirb" type="button">➕ Añadir a mano</button>
+                </div>
                 <div id="osmres" role="status" aria-live="polite"></div>
-                <button id="anadirb" type="button">➕ Añadir un lugar a mano</button>
             </div>
         </details>
 
@@ -155,11 +190,13 @@
         <div id="probres" role="status" aria-live="polite"></div>
 
         <p id="cnt" class="cnt"></p>
+        <small id="autor">Miguel Marín · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) · Elevación: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) · Relieve: <a href="https://dataspace.copernicus.eu/" target="_blank" rel="noopener">Copernicus DEM</a> · <a href="data/LICENCIA-DATOS.md" target="_blank" rel="noopener">licencia de los datos</a></small>
+        <small id="versionWeb" class="version-web">web v??</small>
     </section>
 
     <div id="zoom" role="group" aria-label="Zoom y enfoque de la cámara">
         <button id="zmas" type="button" title="Acercar (más zoom)">＋</button>
-        <span id="zval">Zoom ×1</span>
+        <span id="zval">×1</span>
         <button id="zmenos" type="button" title="Alejar (menos zoom)">−</button>
     </div>
 
@@ -169,100 +206,148 @@
         <button id="fauto" type="button">Auto</button>
     </div>
 
-    <!-- Botón capturar: debajo de los botones de zoom, lado derecho -->
-    <button id="capturar" type="button" title="Captura la vista actual con los nombres de los pueblos">
-        <span class="ic" aria-hidden="true">📷</span><span>Capturar</span>
+    <button id="capturar" type="button" title="Captura la vista actual con los nombres de los pueblos" aria-label="Capturar vista">
+        <span class="ic" aria-hidden="true">📷</span><span>Foto</span>
     </button>
 
     <nav id="bar" aria-label="Controles de la cámara">
+        <div id="aldeaGrupo" role="group" aria-label="Qué lugares mostrar">
+            <button id="soloPueblos" class="tg" type="button" aria-pressed="true" title="Se ven solo pueblos (sin aldeas ni caseríos)">
+                <span>Pueblos</span>
+            </button>
+            <button id="conAldeas" class="tg" type="button" aria-pressed="false" title="Se ven pueblos, aldeas y caseríos">
+                <span>+ Aldeas</span>
+            </button>
+            <button id="picosb" class="tg" type="button" aria-pressed="false" title="Mostrar u ocultar nombres de picos">
+                <span>⛰ Picos</span><span class="est" aria-hidden="true"></span>
+            </button>
+        </div>
         <button id="calbtn" type="button" title="Ajusta la brújula con un lugar que veas">
             <span class="ic" aria-hidden="true">🎯</span><span>Calibrar</span>
         </button>
-        <button id="picosb" class="tg" type="button" aria-pressed="false" title="Mostrar u ocultar nombres de picos">
-            <span class="ic" aria-hidden="true">⛰</span><span>Picos</span><span class="est" aria-hidden="true"></span>
+        <button id="masBtn" type="button" aria-expanded="false" aria-controls="masSheet" title="Más opciones de vista y herramientas">
+            <span class="ic" aria-hidden="true">⋯</span><span>Más</span>
         </button>
-        <button id="lejosb" class="tg" type="button" aria-pressed="false" aria-label="Más lejos: alcance 40 km" title="Alcance 40 km. Pulsa para ampliar a 80 km">
-            <span class="ic" aria-hidden="true">🔭</span><span>Más lejos</span><span class="est" aria-hidden="true"></span>
-        </button>
-        <button id="relb" class="tg" type="button" aria-pressed="true" aria-label="Relieve activado" title="Relieve activado: se ocultan los lugares tapados por montañas">
-            <span class="ic" aria-hidden="true">🏔</span><span>Relieve</span><span class="est" aria-hidden="true"></span>
-        </button>
-        <div id="aldeaGrupo" role="group" aria-label="Qué se muestra: solo pueblos o también aldeas">
-            <button id="soloPueblos" class="tg" type="button" aria-pressed="true" title="Se ven solo pueblos (sin aldeas ni caseríos)">
-                <span>Solo<br>pueblos</span>
-            </button>
-            <button id="conAldeas" class="tg" type="button" aria-pressed="false" title="Se ven pueblos, aldeas y caseríos">
-                <span>Con<br>aldeas</span>
-            </button>
-        </div>
     </nav>
 
-    <div id="toast" role="status" aria-live="polite"></div>
+    <!-- Hoja secundaria para opciones avanzadas sin sobrecargar la barra principal -->
+    <div id="masBackdrop" hidden></div>
+    <section id="masSheet" role="dialog" aria-modal="true" aria-labelledby="masTitulo" hidden>
+        <div class="sheet-grip" aria-hidden="true"></div>
+        <div class="sheet-cab">
+            <h3 id="masTitulo">Opciones de vista</h3>
+            <button id="masCerrar" type="button" aria-label="Cerrar opciones">✕</button>
+        </div>
+        <div class="mas-grid">
+            <button id="lejosb" class="tg" type="button" aria-pressed="false" aria-label="Más lejos: alcance 40 km" title="Alcance 40 km. Pulsa para ampliar a 80 km">
+                <span class="ic" aria-hidden="true">🔭</span>
+                <span class="mas-txt"><b>Alcance máximo</b><small>Amplía de 40 a 80 km</small></span>
+                <span class="est" aria-hidden="true"></span>
+            </button>
+            <button id="relb" class="tg" type="button" aria-pressed="true" aria-label="Relieve activado" title="Relieve activado: se ocultan los lugares tapados por montañas">
+                <span class="ic" aria-hidden="true">🏔</span>
+                <span class="mas-txt"><b>Ocultar tras montañas</b><small>Usa el relieve del terreno</small></span>
+                <span class="est" aria-hidden="true"></span>
+            </button>
+            <button id="masAnadir" type="button">
+                <span class="ic" aria-hidden="true">➕</span>
+                <span class="mas-txt"><b>Añadir un lugar</b><small>Si falta un pueblo o pico</small></span>
+            </button>
+            <button id="masGuia" type="button">
+                <span class="ic" aria-hidden="true">📘</span>
+                <span class="mas-txt"><b>Guía e instrucciones</b><small>Ayuda rápida y manual PDF</small></span>
+            </button>
+        </div>
+    </section>
 
-    </main>
+    <div id="toast" role="status" aria-live="polite"></div>
+</main>
 
 <!-- ================= Panel de calibración ================= -->
 <div id="cal" role="dialog" aria-labelledby="calT" class="menu">
     <div id="calmenu">
-        <h3 id="calT">Calibrar la brújula</h3>
-        <p>Elige cómo quieres calibrar. Al pulsar una opción te explico los pasos.</p>
-        <p class="nota" id="caldecl"></p>
-        <button class="cm" id="cm1" type="button">
-            <span class="ic" aria-hidden="true">🎯</span>
-            <span>Con un lugar que veo<small>Recomendado: pones la mira sobre un pueblo conocido.</small></span>
-        </button>
-        <button class="cm" id="cm2" type="button">
-            <span class="ic" aria-hidden="true">🚶</span>
-            <span>Andando o en coche<small>Se calibra sola al avanzar en línea recta.</small></span>
-        </button>
-        <button class="cm" id="cm3" type="button">
-            <span class="ic" aria-hidden="true">8</span>
-            <span>Hacer el 8 en el aire<small>Ajusta el sensor de la brújula del móvil.</small></span>
-        </button>
-        <button class="cm" id="cm4" type="button">
-            <span class="ic" aria-hidden="true">🏔</span>
-            <span>Con el horizonte<small>Compara las montañas de la cámara con el relieve.</small></span>
-        </button>
-        <button class="cm" id="cm5" type="button">
-            <span class="ic" aria-hidden="true">📐</span>
-            <span>Campo de visión<small>Ajusta dónde caen las etiquetas sobre la cámara.</small></span>
-        </button>
-        <div class="fila2">
+        <div class="cal-cab">
+            <div>
+                <h3 id="calT">Ajustar puntería</h3>
+                <p class="nota" id="caldecl"></p>
+            </div>
+            <button id="calcerrar" type="button" aria-label="Cerrar calibración">✕</button>
+        </div>
+
+        <!-- Ajuste rápido en vivo: desliza viendo la cámara hasta que encaje -->
+        <div class="cal-vivo">
+            <div class="cal-vivo-cab">
+                <span>Desliza para alinear las etiquetas</span>
+                <b id="calVivoVal">0°</b>
+            </div>
+            <div class="cal-vivo-ctrl">
+                <button id="calVivoMenos" type="button" aria-label="Mover 1 grado a la izquierda">−1°</button>
+                <input type="range" id="calVivoRange" min="-25" max="25" step="0.5" value="0" aria-label="Ajuste fino de brújula en grados">
+                <button id="calVivoMas" type="button" aria-label="Mover 1 grado a la derecha">+1°</button>
+            </div>
+            <div class="cal-vivo-acciones">
+                <button id="calVivoDeshacer" type="button">Deshacer</button>
+                <button id="calVivoOk" type="button">✓ Listo</button>
+            </div>
+        </div>
+
+        <button id="calMasToggle" type="button" aria-expanded="false">Otros métodos guiados ▾</button>
+
+        <div id="calMetodos" hidden>
+            <button class="cm" id="cm1" type="button">
+                <span class="ic" aria-hidden="true">🎯</span>
+                <span>Con un lugar que veo<small>Recomendado: pones la mira sobre un pueblo conocido.</small></span>
+            </button>
+            <button class="cm" id="cm2" type="button">
+                <span class="ic" aria-hidden="true">🚶</span>
+                <span>Andando o en coche<small>Se calibra sola al avanzar en línea recta.</small></span>
+            </button>
+            <button class="cm" id="cm3" type="button">
+                <span class="ic" aria-hidden="true">8</span>
+                <span>Hacer el 8 en el aire<small>Ajusta el sensor de la brújula del móvil.</small></span>
+            </button>
+            <button class="cm" id="cm4" type="button">
+                <span class="ic" aria-hidden="true">🏔</span>
+                <span>Con el horizonte<small>Compara las montañas de la cámara con el relieve.</small></span>
+            </button>
+            <button class="cm" id="cm5" type="button">
+                <span class="ic" aria-hidden="true">📐</span>
+                <span>Campo de visión<small>Ajusta dónde caen las etiquetas sobre la cámara.</small></span>
+            </button>
             <button id="calreset" type="button">Quitar calibración</button>
-            <button id="calcerrar" type="button">Cerrar</button>
         </div>
     </div>
 
     <div class="cv" id="calv1">
-        <button class="cback" type="button">← Otras opciones</button>
+        <button class="cback" type="button">← Volver al ajuste rápido</button>
         <h3>🎯 Con un lugar que veo</h3>
         <div class="cs"><b>1</b>Elige un lugar que veas</div>
         <select id="calsel" aria-label="Lugar de referencia"></select>
-        <div class="cs"><b>2</b><span>Pon la mira encima (el punto <span style="color:#ff2d95">●</span> rosa). Solo importa que quede alineada de lado a lado; la altura da igual.</span></div>
+        <div class="cs"><b>2</b><span>Pon la mira encima (el punto central). Solo importa la alineación de lado a lado.</span></div>
         <div class="cs"><b>3</b>Pulsa «Está en la mira»</div>
         <label class="chk"><input type="checkbox" id="cal2"> Usar dos lugares (más preciso)</label>
         <button id="calok" type="button">✓ Está en la mira</button>
     </div>
 
     <div class="cv" id="calv2">
-        <button class="cback" type="button">← Otras opciones</button>
+        <button class="cback" type="button">← Volver al ajuste rápido</button>
         <h3>🚶 Andando o en coche</h3>
         <div class="cs"><b>1</b>Pulsa «Empezar»</div>
-        <div class="cs"><b>2</b>Avanza en línea recta unos 30 m con el móvil en vertical apuntando hacia delante (en coche, que lo haga el acompañante)</div>
+        <div class="cs"><b>2</b>Avanza en línea recta unos 30 m con el móvil en vertical apuntando hacia delante</div>
         <div class="cs"><b>3</b>Al terminar se calibra sola</div>
         <button id="calgps" type="button">▶ Empezar</button>
     </div>
 
     <div class="cv" id="calv3">
-        <button class="cback" type="button">← Otras opciones</button>
+        <button class="cback" type="button">← Volver al ajuste rápido</button>
         <h3>8 Hacer el 8 en el aire</h3>
-        <div class="cs"><b>1</b>Dibuja un 8 en el aire girando la muñeca, unos 10 segundos</div>
+        <div class="cs"><b>1</b>Dibuja un 8 en el aire girando la muñeca unos 10 segundos</div>
         <div class="cs"><b>2</b>Sigue el punto amarillo de la figura</div>
         <div class="cs"><b>3</b>Cuando diga «✓ Brújula calibrada», pulsa «Listo»</div>
         <div id="ocho">
             <svg viewBox="0 0 120 70" width="150" height="88" aria-hidden="true">
-                <path id="p8" d="M15,35 C15,5 55,5 60,35 C65,65 105,65 105,35 C105,5 65,5 60,35 C55,65 15,65 15,35 Z" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="3"/>
-                <circle r="6" fill="#ffe259">
+                <path id="p8" d="M15,35 C15,5 55,5 60,35 C65,65 105,65 105,35 C105,5 65,5 60,35 C55,65 15,65 15,35 Z" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="3"/>
+                <circle r="6" fill="#fbbf24">
                     <animateMotion dur="3s" repeatCount="indefinite" path="M15,35 C15,5 55,5 60,35 C65,65 105,65 105,35 C105,5 65,5 60,35 C55,65 15,65 15,35 Z"/>
                 </circle>
             </svg>
@@ -272,7 +357,7 @@
     </div>
 
     <div class="cv" id="calv4">
-        <button class="cback" type="button">← Otras opciones</button>
+        <button class="cback" type="button">← Volver al ajuste rápido</button>
         <h3>🏔 Con el horizonte</h3>
         <div class="cs"><b>1</b>Apunta a un horizonte despejado con montañas, con el zoom en ×1 y el móvil recto</div>
         <div class="cs"><b>2</b>Pulsa «Alinear ahora»</div>
@@ -280,9 +365,9 @@
     </div>
 
     <div class="cv" id="calv5">
-        <button class="cback" type="button">← Otras opciones</button>
+        <button class="cback" type="button">← Volver al ajuste rápido</button>
         <h3>📐 Campo de visión</h3>
-        <div class="cs"><b>1</b><span>Pon la mira sobre un pueblo conocido que se vea hacia un lado de la pantalla.</span></div>
+        <div class="cs"><b>1</b><span>Pon la mira sobre un pueblo conocido hacia un lado de la pantalla.</span></div>
         <div class="cs"><b>2</b><span>Mueve el deslizador hasta que su etiqueta caiga justo encima del pueblo.</span></div>
         <div class="fovl"><span>Campo de visión</span><b id="fovv">69,4°</b></div>
         <input type="range" id="fovr" min="45" max="95" step="0.1" value="69.4" aria-label="Campo de visión en grados">
@@ -299,7 +384,7 @@
 <div id="anadir" role="dialog" aria-modal="true" aria-labelledby="anadirT">
     <div class="caja">
         <h2 id="anadirT">➕ Añadir un lugar</h2>
-        <p>Si ves un pueblo o un pico que no aparece, añádelo aquí. Se guarda solo en este móvil y se puede borrar cuando quieras.</p>
+        <p>Si ves un pueblo o un pico que no aparece, añádelo aquí. Se guarda solo en este móvil y puedes borrarlo cuando quieras.</p>
 
         <div>
             <label for="anom">Nombre</label>
@@ -343,8 +428,6 @@
             <button id="ausar" type="button">🧭 Usar el rumbo actual</button>
         </div>
 
-
-
         <div class="btns">
             <button id="aadd" type="button">✓ Añadir</button>
             <button id="acerra" type="button">Cerrar</button>
@@ -373,13 +456,13 @@
 
 <div id="permisos" role="dialog" aria-modal="true" aria-labelledby="permT">
     <h2 id="permT">Antes de empezar</h2>
-    <p>Para funcionar, la app necesita tres permisos. Tu móvil te los pedirá al pulsar «Iniciar identificación»: pulsa «Permitir» en cada uno.</p>
+    <p>Para funcionar, la app necesita tres permisos al pulsar «Apuntar al horizonte».</p>
     <ul>
         <li><span class="pi" aria-hidden="true">🧭</span><span><b>Brújula</b><br>Para saber hacia dónde apuntas. Sin ella no puedo saber qué pueblo tienes delante.</span></li>
-        <li><span class="pi" aria-hidden="true">📍</span><span><b>Ubicación</b><br>Para saber dónde estás y buscar los pueblos y el relieve a tu alrededor. Solo se usa mientras la app está abierta.</span></li>
-        <li><span class="pi" aria-hidden="true">📷</span><span><b>Cámara</b><br>Para ver lo que apuntas y poner los nombres sobre la imagen. La imagen no sale de tu móvil y no se guarda.</span></li>
+        <li><span class="pi" aria-hidden="true">📍</span><span><b>Ubicación</b><br>Para saber dónde estás y cargar los pueblos y el relieve cercanos. Solo mientras la app está abierta.</span></li>
+        <li><span class="pi" aria-hidden="true">📷</span><span><b>Cámara</b><br>Para mostrar los nombres sobre el paisaje. La imagen no sale de tu móvil ni se guarda.</span></li>
     </ul>
-    <p><b>Los tres son necesarios:</b> si rechazas alguno, la app no podrá identificar pueblos. Si lo rechazas sin querer, puedes volver a activarlo en los ajustes del navegador o del móvil.</p>
+    <p>Si rechazas alguno por error, puedes activarlo luego en los ajustes del navegador o del móvil.</p>
     <button id="permok" type="button">Entendido, continuar</button>
     <button id="permno" type="button">Ahora no</button>
 </div>
@@ -411,22 +494,16 @@
     </div>
     <h3>Consejos</h3>
     <ul>
-        <li><span class="pi" aria-hidden="true">👆</span><span>Apunta al horizonte con el móvil en vertical. El nombre grande es el pueblo que está bajo el punto rosa de la mira.</span></li>
-        <li><span class="pi" aria-hidden="true">🎯</span><span>Si el nombre no coincide con lo que ves, calibra la brújula.</span></li>
-        <li><span class="pi" aria-hidden="true">📊</span><span>La franja de arriba dice cuándo fiarte: <b>GPS</b>, <b>Brújula</b> (con su margen de error) y si está <b>Calibrada</b>.</span></li>
-        <li><span class="pi" aria-hidden="true">🔍</span><span>Toca la pantalla para enfocar; pellizca para hacer zoom.</span></li>
+        <li><span class="pi" aria-hidden="true">👆</span><span>Apunta al horizonte en vertical. Abajo verás el nombre del lugar que cae en el punto central de la mira.</span></li>
+        <li><span class="pi" aria-hidden="true">🎯</span><span>Si el nombre no coincide, pulsa <b>Ajustar</b> o <b>Calibrar</b> y desliza hasta que encaje.</span></li>
+        <li><span class="pi" aria-hidden="true">🔍</span><span>Toca el paisaje para enfocar y pellizca para hacer zoom.</span></li>
     </ul>
-    <h3>Botones de la cámara</h3>
+    <h3>Controles de la cámara</h3>
     <ul>
-        <li><span class="pi" aria-hidden="true">🎯</span><span><b>Calibrar</b>: abre las formas de corregir la brújula y te explica los pasos.</span></li>
-        <li><span class="pi" aria-hidden="true">🏘</span><span><b>Solo pueblos / Con aldeas</b>: elige si quieres ver solo pueblos (por defecto) o también aldeas y caseríos.</span></li>
-        <li><span class="pi" aria-hidden="true">⛰</span><span><b>Picos</b> (Sí/No): muestra los nombres de los picos con su altura.</span></li>
-        <li><span class="pi" aria-hidden="true">🔭</span><span><b>Más lejos</b> (40 km / 80 km): amplía hasta dónde busca pueblos.</span></li>
-        <li><span class="pi" aria-hidden="true">🏔</span><span><b>Relieve</b> (Sí/No): oculta los lugares tapados por montañas, también en la lista de «Buscar». Si lo apagas, se muestran todos por dirección.</span></li>
-        <li><span class="pi" aria-hidden="true">🔍</span><span><b>Buscar</b>: busca un pueblo o pico por nombre y te dice hacia dónde apuntar con una flecha.</span></li>
-        <li><span class="pi" aria-hidden="true">＋</span><span><b>Zoom</b>: los botones ＋ y − (a la derecha) acercan y alejan la cámara.</span></li>
-        <li><span class="pi" aria-hidden="true">◎</span><span><b>Foco</b>: la barra de la izquierda ajusta la distancia de enfoque; «Auto» la deja automática.</span></li>
-        <li><span class="pi" aria-hidden="true">✕</span><span><b>Terminar</b> (arriba a la derecha): apaga cámara, GPS y brújula.</span></li>
+        <li><span class="pi" aria-hidden="true">🏘</span><span><b>Pueblos / + Aldeas / ⛰ Picos</b>: cambia al instante qué tipo de lugares aparecen.</span></li>
+        <li><span class="pi" aria-hidden="true">🎯</span><span><b>Calibrar</b>: ajuste en vivo deslizando, con un pueblo conocido o con el horizonte.</span></li>
+        <li><span class="pi" aria-hidden="true">⋯</span><span><b>Más</b>: amplía el alcance a 80 km, activa/desactiva el relieve, añade lugares o abre la guía PDF.</span></li>
+        <li><span class="pi" aria-hidden="true">🔍</span><span><b>Buscar</b>: localiza un pueblo o pico por nombre y síguelo con la flecha.</span></li>
     </ul>
     <button id="guiaok" type="button">Entendido</button>
 </div>
@@ -446,7 +523,7 @@
 <div id="adios" role="dialog" aria-modal="true" aria-labelledby="adiosT">
     <div class="emoji" aria-hidden="true">👋</div>
     <h2 id="adiosT">Hasta pronto</h2>
-    <p>La cámara, la ubicación y la brújula están apagadas. Para cerrar del todo, quita la app desde el selector de apps (en iPhone, desliza hacia arriba desde el borde inferior).</p>
+    <p>La cámara, la ubicación y la brújula están apagadas. Para cerrar del todo, quita la app desde el selector de apps.</p>
     <button id="volver" type="button">Volver</button>
 </div>
 
@@ -455,10 +532,8 @@
 </noscript>
 
 <script>
-/* Vigilante: si el motor de la app no arranca (caché vieja, error o red lenta),
-   se avisa con un botón de recarga en vez de dejar botones muertos. */
-window.__motorListo = false;   // el motor se ha ejecutado entero
-window.__motorCargado = false; // el archivo app.js ha llegado y ha empezado
+window.__motorListo = false;
+window.__motorCargado = false;
 window.__errorMotor = [];
 window.addEventListener('error', function (e) {
   window.__errorMotor.push((e.message || '') + ' @ ' + (e.filename || '') + ':' + (e.lineno || ''));
@@ -469,7 +544,6 @@ window.addEventListener('unhandledrejection', function (e) {
 function __comprobarMotor() {
   if (window.__motorListo) return;
   if (!window.__motorCargado) {
-    // Ni siquiera ha llegado app.js: casi seguro una copia antigua en la caché
     var d0 = document.getElementById('__falla');
     if (!d0) {
       d0 = document.createElement('div');
@@ -482,7 +556,6 @@ function __comprobarMotor() {
     d0.onclick = function () { location.reload(true); };
     return;
   }
-  // El motor empezó pero no terminó: hay un error. Se muestra con el detalle.
   var d = document.getElementById('__falla');
   if (!d) {
     d = document.createElement('div');
@@ -497,15 +570,13 @@ function __comprobarMotor() {
 setTimeout(__comprobarMotor, 9000);
 </script>
 
-<!-- Datos: la base de pueblos (3,8 MB) se descarga una vez y queda guardada en el móvil.
-     El motor (app.js) la pide por su cuenta y no bloquea la pantalla. -->
 <script defer src="scripts/app.js?v=69"></script>
 
-<!-- ================= Diálogo de búsqueda: buscar pueblo o pico por nombre ================= -->
+<!-- ================= Diálogo de búsqueda ================= -->
 <div id="buscar" role="dialog" aria-modal="true" aria-labelledby="buscarT" style="display:none;">
     <div class="caja">
         <h2 id="buscarT">🔍 Buscar pueblo o pico</h2>
-        <p id="buscarIntro">Escribe parte del nombre y elige uno de la lista. Solo se muestran los lugares a menos de 80 km de ti (para eso te pido la ubicación). La flecha te dirá hacia dónde está.</p>
+        <p id="buscarIntro">Escribe parte del nombre y elige uno de la lista (a menos de 80 km). La flecha te indicará hacia dónde apuntar.</p>
 
         <div>
             <label for="buscarTexto">Nombre</label>
@@ -523,7 +594,6 @@ setTimeout(__comprobarMotor, 9000);
 
         <div class="resul">
             <label>Resultados</label>
-            <!-- se rellena con JavaScript al escribir -->
             <div id="buscarLista"></div>
         </div>
 
@@ -544,7 +614,7 @@ setTimeout(__comprobarMotor, 9000);
     </div>
 </div>
 
-<!-- Aviso para añadir la web a la pantalla de inicio: una sola vez, tras identificar algo -->
+<!-- Aviso para añadir la web a la pantalla de inicio -->
 <div id="a2hs" role="dialog" aria-labelledby="a2hsT" aria-describedby="a2hsP" aria-hidden="true">
     <button id="a2hsX" type="button" aria-label="Cerrar el aviso">✕</button>
     <div class="a2hs-cab">

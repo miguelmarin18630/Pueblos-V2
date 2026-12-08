@@ -325,6 +325,23 @@ function actualizarEstado(){
   [["eGps",g],["eBrj",b],["eCal",c]].forEach(function(x){var e=$(x[0]);e.className="ch "+x[1][0];e.textContent=x[1][1]});
 }
 actAldeasBtn();
+var RUMBO_PUNTOS=[[0,"N"],[45,"NE"],[90,"E"],[135,"SE"],[180,"S"],[225,"SO"],[270,"O"],[315,"NO"]];
+var cintaC="";
+function pintarCintaRumbo(hdc){
+  var el=$("cintaRumbo");if(!el)return;
+  var r=Math.round(hdc)%360;if(r<0)r+=360;
+  var items=[];
+  RUMBO_PUNTOS.forEach(function(pt){
+    var d=((pt[0]-r+540)%360)-180;
+    if(Math.abs(d)<=52)items.push({d:d,t:pt[1]});
+  });
+  items.sort(function(a,b){return a.d-b.d});
+  var html=items.map(function(it){
+    var act=Math.abs(it.d)<=15?' class="cr-act"':'';
+    return '<span'+act+'>'+it.t+'</span>';
+  }).join("");
+  if(html!==cintaC){cintaC=html;el.innerHTML=html}
+}
 var rafP=0;
 // Agrupa todas las peticiones de repintado en un solo dibujo por fotograma
 function pintar(){
@@ -340,7 +357,8 @@ function pintarYa(){
   var hdc=rumboC();
   if(!panEnCurso&&Date.now()>=panBloq&&(!pan||pan.alc!==alcance||Math.abs(envolver(hdc-pan.c))>25||dst(pan.la,pan.lo,pos.latitude,pos.longitude)>1.5||(pan.paso>1&&Date.now()-pan.t>8000&&omLibres()>120)))construirPano();
   // Los grados van primero: en pantallas estrechas el chip se recorta y así nunca se pierde el rumbo
-  $("rumbo").textContent=Math.round(hdc)+"° · Incl. "+Math.round(pitF)+"°";
+  $("rumbo").textContent=Math.round(hdc)+"° · "+Math.round(pitF)+"°";
+  pintarCintaRumbo(hdc);
   actualizarEstado();
   var av=[];
   if(prec!==null){if(prec<0)av.push("Brújula sin calibrar: dibuja un 8 con el móvil.");else if(prec>20)av.push("Brújula poco precisa (±"+Math.round(prec)+"°): dibuja un 8 con el móvil.")}
@@ -363,27 +381,43 @@ function pintarYa(){
   var r=[],vis=null,pend=false,i,fuera=(pit<-40||pit>(verPicos?55:30));
   if(!fuera&&!verPicos){
     // Prefiltro rápido por recuadro (la base local puede tener decenas de miles de localidades y esto corre 10 veces/s)
-    var dmax=alcance,dLa=dmax/111,dLo=dmax/(111*Math.max(0.2,Math.cos(pe.latitude*R))),tol=tolMira();
-    r=enRecuadro(pe.latitude,pe.longitude,dLa,dLo).filter(function(p){return Math.abs(p[1]-pe.latitude)<dLa&&Math.abs(p[2]-pe.longitude)<dLo}).map(function(p){return{t:p[3]||"city",n:p[0],la:p[1],lo:p[2],d:dif(brg(pe.latitude,pe.longitude,p[1],p[2]),hdc),k:dst(pe.latitude,pe.longitude,p[1],p[2])}})
-      .filter(function(p){return p.d<=tol&&p.k>0.5&&p.k<=alcance&&(verAldeas||(p.t!=="hamlet"&&p.t!=="isolated_dwelling"))&&!((p.t==="hamlet"||p.t==="isolated_dwelling")&&p.k>12)})
-      .sort(cmpMira).slice(0,modoCoche?4:8);
+    var z=(typeof zoom==="number"&&zoom>1)?zoom:1;
+    var dmax=alcance,dLa=dmax/111,dLo=dmax/(111*Math.max(0.2,Math.cos(pe.latitude*R))),tol=Math.max(0.65,tolMira()/z);
+    var fP=fEff(),vMaxP=Math.atan(innerHeight*0.5/fP)/R+3;
+    r=enRecuadro(pe.latitude,pe.longitude,dLa,dLo).filter(function(p){return Math.abs(p[1]-pe.latitude)<dLa&&Math.abs(p[2]-pe.longitude)<dLo}).map(function(p){
+      var k=dst(pe.latitude,pe.longitude,p[1],p[2]),d=dif(brg(pe.latitude,pe.longitude,p[1],p[2]),hdc),t=p[3]||"city",dv=0,inV=true;
+      if(pan){var elC=elevC[p[1].toFixed(4)+","+p[2].toFixed(4)];if(typeof elC==="number"){var el=Math.atan2(elC+10-pan.H0-Math.pow(k*1000,2)/14.6e6,k*1000)/R;dv=Math.abs(el-pitF);if(dv>vMaxP)inV=false}}
+      var sc=Math.sqrt(d*d+0.35*dv*dv)+Math.min(k,40)*0.02;
+      return{t:t,n:p[0],la:p[1],lo:p[2],d:d,k:k,dv:dv,sc:sc,inV:inV};
+    })
+      .filter(function(p){return p.inV&&p.d<=tol&&p.k>0.5&&p.k<=alcance&&(verAldeas||(p.t!=="hamlet"&&p.t!=="isolated_dwelling"))&&!((p.t==="hamlet"||p.t==="isolated_dwelling")&&p.k>12)})
+      .sort(function(a,b){return (a.sc-b.sc)||(a.k-b.k)}).slice(0,modoCoche?4:8);
+    var prevVis=null;
     for(i=0;i<r.length;i++){
       var v=estadoVis(r[i]);
-      if(v===true){vis=r[i];break}
-      if(v===undefined){
+      if(v===true){
+        if(!vis)vis=r[i];
+        if(selVis&&r[i].n===selVis.n&&Math.abs(r[i].la-selVis.la)<1e-6&&Math.abs(r[i].lo-selVis.lo)<1e-6)prevVis=r[i];
+        if(vis&&prevVis)break;
+      }
+      if(v===undefined&&!vis){
         pend=true;lanzarVis(r[i]);
         if(i+1<r.length&&estadoVis(r[i+1])===undefined)lanzarVis(r[i+1]);
         break;
       }
     }
+    if(vis&&prevVis&&prevVis!==vis&&prevVis.sc<=vis.sc+0.45&&Date.now()-selVisT<1500)vis=prevVis;
   }
+  if(vis){if(!selVis||selVis.n!==vis.n||Math.abs(selVis.la-vis.la)>1e-6||Math.abs(selVis.lo-vis.lo)>1e-6)selVisT=Date.now()}
+  else selVisT=0;
   selVis=vis;
   if(vis)a2hsTrasIdentificar();
   // El aviso depende del pueblo mostrado (o de un fallo global reciente), no de la última consulta suelta
   var sinRel=usarRelieve?(vis?(panVis(vis)===null&&sinRelK[clave(vis)]===true):(!pan&&Date.now()<bloqRel)):false;
   $("mejor").textContent=vis?vis.n:"—";
-  $("mejor").style.fontSize=Math.round(vis?(SZ[vis.t]||32)*0.8:28)+"px";
-  $("lista").innerHTML=vis?'<div class="it" style="border-left-color:'+colorDe(vis)+'"><span style="font-size:'+(SZL[vis.t]||15)+'px"><b style="color:'+colorDe(vis)+'">●</b> '+esc(vis.n)+'</span><span>'+vis.k.toFixed(0)+' km · ±'+vis.d.toFixed(1)+'°</span></div>':"";
+  $("mejor").style.color=vis?colorDe(vis):"";
+  $("mejor").style.fontSize=Math.round(vis?Math.min(26,(SZ[vis.t]||30)*0.75):24)+"px";
+  $("lista").innerHTML=vis?'<div class="it"><span style="font-size:'+(SZL[vis.t]||15)+'px"><b style="color:'+colorDe(vis)+'">●</b> '+esc(vis.n)+'</span><span>'+vis.k.toFixed(0)+' km · ±'+vis.d.toFixed(1)+'°</span></div>':"";
   $("msg").textContent=fuera?"Apunta hacia el horizonte con el móvil en vertical.":!usarRelieve?"Relieve desactivado: se muestran los pueblos por dirección, sin comprobar si una montaña los tapa.":vis?(sinRel?"⚠ Sin datos de relieve"+(errRel?" ("+errRel+")":"")+": solo compruebo lo cercano (menos de 10 km).":"Relieve comprobado ("+fuenteRel+")"):pend?(panEnCurso?"Descargando el relieve de la zona… "+panProg:"Comprobando visibilidad…"):(sinRel?"No veo ningún pueblo cercano. Sin datos de relieve"+(errRel?" ("+errRel+")":"")+" no puedo comprobar lo lejano.":sinPueblos(pe,hdc,r));
   $("msg").className=(!fuera&&!vis&&!pend&&!sinRel)?"aviso":"";
   if(verPicos){
@@ -392,8 +426,9 @@ function pintarYa(){
     var pm=(!fuera&&PK.length)?picoMira(pe,hdc):null;
     if(pm)a2hsTrasIdentificar();
     $("mejor").textContent=pm?"▲ "+pm.n:"—";
-    $("mejor").style.fontSize=pm?"28px":"28px";
-    $("lista").innerHTML=pm?'<div class="it" style="border-left-color:'+COLPK+'"><span style="font-size:17px"><b style="color:'+COLPK+'">▲</b> '+esc(pm.n)+'</span><span>'+Math.round(pm.e).toLocaleString("es-ES")+' m · '+(pm.dk<10?pm.dk.toFixed(1):Math.round(pm.dk))+' km</span></div>':"";
+    $("mejor").style.color=pm?COLPK:"";
+    $("mejor").style.fontSize="24px";
+    $("lista").innerHTML=pm?'<div class="it"><span style="font-size:17px"><b style="color:'+COLPK+'">▲</b> '+esc(pm.n)+'</span><span>'+Math.round(pm.e).toLocaleString("es-ES")+' m · '+(pm.dk<10?pm.dk.toFixed(1):Math.round(pm.dk))+' km</span></div>':"";
     $("msg").className=(pkEstado==="error"||(!fuera&&PK.length&&!pm&&pan))?"aviso":"";
     $("msg").textContent=fuera?"Baja un poco el móvil: apunta hacia la cumbre, no al cielo.":
       pkEstado==="cargando"&&!PK.length?"Descargando los picos de tu zona (radio de 80 km)…":
@@ -784,7 +819,7 @@ function actualizarConteos(){
   if(!baseLista()){el.textContent="Base de datos: cargando…";return}
   var np=contarLocalidades(),nk=contarPicosBase();
   var t="Base de datos: "+np.toLocaleString("es-ES")+" localidades";
-  if(nk===null)t+=" · cargando picos…";
+  if(nk===null)t+=pkBaseErr?" · picos no disponibles.":" · cargando picos…";
   else if(nk>0)t+=" y "+nk.toLocaleString("es-ES")+" picos.";
   else t+=" · picos no disponibles.";
   el.textContent=t;
@@ -795,26 +830,27 @@ function actualizarConteos(){
 // añadidos a mano, los ajustes y la última ubicación, que son datos del usuario.
 var VERSION_DATOS="1.6.3-v28";
 var recargarDatos=false;
+var limpiezaP=null;
 function limpiarDatosViejos(){
   var ya=false;
   try{ya=localStorage.getItem("versionDatos")===VERSION_DATOS}catch(e){}
   if(ya)return Promise.resolve(false);
+  var tareas=[];
   // Cachés del navegador y service worker de versiones anteriores
   try{
-    if(window.caches&&caches.keys)caches.keys().then(function(ks){
-      ks.forEach(function(k){try{caches.delete(k)}catch(e){}});
-    },function(){});
+    if(window.caches&&caches.keys)tareas.push(caches.keys().then(function(ks){
+      return Promise.all(ks.map(function(k){return caches.delete(k).catch(function(){})}));
+    }).catch(function(){}));
   }catch(e){}
   try{
-    if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)navigator.serviceWorker.getRegistrations().then(function(rs){
-      rs.forEach(function(r){try{r.unregister()}catch(e){}});
-    },function(){});
+    if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)tareas.push(navigator.serviceWorker.getRegistrations().then(function(rs){
+      return Promise.all(rs.map(function(r){return r.unregister().catch(function(){})}));
+    }).catch(function(){}));
   }catch(e){}
   // Relieve guardado en el móvil (localStorage) y copias derivadas (IndexedDB)
   try{
     Object.keys(localStorage).forEach(function(k){if(k.indexOf("dem:")===0)localStorage.removeItem(k)});
   }catch(e){}
-  var tareas=[];
   try{
     tareas.push(bdAll("dem3:").then(function(todo){
       var ks=Object.keys(todo||{});
@@ -822,10 +858,11 @@ function limpiarDatosViejos(){
     }));
     tareas.push(bdDel(["pueblosParseados","picos","elevP","demIdx3"]));
   }catch(e){}
-  return Promise.all(tareas).catch(function(){}).then(function(){
+  limpiezaP=Promise.all(tareas).catch(function(){}).then(function(){
     try{localStorage.setItem("versionDatos",VERSION_DATOS)}catch(e){}
     return true;
   });
+  return limpiezaP;
 }
 // La base de pueblos (data/pueblos.js) se guarda en el móvil (IndexedDB) la primera vez.
 // A partir de ahí se lee del propio teléfono: no hay que descargarla ni esperar.
@@ -851,7 +888,7 @@ function limpiarDatosViejos(){
       var m=/window\.DATOS_PUEBLOS\s*=\s*"([\s\S]*)"\s*;?\s*$/.exec(crudo);
       if(!m)throw new Error("formato desconocido");
       // Se deshacen los escapes del literal de JavaScript
-      return m[1].replace(/\\n/g,"\n").replace(/\\"/g,'"').replace(/\\\\/g,"\\");
+      return m[1].replace(/\\([nrt"\\])/g,function(_,c){return c==="n"?"\n":c==="r"?"\r":c==="t"?"\t":c});
     });
   }
   (async function(){
@@ -891,16 +928,18 @@ function salir(){try{clearTimeout(tTap);tapSel=null;$("toque").style.display="no
   $("cam").srcObject=null;
   a2hsOcultar();
   document.body.classList.remove("on");
+  cerrarMas();
   cerrarOcho();$("cal").style.display="none";
   // Cerrar búsqueda y modo flecha
   $("buscar").style.display="none";buscarSel=null;desactivarInv();
   $("go").style.display="";
-  limpiarEtq();pan=null;hzOff=0;hzPrev=null;hzDet=null;dibujarSilueta(0);
+  limpiarEtq();pan=null;selVis=null;selVisT=0;hzOff=0;hzPrev=null;hzDet=null;dibujarSilueta(0);
   verPicos=false;actAldeasBtn();document.body.classList.remove("picos");$("picosb").classList.remove("act");$("picosb").setAttribute("aria-pressed","false");
   zoom=1;pista=null;capZoom=null;modosFoco=[];capDist=null;clearTimeout(tFoco);$("fdw").className="";stabX=0;stabY=0;stabEsc=1;aplicarTransformCam();$("zval").textContent=fmtZoom(1);clearTimeout(tToast);clearTimeout(tCons);$("toast").className="";$("calbtn").classList.remove("pista");$("conf").style.display="none";
   pos=null;sm=null;smRaw=null;smDx=0;smPend=null;hdRaw=null;pitF=0;pitV=0;pitT=0;oriN=0;oriNorte=false;oriAbs=false;oriT0=0;modoCoche=false;velAlta=0;velBaja=0;rumboGPS=null;pantallaEncendida(false);
-  $("rumbo").textContent="";$("mejor").textContent="";$("lista").innerHTML="";
-  $("msg").textContent="Has terminado: cámara, GPS y brújula apagados. Pulsa «Iniciar identificación» para empezar de nuevo.";
+  cintaC="";if($("cintaRumbo"))$("cintaRumbo").innerHTML="";
+  $("rumbo").textContent="";$("mejor").textContent="";$("mejor").style.color="";$("lista").innerHTML="";
+  $("msg").textContent="Has terminado: cámara, GPS y brújula apagados. Pulsa «Apuntar al horizonte» para empezar de nuevo.";
   // En la app Android se deja de usar (y se olvida) la ubicación y la cámara
   liberarPermisosAndroid();
 }
@@ -911,6 +950,7 @@ $("confno").onclick=function(){$("conf").style.display="none"};
 $("confsi").onclick=function(){$("conf").style.display="none";salir()};
 document.addEventListener("keydown",function(e){
   if(e.key!=="Escape")return;
+  cerrarMas();
   $("conf").style.display="none";$("permisos").style.display="none";$("guia").style.display="none";
   if($("buscar").style.display==="flex")$("buscarCerrar").onclick();
   if($("anadir").style.display==="flex")cerrarAnadir();
@@ -970,29 +1010,72 @@ function llenarCal(){
   var hc=hd+declinacion();
   calList=P.filter(function(p){return p[3]!=="hamlet"&&p[3]!=="isolated_dwelling"}).map(function(p){return{n:p[0],la:p[1],lo:p[2],k:dst(pos.latitude,pos.longitude,p[1],p[2])}}).filter(function(p){return p.k>0.5&&p.k<25}).sort(function(a,b){return (Math.round(dif(brg(pos.latitude,pos.longitude,a.la,a.lo),hc)/2)-Math.round(dif(brg(pos.latitude,pos.longitude,b.la,b.lo),hc)/2))||(a.k-b.k)}).slice(0,120);
   $("calsel").innerHTML=calList.map(function(p,i){return '<option value="'+i+'">'+esc(p.n)+' · '+p.k.toFixed(0)+' km</option>'}).join("");
+  if(!calList.length)$("calsel").innerHTML='<option value="">No hay pueblos a menos de 25 km</option>';
   calPend=null;
 }
-$("calbtn").onclick=function(){
+var calVivoSnap=null,calVivoDelta=0;
+function fmtCalVivo(d){
+  var v=Math.round(d*10)/10;
+  var s=Math.abs(v%1)<1e-6?String(Math.round(v)):v.toFixed(1).replace(".",",");
+  return (v>0?"+":"")+s+"°";
+}
+function reiniciarVivo(){
+  var cp={};
+  Object.keys(tab).forEach(function(k){cp[k]={o:tab[k].o,n:tab[k].n}});
+  calVivoSnap={off:off,tab:cp,hzOff:hzOff};
+  calVivoDelta=0;
+  if($("calVivoRange"))$("calVivoRange").value="0";
+  if($("calVivoVal"))$("calVivoVal").textContent="0°";
+  if($("calMetodos"))$("calMetodos").hidden=true;
+  if($("calMasToggle")){$("calMasToggle").setAttribute("aria-expanded","false");$("calMasToggle").textContent="Otros métodos guiados ▾"}
+}
+function aplicarVivo(delta){
+  if(!calVivoSnap)reiniciarVivo();
+  calVivoDelta=Math.max(-25,Math.min(25,Math.round(delta*2)/2));
+  off=envolver(calVivoSnap.off-calVivoDelta);
+  tab={};
+  Object.keys(calVivoSnap.tab).forEach(function(k){
+    tab[k]={o:envolver(calVivoSnap.tab[k].o-calVivoDelta),n:calVivoSnap.tab[k].n};
+  });
+  hzOff=0;hzPrev=null;hzDet=null;
+  if($("calVivoRange"))$("calVivoRange").value=String(calVivoDelta);
+  if($("calVivoVal"))$("calVivoVal").textContent=fmtCalVivo(calVivoDelta);
+  $("calst").textContent="";
+  pintar();
+}
+function abrirCalibracion(){
   if(!pos)return;
+  cerrarMas();
   // Hasta 25 km: sirve para calibrar con un pueblo o montaña que se vea a lo lejos
   // (Atarfe, por ejemplo). En zonas muy densas se listan los 120 más cercanos.
   // La lista va ordenada por cercanía a la mira: el primero es el que está delante.
   llenarCal();
   calAnd=null;cal2={b:null,o:null};calPend=null;$("calst").textContent="";
+  reiniciarVivo();
   calVista(0);
   var cd=declinacion();
   $("caldecl").textContent="Declinación magnética (WMM2025): "+fmtDec(cd)+". Se aplica sola al rumbo.";
   $("cal").style.display="block";
   ajustarMira();
+}
+$("calbtn").onclick=abrirCalibracion;
+if($("ajustarRapido"))$("ajustarRapido").onclick=abrirCalibracion;
+if($("eCal"))$("eCal").onclick=abrirCalibracion;
+if($("eBrj"))$("eBrj").onclick=function(){
+  if(prec!==null&&(prec<0||prec>20)){abrirCalibracion();calVista(3);return}
+  avisar(prec!==null?"🧭 Brújula con precisión ±"+Math.round(prec)+"°":"🧭 Brújula activa",3000);
+};
+if($("eGps"))$("eGps").onclick=function(){
+  avisar(pos&&typeof pos.accuracy==="number"?"📍 Ubicación activa (±"+Math.round(pos.accuracy)+" m)":"📍 Buscando señal de ubicación…",3000);
 };
 // Menú de métodos: cada opción abre su propia vista con los pasos
 // Con el panel de calibración abierto, la mira sube al centro del hueco libre para que no quede tapada.
 // Solo cambia su altura en pantalla: la dirección (izquierda/derecha) sigue siendo la del centro del móvil.
 function ajustarMira(){
   var cal=$("cal"),m=$("mira");
-  if(cal.style.display!=="block"||cal.className==="menu"||!document.body.classList.contains("on")){m.style.top="";return}
-  var topPanel=cal.getBoundingClientRect().top,hb=document.querySelector("main").getBoundingClientRect().bottom+30;
-  var y=Math.min(Math.max((hb+topPanel)/2,hb+50),topPanel-50);
+  if(cal.style.display!=="block"||!document.body.classList.contains("on")){m.style.top="";return}
+  var topPanel=cal.getBoundingClientRect().top,hb=document.querySelector("main").getBoundingClientRect().bottom+28;
+  var y=Math.min(Math.max((hb+topPanel)/2,hb+44),topPanel-44);
   if(y>hb)m.style.top=Math.round(y)+"px";else m.style.top="";
 }
 if(window.ResizeObserver)new ResizeObserver(ajustarMira).observe($("cal"));
@@ -1009,6 +1092,40 @@ function calVista(v){
 }
 [1,2,3,4,5].forEach(function(n){$("cm"+n).onclick=function(){calVista(n)}});
 [].forEach.call(document.querySelectorAll("#cal .cback"),function(b){b.onclick=function(){calVista(0)}});
+if($("calMasToggle"))$("calMasToggle").onclick=function(){
+  var m=$("calMetodos");if(!m)return;
+  var ab=m.hidden;
+  m.hidden=!ab;
+  this.setAttribute("aria-expanded",ab?"true":"false");
+  this.textContent=ab?"Ocultar otros métodos ▴":"Otros métodos guiados ▾";
+  ajustarMira();
+};
+if($("calVivoRange"))$("calVivoRange").oninput=function(){aplicarVivo(parseFloat(this.value)||0)};
+if($("calVivoMenos"))$("calVivoMenos").onclick=function(){aplicarVivo(calVivoDelta-1)};
+if($("calVivoMas"))$("calVivoMas").onclick=function(){aplicarVivo(calVivoDelta+1)};
+if($("calVivoDeshacer"))$("calVivoDeshacer").onclick=function(){
+  if(!calVivoSnap)return;
+  off=calVivoSnap.off;
+  tab={};
+  Object.keys(calVivoSnap.tab).forEach(function(k){tab[k]={o:calVivoSnap.tab[k].o,n:calVivoSnap.tab[k].n}});
+  hzOff=calVivoSnap.hzOff||0;hzPrev=null;
+  calVivoDelta=0;
+  $("calVivoRange").value="0";
+  $("calVivoVal").textContent="0°";
+  $("calst").textContent="Ajuste deshecho.";
+  pintar();
+};
+if($("calVivoOk"))$("calVivoOk").onclick=function(){
+  hzOff=0;hzPrev=null;hzDet=null;
+  guardarOff();
+  var d=calVivoDelta;
+  calVivoSnap=null;calVivoDelta=0;
+  $("calst").textContent="";
+  $("cal").style.display="none";
+  ajustarMira();
+  pintar();
+  if(d!==0)avisar("🎯 Puntería ajustada ("+fmtCalVivo(d)+")",3000);
+};
 var calAnd=null,cal2={b:null,o:null},calPend=null;
 calVista(0);
 $("fovr").oninput=function(){fijarFov(parseFloat(this.value))};
@@ -1151,11 +1268,13 @@ function migrarDecl(){
     localStorage.setItem("decl2025","1");
   }catch(e){}
 }
-function finCal(txt){hzOff=0;hzPrev=null;calPend=null;guardarOff();$("calst").textContent=txt+(Math.abs(off)>18?" Aviso: corrección grande; si el rumbo no cuadra, quita la calibración y repite apuntando a un pueblo conocido.":"");pintar()}
+function finCal(txt){hzOff=0;hzPrev=null;hzDet=null;calPend=null;guardarOff();reiniciarVivo();$("calst").textContent=txt+(Math.abs(off)>18?" Aviso: corrección grande; si el rumbo no cuadra, quita la calibración y repite apuntando a un pueblo conocido.":"");pintar()}
 // Sin datos de orientación (navegador sin brújula) el rumbo es 0 y cualquier corrección sería falsa
 function sinBrujula(){return oriN===0}
 $("calok").onclick=function(){
-  var t=calList[+$("calsel").value];if(!t||!pos)return;
+  var t=calList[+$("calsel").value];
+  if(!t){$("calst").textContent="No hay ningún pueblo cercano en la lista para calibrar.";return}
+  if(!pos)return;
   if(sinBrujula()){$("calst").textContent="No llegan datos de la brújula, así que no puedo calibrar en este dispositivo.";return}
   calAnd=null;
   var b=brg(pos.latitude,pos.longitude,t.la,t.lo),o=envolver(b-hd-declinacion());
@@ -1211,7 +1330,7 @@ function calAndar(c){
 }
 $("calreset").onclick=function(){off=0;tab={};ocho8=false;calAnd=null;cal2={b:null,o:null};finCal("Calibración quitada")};
 $("ochocerrar").onclick=function(){calVista(0)};
-$("calcerrar").onclick=function(){cerrarOcho();calAnd=null;cal2={b:null,o:null};$("calst").textContent="";$("cal").style.display="none";ajustarMira()};
+$("calcerrar").onclick=function(){if(calVivoDelta!==0)guardarOff();calVivoSnap=null;calVivoDelta=0;cerrarOcho();calAnd=null;cal2={b:null,o:null};$("calst").textContent="";$("cal").style.display="none";ajustarMira()};
 // ---- Modo coche (se activa solo al detectar velocidad) ----
 var hdH=[],gT=0,modoCoche=false,velAlta=0,velBaja=0,posT=0,rumboGPS=null,velGPS=0,autoT=0,wl=null;
 function actualizarMarcha(c){
@@ -1291,12 +1410,9 @@ function aplicarTransformCam(){
   var tx=stab?stabX:0,ty=stab?stabY:0;
   var t=(Math.abs(tx)<0.1&&Math.abs(ty)<0.1&&Math.abs(s-1)<1e-4)?"":"translate("+tx.toFixed(1)+"px,"+ty.toFixed(1)+"px) scale("+s.toFixed(4)+")";
   if(v._tr!==t){v.style.transform=t;v._tr=t}
-  // Las etiquetas se mueven con la imagen estabilizada para que coincidan
-  // con el paisaje (y con la mira fija del centro).
-  var e=$("etq");if(e){
-    var et=(Math.abs(tx)<0.1&&Math.abs(ty)<0.1)?"":"translate("+tx.toFixed(1)+"px,"+ty.toFixed(1)+"px)";
-    if(e._tr!==et){e.style.transform=et;e._tr=et}
-  }
+  // #etq y #sil ya se dibujan usando el rumbo y cabeceo filtrados (hd, pitF);
+  // mover #cam en sentido inverso estabiliza el vídeo sobre ese mismo marco de la mira.
+  var e=$("etq");if(e&&e._tr){e.style.transform="";e._tr=""}
 }
 function estabilizar(){
   if(rafS)return;
@@ -1333,7 +1449,7 @@ function anilloFoco(x,y){
 }
 async function reiniciarCamara(){
   // iPhone/Safari no deja controlar el foco: volver a abrir la cámara hace que enfoque de nuevo
-  if(!stream)return;
+  if(!stream||camBusy)return;
   stream.getTracks().forEach(function(t){t.stop()});stream=null;pista=null;
   await camara(true);
 }
@@ -1391,7 +1507,7 @@ function identificarToque(x,y){
       var dx2=Math.abs(W/2+f*Math.tan(a2*R)-x);if(dx2>45)continue;
       var dk2=dst(pe2.latitude,pe2.longitude,k.la,k.lo);
       if(dk2<0.5||dk2>alcance)continue;
-      var v2=panVis(k);if(v2===null)v2=dk2<=10;
+      var v2=panVis(k);if(v2===null||v2===undefined)v2=(pan?true:dk2<=10);
       if(v2!==true)continue;
       var sc2=dx2-k.e/200;
       if(sc2<bs2){bs2=sc2;best={n:k.n,la:k.la,lo:k.lo,e:k.e,dk:dk2,pico:true}}
@@ -1482,8 +1598,25 @@ function cerrarAyuda(){
 }
 $("vconsejos").onclick=abrirAyuda;
 $("ayudaCerrar").onclick=cerrarAyuda;
+function abrirMas(){
+  var s=$("masSheet"),b=$("masBackdrop"),btn=$("masBtn");
+  if(!s||!b)return;
+  s.hidden=false;b.hidden=false;
+  if(btn)btn.setAttribute("aria-expanded","true");
+}
+function cerrarMas(){
+  var s=$("masSheet"),b=$("masBackdrop"),btn=$("masBtn");
+  if(s)s.hidden=true;
+  if(b)b.hidden=true;
+  if(btn)btn.setAttribute("aria-expanded","false");
+}
+if($("masBtn"))$("masBtn").onclick=function(){if($("masSheet").hidden)abrirMas();else cerrarMas()};
+if($("masCerrar"))$("masCerrar").onclick=cerrarMas;
+if($("masBackdrop"))$("masBackdrop").onclick=cerrarMas;
+if($("masAnadir"))$("masAnadir").onclick=function(){cerrarMas();abrirAnadir()};
+if($("masGuia"))$("masGuia").onclick=function(){cerrarMas();abrirAyuda()};
 window.addEventListener("message",function(e){if(e&&e.data&&e.data.tipo==="cerrar-ayuda")cerrarAyuda()});
-document.addEventListener("keydown",function(e){if(e.key==="Escape")cerrarAyuda()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){cerrarAyuda();cerrarMas()}});
 ["gesturestart","gesturechange","gestureend"].forEach(function(n){document.addEventListener(n,function(e){if(document.body.classList.contains("on"))e.preventDefault()},{passive:false})});
 // ---- Panorama del terreno: relieve en abanico de ±45° y hasta 80 km ----
 var pan=null,panEnCurso=false,panBloq=0,elevC={},colaE={},pidiendoE=false,FOVL=69.4,FOVDEF=69.4;
@@ -1499,7 +1632,7 @@ function fijarFov(v){
   if($("fovr"))$("fovr").value=String(Math.round(FOVL*10)/10);
   pintar();
 }
-var selVis=null;
+var selVis=null,selVisT=0;
 var DS=[0.3,0.6,1,1.5,2,2.5,3,4,5,6,7,8,9,10,12,14,16,18,20,23,26,29,32,35,40,48,56,64,72,80];
 // Alcance normal 40 km; el interruptor 🔭 lo amplía a 80 km (pide solo los puntos lejanos que falten)
 var alcance=40;
@@ -1680,7 +1813,7 @@ function fEff(){
   // El sobreencuadre del estabilizador también acerca la imagen: cuenta para las etiquetas
   return fv*zoom*(stab?stabEsc:1);
 }
-var COL={city:"#ff4d6d",town:"#ffd60a",village:"#ffd60a",hamlet:"#00e5ff",isolated_dwelling:"#00e5ff"},COLPK="#80ed99";
+var COL={city:"#fb7185",town:"#fbbf24",village:"#fbbf24",hamlet:"#38bdf8",isolated_dwelling:"#38bdf8"},COLPK="#34d399";
 // El color indica el tamaño de la localidad (ciudad / pueblo / aldea); el verde queda para los picos
 function colorDe(q){return COL[q.t]||COL.city}
 // Radio aparente de un pueblo en grados: una ciudad ocupa mucho más horizonte que una aldea
@@ -1753,23 +1886,25 @@ function pedirPicos(q){
   return pedirOverpass(q,parsePicos,20000);
 }
 // Picos incluidos en la página: se leen una sola vez, la primera vez que se necesitan
-var PKALL=null;
+var PKALL=null,pkBaseErr=false;
 var pkBaseP=null;
 function cargarPicosBase(){
   if(PKALL)return Promise.resolve();
   if(pkBaseP)return pkBaseP;
+  pkBaseErr=false;
   pkBaseP=fetch("data/picos.js",{cache:recargarDatos?"reload":"default"}).then(function(r){
     if(!r.ok)throw new Error("HTTP "+r.status);
     return r.text();
   }).then(function(crudo){
     var m=/window\.DATOS_PICOS\s*=\s*"([\s\S]*)"\s*;?\s*$/.exec(crudo);
     if(!m)throw new Error("formato desconocido");
-    PKALL=parsePicos(m[1].replace(/\\n/g,"\n").replace(/\\"/g,'"').replace(/\\\\/g,"\\"));
+    PKALL=parsePicos(m[1].replace(/\\([nrt"\\])/g,function(_,c){return c==="n"?"\n":c==="r"?"\r":c==="t"?"\t":c}));
+    pkBaseErr=false;
     // Los picos ya están: actualiza el conteo de la pantalla principal
     actualizarConteos();
   }).catch(function(e){
     pkBaseP=null;
-    PKALL=PKALL||[];
+    pkBaseErr=true;
     actualizarConteos();
   });
   return pkBaseP;
@@ -1777,10 +1912,14 @@ function cargarPicosBase(){
 // Todos los picos de la base local (para la búsqueda por nombre)
 function basePicosTodos(){
   if(!PKALL){
-    try{PKALL=parsePicos(window.DATOS_PICOS||"")}catch(e){PKALL=[]}
-    window.DATOS_PICOS=null;
+    try{
+      if(window.DATOS_PICOS){
+        PKALL=parsePicos(window.DATOS_PICOS);
+        window.DATOS_PICOS=null;
+      }
+    }catch(e){}
   }
-  return PKALL;
+  return PKALL||[];
 }
 // Carga la base de picos en segundo plano (no bloquea la interfaz)
 function precargarPicosBase(){
@@ -1859,43 +1998,80 @@ function capturarVista(){
   var ctx=c.getContext("2d");
   // Fondo negro por si el video no cubre todo
   ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);
-  // Dibuja el frame del vídeo con object-fit: cover (mismo que #cam en CSS)
+  // Dibuja el frame del vídeo aplicando el zoom CSS (si no es hardware) y el estabilizador
   var vw=v.videoWidth,vh=v.videoHeight,scale=Math.max(W/vw,H/vh),x=(W-vw*scale)/2,y=(H-vh*scale)/2;
+  var sCam=(capZoom?1:zoom)*(stab?stabEsc:1),tx=stab?stabX:0,ty=stab?stabY:0;
+  ctx.save();
+  ctx.translate(W/2+tx,H/2+ty);
+  ctx.scale(sCam,sCam);
+  ctx.translate(-W/2,-H/2);
   ctx.drawImage(v,x,y,vw*scale,vh*scale);
+  ctx.restore();
   // Dibuja la silueta del relieve si está activa
   var s=$("sil");
   if(s&&s.style.display!=="none"&&s.width&&s.height){
     ctx.drawImage(s,0,0,W,H);
   }
+  // Dibuja puntos, triángulos y líneas visibles de #etq
+  var cont=$("etq"),hijos=cont?cont.children:[];
+  for(var hi=0;hi<hijos.length;hi++){
+    var hel=hijos[hi];
+    if(hel._oc||hel.style.display==="none"||hel.classList.contains("et"))continue;
+    var hr=hel.getBoundingClientRect();
+    if(hel.classList.contains("pt")){
+      var pr=hr.width/2;if(pr<1)continue;
+      ctx.save();
+      ctx.beginPath();ctx.arc(hr.left+pr,hr.top+pr,pr,0,Math.PI*2);
+      ctx.fillStyle=hel.style.backgroundColor||"#fbbf24";ctx.fill();
+      ctx.strokeStyle="#fff";ctx.lineWidth=hel.classList.contains("sel")?3:2;ctx.stroke();
+      ctx.restore();
+    }else if(hel.classList.contains("pk")){
+      if(hr.width<2||hr.height<2)continue;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(hr.left+hr.width/2,hr.top);
+      ctx.lineTo(hr.left,hr.bottom);
+      ctx.lineTo(hr.right,hr.bottom);
+      ctx.closePath();
+      ctx.fillStyle=hel.classList.contains("sel")?"#fff":"#34d399";ctx.fill();
+      ctx.restore();
+    }
+  }
   // Dibuja cada etiqueta visible sobre el frame
-  var ets=document.querySelectorAll("#etq > .et:not([style*='display: none'])");
+  var ets=document.querySelectorAll("#etq > .et");
   ets.forEach(function(el){
+    if(el._oc||el.style.display==="none")return;
     var r=el.getBoundingClientRect();
     if(r.width<1||r.height<1)return;
     var txt=el.textContent||"";
     if(!txt.trim())return;
-    // La etiqueta está centrada horizontalmente y anclada al fondo por CSS
+    var cs=getComputedStyle(el);
     var cx=r.left+r.width/2,cy=r.top+r.height;
-    // Color del borde (tipo de lugar) o blanco por defecto
     var bc=el.style.borderColor||"#fff";
-    // Fondo: color del tipo si está seleccionado, negro semitransparente si no
     var bg=el.style.backgroundColor||"rgba(0,0,0,.82)";
-    // Sombra para legibilidad
+    var rad=Math.min(r.height/2,18);
     ctx.save();
     ctx.translate(cx,cy);
     ctx.translate(-r.width/2,-r.height);
+    ctx.beginPath();
+    if(ctx.roundRect)ctx.roundRect(0,0,r.width,r.height,rad);
+    else ctx.rect(0,0,r.width,r.height);
     ctx.shadowColor="rgba(0,0,0,.7)";ctx.shadowBlur=3;
-    ctx.fillStyle=bg;ctx.fillRect(0,0,r.width,r.height);
+    ctx.fillStyle=bg;ctx.fill();
     ctx.shadowColor="transparent";
-    ctx.strokeStyle=bc;ctx.lineWidth=2;ctx.strokeRect(0,0,r.width,r.height);
-    ctx.fillStyle="#fff";ctx.font="bold 15px system-ui,sans-serif";
+    ctx.strokeStyle=bc;ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle=cs.color||"#fff";
+    ctx.font="bold "+(cs.fontSize||"15px")+" system-ui,sans-serif";
     ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.fillText(txt,r.width/2,r.height/2-1);
+    ctx.fillText(txt,r.width/2,r.height/2);
     ctx.restore();
   });
   // Guarda la imagen en el móvil para que la galería la muestre
   var nom="pueblos-"+new Date().toISOString().slice(0,19).replace(/[:]/g,"-")+".jpg";
-  c.toBlob(function(blob){guardarEnGaleria(blob,nom)},"image/jpeg",0.92);
+  c.toBlob(function(blob){
+    if(!blob){avisar("No se pudo generar la captura.",3000);return}
+    guardarEnGaleria(blob,nom);
+  },"image/jpeg",0.92);
 }
 
 /* Guarda la imagen sin pedir carpeta ni nombre:
@@ -1995,7 +2171,8 @@ function filtroSegunTipo(t){
 // mucho, se mantiene hasta 2,5 s. Así el panel grande y su etiqueta no parpadean.
 var pkSel=null,pkSelT=0;
 function picoMira(pe,hdc){
-  var best=null,bs=1e9,prev=null,prevSc=1e9,i,k,dd,dk,vv,sc,el,dv,tol=tolMira();
+  var z=(typeof zoom==="number"&&zoom>1)?zoom:1;
+  var best=null,bs=1e9,prev=null,prevSc=1e9,i,k,dd,dk,vv,sc,el,dv,tol=Math.max(0.65,tolMira()/z);
   var f=fEff(),vMax=Math.atan(innerHeight*0.5/f)/R+3;
   var h0=pan?pan.H0:(pos&&typeof pos.altitude==="number"&&isFinite(pos.altitude)?pos.altitude+2:null);
   for(i=0;i<PK.length;i++){
@@ -2279,14 +2456,14 @@ function horizonteAuto(){
   hzDet={y:sk.y,w:im.w,h:im.h,t:Date.now(),ok:false};
   if(sk.fuerza<10){hzPrev=null;return}
   if(dif(hd,h0)>2){hzPrev=null;return} // el móvil se movía durante la captura
-  var v=$("cam"),r=ajusteHorizonte(sk.y,im.w,im.h,v.videoWidth,v.videoHeight,pit*R,hc);
-  if(!r||r.conf<0.5||Math.abs(r.s)>=14){hzPrev=null;return}
+  var v=$("cam"),r=ajusteHorizonte(sk.y,im.w,im.h,v.videoWidth,v.videoHeight,pitF*R,hc);
+  if(!r||r.conf<0.62||Math.abs(r.s)>=14){hzPrev=null;return}
   hzDet.ok=true;
   // r.s es lo que falta girar respecto al rumbo corregido actual; exijo que dos capturas coincidan (±2°)
   var obj=envolver(hzPara(hd)+r.s);
   if(hzPrev===null||Math.abs(envolver(obj-hzPrev))>2){hzPrev=obj;return}
-  var base=hzPara(hd);
-  hzOff=Math.max(-20,Math.min(20,envolver(base+0.5*envolver(obj-base))));
+  var base=hzPara(hd),calManual=!!(off||Object.keys(tab).length),lim=calManual?6:15,peso=calManual?0.3:0.45;
+  hzOff=Math.max(-lim,Math.min(lim,envolver(base+peso*envolver(obj-base))));
   hzH=hd;hzT=Date.now();hzConf=r.conf;hzPrev=obj;
   pintar();
 }
@@ -2607,6 +2784,7 @@ function pedirUbicacionParaBuscar(){
   }catch(e){}
 }
 $("buscar2").onclick = abrirBuscar;
+if($("buscarPortada"))$("buscarPortada").onclick = abrirBuscar;
 
 // Diálogo de búsqueda: escribir y buscar coincidencias en pueblos y picos
 var buscarSel = null; // {n, la, lo, t} del resultado seleccionado
@@ -2632,7 +2810,7 @@ var BUSCAR_KM=80;
 var busGrid=null, busGridFirma=null, busGridPueblos=null;
 var BGRID=0.1;
 function indiceBusqueda(){
-  var firma=BD?BD.length+"/"+BD[0][0]:(P?P.length:"0");
+  var firma=(BD?BD.length+"/"+BD[0][0]:"0")+"/"+(P?P.length:0)+"/"+MIS.length+"/"+OSMX.length;
   if(busGrid&&busGridFirma===firma)return busGrid;
   busGridFirma=firma;
   var todos=todasLasPueblos();
@@ -2794,13 +2972,15 @@ function llenarBuscarLista(filtro){
     lista.push({n:p[0],la:p[1],lo:p[2],t:p[3],k:P0?dst(P0.latitude,P0.longitude,p[1],p[2]):0});
   }
   (MIS||[]).forEach(function(p){
+    if(p.pk)return;
     if(tipos==="todos"||tipos==="pueblo"){
-      if(!f||normNombre(p.n).indexOf(f)>=0)lista.push({n:p.n,la:p.la,lo:p.lo,t:"pueblo",k:P0?dst(P0.latitude,P0.longitude,p.la,p.lo):0});
+      if(!f||normNombre(p.n).indexOf(f)>=0)lista.push({n:p.n,la:p.la,lo:p.lo,t:p.t||"hamlet",k:P0?dst(P0.latitude,P0.longitude,p.la,p.lo):0});
     }
   });
   (OSMX||[]).forEach(function(p){
+    if(p.pk)return;
     if(tipos==="todos"||tipos==="pueblo"){
-      if(!f||normNombre(p.n).indexOf(f)>=0)lista.push({n:p.n,la:p.la,lo:p.lo,t:"pueblo",k:P0?dst(P0.latitude,P0.longitude,p.la,p.lo):0});
+      if(!f||normNombre(p.n).indexOf(f)>=0)lista.push({n:p.n,la:p.la,lo:p.lo,t:p.t||"hamlet",k:P0?dst(P0.latitude,P0.longitude,p.la,p.lo):0});
     }
   });
   // Picos: los cargados + los de la base local + los añadidos a mano
@@ -2898,7 +3078,7 @@ function elegirBotonBuscar(b){
     usarPuebloComoUbic(buscarSel);
     return;
   }
-  $("buscarEstado").textContent="Seleccionado: "+esc(buscarSel?buscarSel.n:"");
+  $("buscarEstado").textContent="Seleccionado: "+(buscarSel?buscarSel.n:"");
   // En cuanto se toca un resultado, la barra de filtros se pone como ese lugar
   if(buscarSel)filtroSegunTipo(buscarSel.t);
 }
@@ -3411,14 +3591,15 @@ $("go").onclick=function(){
   if(g1)g1.textContent="Activando…";
   if(g2)g2.textContent="Acepta los permisos del móvil";
   var restore=function(){
-    if(g1)g1.textContent="Iniciar identificación";
-    if(g2)g2.textContent="Activa GPS y brújula mientras la usas";
+    if(g1)g1.textContent="Apuntar al horizonte";
+    if(g2)g2.textContent="Activa cámara, GPS y brújula mientras la usas";
   };
   // Se restaura el texto en cuanto la cámara arranca (o a los 2 s si tarda)
   setTimeout(restore,2000);
-  var restoreAlArrancar=function(){if(document.body.classList.contains("on"))restore()};
-  setInterval(restoreAlArrancar,500);
-  setTimeout(function(){clearInterval(restoreAlArrancar)},30000);
+  var ivRestore=0;
+  var restoreAlArrancar=function(){if(document.body.classList.contains("on")){clearInterval(ivRestore);restore()}};
+  ivRestore=setInterval(restoreAlArrancar,500);
+  setTimeout(function(){clearInterval(ivRestore)},30000);
   var visto=false;try{visto=localStorage.getItem("permisosVistos")==="1"}catch(e){}
   if(visto||permisosAndroidYa()){iniciar();return}
   // Si el aviso ya está en pantalla, seguir con los permisos
@@ -3559,7 +3740,9 @@ mostrarVersion();
 })();
 // ---- App instalable: guarda la página para abrirla sin conexión ----
 if("serviceWorker" in navigator&&location.protocol!=="file:"&&!window.AndroidApp)window.addEventListener("load",function(){
-  navigator.serviceWorker.register("sw.js").then(function(reg){
+  (limpiezaP||Promise.resolve()).then(function(){
+    return navigator.serviceWorker.register("sw.js");
+  }).then(function(reg){
     // Se pide al service worker que guarde los datos pesados en el móvil.
     // En la primera visita el SW aún se está instalando: se repite en cuanto activa,
     // así el relieve (3,6 MB) también queda guardado para usarlo sin conexión.

@@ -1,4 +1,4 @@
-/* ================= Modo cámara (body.on) ================= */
+/* ================= Modo cámara (body.on): Visor despejado ================= */
 #cam {
     position: fixed;
     inset: 0;
@@ -11,20 +11,21 @@
     transform-origin: center center;
 }
 
+/* Retícula óptica de precisión en el centro */
 #mira {
     display: none;
     position: fixed;
     left: 50%;
     top: 50%;
-    width: 70px;
-    height: 70px;
-    margin: -35px 0 0 -35px;
-    border: 2px solid #00f5d4;
+    width: 46px;
+    height: 46px;
+    margin: -23px 0 0 -23px;
+    border: 1.5px solid rgba(255, 255, 255, 0.72);
     border-radius: 50%;
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, .5), 0 0 18px #00f5d4;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(0, 0, 0, 0.35);
     z-index: 1;
     pointer-events: none;
-    transition: top .2s;
+    transition: top 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 #mira::after {
@@ -32,13 +33,27 @@
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 10px;
-    height: 10px;
-    margin: -5px 0 0 -5px;
-    background: #ff2d95;
+    width: 6px;
+    height: 6px;
+    margin: -3px 0 0 -3px;
+    background: var(--coral);
+    border: 1px solid rgba(255, 255, 255, 0.9);
     border-radius: 50%;
-    box-shadow: 0 0 10px #ff2d95;
+    box-shadow: 0 0 6px rgba(0, 0, 0, 0.8);
 }
+
+#mira span {
+    position: absolute;
+    background: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 0 2px rgba(0, 0, 0, 0.7);
+}
+
+#mira .mira-n, #mira .mira-s { width: 1.5px; height: 8px; left: 50%; margin-left: -0.75px; }
+#mira .mira-n { top: -5px; }
+#mira .mira-s { bottom: -5px; }
+#mira .mira-o, #mira .mira-e { height: 1.5px; width: 8px; top: 50%; margin-top: -0.75px; }
+#mira .mira-o { left: -5px; }
+#mira .mira-e { right: -5px; }
 
 #sil {
     position: fixed;
@@ -50,7 +65,7 @@
     display: none;
 }
 
-/* Etiquetas sobre la imagen */
+/* Etiquetas sobre el paisaje */
 #etq {
     position: fixed;
     inset: 0;
@@ -71,31 +86,32 @@
     transform: translate(-50%, -100%);
     padding: 4px 10px;
     border-radius: 999px;
-    background: rgba(0, 0, 0, .82);
-    border: 1px solid rgba(255, 255, 255, .35);
+    background: rgba(9, 13, 18, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.32);
     border-width: 2px;
     color: #fff;
     font-size: 15px;
     font-weight: 700;
     white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
 }
 
 .et small {
+    font-family: var(--font-mono);
     font-weight: 500;
-    opacity: .95;
+    font-size: 12px;
+    opacity: 0.9;
 }
 
 .et.sel {
     font-size: 18px;
-    color: #111;
+    color: #090d12;
 }
 
 .et.sel small {
-    opacity: .9;
+    opacity: 0.85;
 }
 
-/* La etiqueta del pico elegido se rellena pero no crece: los nombres de pico
-   ya son largos y a 18 px se saldrían de la pantalla */
 .et.pico,
 .et.pico.sel {
     font-size: 15px;
@@ -108,64 +124,47 @@ body.on #mira {
 
 .pt {
     position: absolute;
-    width: 14px;
-    height: 14px;
-    margin: -7px 0 0 -7px;
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
     border-radius: 50%;
     border: 2px solid #fff;
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, .7), 0 0 6px rgba(0, 0, 0, .8);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7), 0 0 6px rgba(0, 0, 0, 0.8);
 }
 
 .pt.sel {
-    width: 22px;
-    height: 22px;
-    margin: -11px 0 0 -11px;
-    border-width: 3px;
-    animation: lat 1.2s infinite;
-}
-
-@keyframes lat {
-    0% {
-        box-shadow: 0 0 0 0 rgba(255, 255, 255, .85);
-    }
-    100% {
-        box-shadow: 0 0 0 16px rgba(255, 255, 255, 0);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .pt.sel {
-        animation: none;
-    }
+    width: 18px;
+    height: 18px;
+    margin: -9px 0 0 -9px;
+    border-width: 2.5px;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35), 0 0 10px rgba(0, 0, 0, 0.85);
 }
 
 .ln {
     position: absolute;
-    width: 2px;
-    margin-left: -1px;
-    /* La línea gira sobre su extremo superior, pegado a la etiqueta, para que
-       nunca se separe del punto del pueblo al arrimarse la etiqueta al borde */
+    width: 1.5px;
+    margin-left: -0.75px;
     transform-origin: 50% 0;
-    opacity: .85;
+    opacity: 0.8;
 }
 
 .pk {
     position: absolute;
     width: 0;
     height: 0;
-    margin-left: -8px;
-    border-left: 8px solid transparent;
-    border-right: 8px solid transparent;
-    border-bottom: 15px solid #80ed99;
+    margin-left: -7px;
+    border-left: 7px solid transparent;
+    border-right: 7px solid transparent;
+    border-bottom: 13px solid var(--emerald);
     filter: drop-shadow(0 0 2px #000);
 }
 
 .pk.sel {
     border-bottom-color: #fff;
-    filter: drop-shadow(0 0 3px #80ed99) drop-shadow(0 0 8px #80ed99);
+    filter: drop-shadow(0 0 3px var(--emerald)) drop-shadow(0 0 8px var(--emerald));
 }
 
-/* Leyenda lateral: solo los tipos que hay en pantalla */
+/* Leyenda lateral discreta */
 #leyenda {
     display: none;
 }
@@ -174,275 +173,45 @@ body.on #leyenda {
     display: block;
     position: fixed;
     z-index: 1;
-    left: 8px;
+    left: 10px;
     top: 50%;
     transform: translateY(-50%);
     padding: 6px 10px;
     border-radius: 10px;
-    background: rgba(0, 0, 0, .75);
-    font-size: 14px;
+    background: rgba(9, 13, 18, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 12px;
     font-weight: 600;
-    line-height: 1.6;
+    line-height: 1.65;
     pointer-events: none;
 }
 
 #leyenda i {
     display: inline-block;
-    width: 10px;
-    height: 10px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    margin-right: 5px;
-    vertical-align: -1px;
-    border: 1px solid #fff;
+    margin-right: 6px;
+    vertical-align: 0;
+    border: 1px solid rgba(255, 255, 255, 0.75);
 }
 
-#leyenda div {
-    display: none;
-}
+#leyenda div { display: none; }
+#leyenda div.v { display: block; }
+body.on #leyenda.vacia { display: none; }
 
-#leyenda div.v {
-    display: block;
-}
-
-body.on #leyenda.vacia {
-    display: none;
-}
-
-/* Panel compacto: deja más cámara a la vista para los pueblos */
+/* ================= HUD Superior Minimalista ================= */
 body.on main {
-    max-width: none;
-    background: linear-gradient(135deg, rgba(106, 17, 203, .5), rgba(37, 117, 252, .4));
-    border-radius: 0 0 16px 16px;
-    padding: calc(env(safe-area-inset-top, 0px) + 4px) 12px 6px;
-}
-
-/* El panel no debe quedar cortado por la barra inferior fija: deja hueco para ella */
-body.on main {
-    padding-bottom: 6px;
-}
-
-body.on #rumbo {
-    font-size: 13px;
-    margin: 2px 0;
-    padding: 2px 10px;
-    /* Nunca se recorta: si no cabe, la fila pasa a dos líneas */
-    flex: 0 1 auto;
-    min-width: max-content;
-    max-width: 100%;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    vertical-align: top;
-}
-
-body.on #estado {
-    gap: 4px;
-    margin: 2px 0 0;
-}
-
-body.on .ch {
-    min-height: 26px;
-    padding: 1px 3px;
-    border-radius: 10px;
-    border-width: 1px;
-    font-size: 12px;
-}
-
-body.on #mejor {
-    font-size: 26px;
-    min-height: 30px;
-    margin: 0;
-    line-height: 1.15;
-}
-
-body.on .it {
-    padding: 3px 8px;
-    margin: 2px 0;
-    font-size: 13px;
-    border-left-width: 5px;
-}
-
-body.on #msg {
-    margin-top: 2px;
-    font-size: 12px;
-    line-height: 1.2;
-}
-
-body.on #msg.aviso {
-    font-size: 14px;
-    padding: 6px 10px;
-}
-
-body.on #brj {
-    margin-top: 2px;
-    font-size: 11px;
-    line-height: 1.25;
-}
-
-/* Reintentar la cámara: aparece solo cuando la cámara ha fallado */
-#camReintentar,
-#camAbrirChrome {
-    display: block;
-    width: max-content;
-    max-width: 100%;
-    margin: 4px auto 0;
-    padding: 3px 12px;
-    border: 2px solid #fecaca;
-    border-radius: 999px;
-    background: #7f1d1d;
-    color: #fff;
-    font-size: 12px;
-    font-weight: 700;
-    box-sizing: border-box;
-}
-
-#camReintentar[hidden],
-#camAbrirChrome[hidden] {
-    display: none;
-}
-
-#camAbrirChrome {
-    background: #1d4ed8;
-    border-color: #93c5fd;
-}
-
-#camAbrirChrome:active {
-    background: #1e40af;
-}
-
-#camReintentar:active {
-    background: #991b1b;
-}
-
-body.on #info {
-    display: none;
-}
-
-/* Pestaña para plegar el panel: solo quedan el rumbo y el nombre */
-#plegar {
-    display: none;
-}
-
-body.on #plegar {
-    display: block;
-    position: absolute;
-    left: 50%;
-    bottom: -26px;
-    transform: translateX(-50%);
-    width: 68px;
-    min-height: 0;
-    height: 26px;
-    padding: 0;
-    border: 1px solid rgba(255, 255, 255, .4);
-    border-top: 0;
-    border-radius: 0 0 14px 14px;
-    background: rgba(37, 40, 120, .88);
-    box-shadow: none;
-    font-size: 13px;
-    line-height: 1;
-    z-index: 3;
-}
-
-body.on main.plegado #estado,
-body.on main.plegado #lista,
-body.on main.plegado #msg,
-body.on main.plegado #brj,
-body.on main.plegado #camReintentar,
-body.on main.plegado #camAbrirChrome,
-body.on main.plegado #rumbo {
-    display: none;
-}
-
-body:not(.on) #rumbo,
-body:not(.on) #mejor,
-body:not(.on) #lista {
-    display: none;
-}
-
-body.on #hero,
-body.on #extras {
-    display: none;
-}
-
-/* Con la cámara activa el pellizco controla el zoom de la cámara */
-body.on,
-body.on * {
-    touch-action: pan-x pan-y;
-}
-
-#bar,
-#zoom {
-    display: none;
-}
-
-/* Barra inferior: 5 huecos (Calibrar, Picos, Más lejos, Relieve y el grupo de aldeas) */
-body.on #bar {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 5px;
     position: fixed;
-    z-index: 5;
+    top: 0;
     left: 0;
     right: 0;
-    bottom: 0;
-    padding: 7px 6px calc(env(safe-area-inset-bottom, 0px) + 7px);
-    background: rgba(8, 10, 28, .94);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-    border-top: 1px solid rgba(255, 255, 255, .2);
+    max-width: none;
+    z-index: 5;
+    background: linear-gradient(180deg, rgba(9, 13, 18, 0.88) 0%, rgba(9, 13, 18, 0.56) 80%, transparent 100%);
+    padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 10px;
 }
 
-#bar button {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    width: auto;
-    min-width: 0;
-    min-height: 66px;
-    padding: 5px 2px;
-    border: 2px solid rgba(255, 255, 255, .55);
-    border-radius: 14px;
-    background: rgba(255, 255, 255, .14);
-    box-shadow: none;
-    font-size: 12px;
-    font-weight: 700;
-    line-height: 1.1;
-    text-align: center;
-}
-
-#bar .ic {
-    font-size: 22px;
-    line-height: 1;
-}
-
-#bar #calbtn {
-    background: #1d4ed8;
-    border-color: #bfdbfe;
-}
-
-#calbtn.pista {
-    animation: pista 1s ease-in-out 6;
-}
-
-@keyframes pista {
-    0%, 100% {
-        box-shadow: 0 0 0 0 rgba(255, 226, 89, .9);
-    }
-    50% {
-        box-shadow: 0 0 0 8px rgba(255, 226, 89, 0);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    #calbtn.pista {
-        animation: none;
-        outline: 3px solid #ffe259;
-    }
-}
-
-/* Terminar: primera fila del panel, a la derecha del rumbo */
 #fila1 {
     display: none;
 }
@@ -452,99 +221,98 @@ body.on #fila1 {
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 4px;
 }
 
-body.on #salir {
+#rumboWrap {
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 6px;
-    flex: none;
-    margin-left: auto;
-    width: auto;
-    min-width: 40px;
-    min-height: 30px;
-    padding: 2px 10px;
-    border: 2px solid #fecaca;
-    border-radius: 999px;
-    background: #b91c1c;
-    box-shadow: none;
-    font-size: 14px;
-    font-weight: 700;
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 auto;
 }
 
-/* Añadir un lugar desde la cámara */
-#anadircam {
+body.on #rumbo {
+    font-size: 13.5px;
+    margin: 0;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: rgba(17, 23, 32, 0.78);
+    border: 1px solid var(--border);
+    flex: 0 1 auto;
+    min-width: max-content;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#cintaRumbo {
     display: none;
 }
 
-/* Buscar desde la cámara */
-#buscar2 {
+@media (min-width: 420px) {
+    body.on #cintaRumbo {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+    }
+
+    #cintaRumbo .cr-act {
+        color: var(--amber-bright);
+        font-weight: 700;
+    }
+}
+
+#anadircam,
+#buscar2,
+#salir {
     display: none;
-}
-
-body.on #buscar2 {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    flex: none;
-    width: auto;
-    min-width: 40px;
-    min-height: 30px;
-    padding: 2px 9px;
-    border: 2px solid #bfdbfe;
-    border-radius: 999px;
-    background: #1d4ed8;
-    box-shadow: none;
-    font-size: 13px;
-    font-weight: 700;
-    color: #fff;
-}
-
-body.on #anadircam {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    flex: none;
-    width: auto;
-    min-width: 40px;
-    min-height: 30px;
-    padding: 2px 9px;
-    border: 2px solid #86efac;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #15803d, #0f766e);
-    box-shadow: none;
-    font-size: 13px;
-    font-weight: 700;
-    color: #fff;
-}
-
-/* La fila del rumbo debe caber entera en una sola línea: los botones van
-   compactos de ancho (la altura táctil sigue en 30 px) y el chip del rumbo
-   nunca se recorta (ver #fila1). */
-body.on #fila1 {
-    gap: 4px;
 }
 
 body.on #buscar2,
 body.on #anadircam,
 body.on #salir {
-    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     gap: 3px;
+    flex: none;
+    width: auto;
+    min-width: 40px;
+    min-height: 34px;
+    font-size: 12px;
+    font-weight: 700;
     padding: 2px 4px;
+    border-radius: 9px;
+    border: 1px solid var(--border-strong);
+    background: rgba(17, 23, 32, 0.82);
+    color: var(--text);
+    white-space: nowrap;
 }
 
-/* Los iconos también se aprietan: son decorativos y el texto ya se entiende */
+body.on #buscar2 {
+    border-color: rgba(56, 189, 248, 0.4);
+    color: #e0f2fe;
+}
+
+body.on #salir {
+    background: rgba(239, 68, 68, 0.22);
+    border-color: rgba(248, 113, 113, 0.45);
+    color: #fecaca;
+}
+
 body.on #fila1 button > span[aria-hidden="true"] {
     font-size: 11px;
     line-height: 1;
 }
 
-/* Móviles muy estrechos: un punto menos para que los cuatro elementos sigan
-   en la misma línea (iPhone SE y similares, 320-340 px). */
 @media (max-width: 340px) {
     body.on #fila1 {
         gap: 3px;
@@ -564,233 +332,500 @@ body.on #fila1 button > span[aria-hidden="true"] {
 
     body.on #rumbo {
         font-size: 12px;
-        padding: 2px 5px;
+        padding: 3px 6px;
     }
 }
 
-/* Interruptores: color + estado siempre visible */
-#bar .tg[aria-pressed="true"] {
-    background: #15803d;
-    border-color: #86efac;
+/* ================= Tarjeta Inferior del Punto Identificado ================= */
+#visorResultado {
+    display: none;
 }
 
-/* Picos y Relieve se distinguen entre sí con su estado activo (verde vs cian) */
-#bar #picosb[aria-pressed="true"] {
-    background: #15803d;
-    border-color: #86efac;
+body.on #visorResultado {
+    display: block;
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 74px);
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 10px 14px;
+    border-radius: 16px;
+    background: rgba(9, 13, 18, 0.86);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+    z-index: 4;
 }
 
-#bar #relb[aria-pressed="true"] {
-    background: #0e7490;
-    border-color: #a5f3fc;
+body.on.buscando #visorResultado {
+    display: none;
 }
 
-#bar .tg[aria-pressed="false"] {
-    background: rgba(255, 255, 255, .1);
-    border-color: rgba(255, 255, 255, .55);
+.res-cab {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.res-cab #mejor {
+    flex: 1;
+    min-width: 0;
+}
+
+#ajustarRapido {
+    width: auto;
+    min-height: 36px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex: none;
+    white-space: nowrap;
+}
+
+#ajustarRapido:hover {
+    background: rgba(255, 255, 255, 0.14);
+}
+
+#camReintentar,
+#camAbrirChrome {
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    margin: 6px 0 0;
+    padding: 6px 14px;
+    min-height: 38px;
+    border: 1px solid rgba(248, 113, 113, 0.5);
+    border-radius: 10px;
+    background: rgba(127, 29, 29, 0.88);
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+#camReintentar[hidden],
+#camAbrirChrome[hidden] {
+    display: none;
+}
+
+#camAbrirChrome {
+    background: #1d4ed8;
+    border-color: #93c5fd;
+}
+
+body.on #info {
+    display: none;
+}
+
+/* Plegar: minimiza detalles para dejar aún más vista */
+#plegar {
+    display: none;
+}
+
+body.on #plegar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    left: 50%;
+    bottom: -22px;
+    transform: translateX(-50%);
+    width: 52px;
+    min-height: 0;
+    height: 22px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-top: 0;
+    border-radius: 0 0 10px 10px;
+    background: rgba(9, 13, 18, 0.82);
+    color: var(--text-muted);
+    font-size: 11px;
+    z-index: 3;
+}
+
+body.on main.plegado #estado,
+body.on main.plegado #lista,
+body.on main.plegado #msg,
+body.on main.plegado #brj,
+body.on main.plegado #camReintentar,
+body.on main.plegado #camAbrirChrome {
+    display: none;
+}
+
+body:not(.on) #rumbo,
+body:not(.on) #mejor,
+body:not(.on) #lista {
+    display: none;
+}
+
+body.on #hero,
+body.on #extras {
+    display: none;
+}
+
+body.on,
+body.on * {
+    touch-action: pan-x pan-y;
+}
+
+/* ================= Barra Inferior de Controles (Thumb Zone) ================= */
+#bar,
+#zoom,
+#capturar {
+    display: none;
+}
+
+body.on #bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: fixed;
+    z-index: 6;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 8px 12px calc(env(safe-area-inset-bottom, 0px) + 8px);
+    background: rgba(9, 13, 18, 0.94);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid var(--border);
+}
+
+/* Selector segmentado 3 vías: Pueblos | + Aldeas | ⛰ Picos */
+#aldeaGrupo {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+    padding: 3px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+#aldeaGrupo button {
+    min-height: 40px;
+    padding: 4px 6px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+#aldeaGrupo button[aria-pressed="true"] {
+    background: var(--amber);
+    color: #090d12;
+}
+
+#aldeaGrupo #picosb[aria-pressed="true"] {
+    background: var(--emerald);
+    color: #062116;
+}
+
+#aldeaGrupo #picosb .est {
+    display: none;
+}
+
+#bar > button {
+    flex: none;
+    width: auto;
+    min-height: 46px;
+    padding: 6px 12px;
+    border-radius: 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+
+#bar #calbtn {
+    background: rgba(34, 211, 238, 0.14);
+    border-color: rgba(34, 211, 238, 0.45);
+    color: #cffafe;
+}
+
+#bar #masBtn {
+    background: var(--surface);
+    border-color: var(--border);
+    color: var(--text);
+}
+
+#calbtn.pista {
+    box-shadow: 0 0 0 2px var(--amber-bright);
+}
+
+@media (max-width: 390px) {
+    #aldeaGrupo button {
+        font-size: 11.5px;
+        padding: 4px 3px;
+    }
+
+    #bar > button {
+        padding: 6px 9px;
+        font-size: 12px;
+    }
+}
+
+/* ================= Hoja Secundaria («⋯ Más») ================= */
+#masBackdrop[hidden],
+#masSheet[hidden] {
+    display: none;
+}
+
+#masBackdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 18;
+    background: rgba(0, 0, 0, 0.55);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+}
+
+#masSheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 19;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 10px 16px calc(env(safe-area-inset-bottom, 0px) + 18px);
+    background: #0f151e;
+    border-top: 1px solid var(--border-strong);
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.65);
+}
+
+.sheet-grip {
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.25);
+    margin: 0 auto 10px;
+}
+
+.sheet-cab {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.sheet-cab h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+#masCerrar {
+    width: 38px;
+    min-height: 38px;
+    padding: 0;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    font-size: 16px;
+}
+
+.mas-grid {
+    display: grid;
+    gap: 8px;
+}
+
+.mas-grid button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+    min-height: 54px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+}
+
+.mas-grid .ic {
+    font-size: 20px;
+    line-height: 1;
+    flex: none;
+}
+
+.mas-grid .mas-txt {
+    flex: 1;
+    min-width: 0;
+}
+
+.mas-grid .mas-txt b {
+    display: block;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.mas-grid .mas-txt small {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-muted);
 }
 
 .est {
     display: inline-block;
-    min-width: 36px;
-    padding: 1px 6px;
-    border-radius: 99px;
-    font-size: 11px;
-    font-weight: 800;
-    line-height: 1.3;
+    min-width: 44px;
+    padding: 3px 8px;
+    border-radius: 8px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    text-align: center;
 }
 
 .tg[aria-pressed="true"] .est {
-    background: #fff;
-    color: #14532d;
+    background: rgba(52, 211, 153, 0.2);
+    color: var(--emerald);
+    border: 1px solid rgba(52, 211, 153, 0.45);
 }
 
 .tg[aria-pressed="false"] .est {
-    background: rgba(255, 255, 255, .22);
-    color: #fff;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
 }
 
-.tg[aria-pressed="true"] .est::after {
-    content: "Sí";
-}
+.tg[aria-pressed="true"] .est::after { content: "Sí"; }
+.tg[aria-pressed="false"] .est::after { content: "No"; }
+#lejosb[aria-pressed="false"] .est::after { content: "40 km"; }
+#lejosb[aria-pressed="true"] .est::after { content: "80 km"; }
+#relb[aria-pressed="true"] .est::after { content: "Sí"; }
+#relb[aria-pressed="false"] .est::after { content: "No"; }
 
-.tg[aria-pressed="false"] .est::after {
-    content: "No";
-}
-
-/* Aldeas: dos botones apilados en el mismo hueco de la barra.
-   «Solo pueblos» (por defecto) en verde y «Con aldeas» apagado en oscuro. */
-#aldeaGrupo {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    min-width: 0;
-}
-
-#aldeaGrupo button {
-    flex: 1;
-    min-height: 0;
-    padding: 2px 1px;
-    border-width: 1.5px;
-    border-radius: 10px;
-    font-size: 9.5px;
-    line-height: 1.12;
-    letter-spacing: .1px;
-    white-space: normal;
-}
-
-#aldeaGrupo button span {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-#aldeaGrupo button:disabled {
-    cursor: default;
-}
-
-/* Más lejos: muestra el alcance real */
-#lejosb[aria-pressed="false"] .est::after {
-    content: "40 km";
-}
-
-#lejosb[aria-pressed="true"] .est::after {
-    content: "80 km";
-}
-
-/* Relieve: Sí / No */
-#relb[aria-pressed="true"] .est::after {
-    content: "Sí";
-}
-
-#relb[aria-pressed="false"] .est::after {
-    content: "No";
-}
-
-/* Zoom + foco: en vertical, compactos y en la parte baja (no pisan el panel de arriba) */
+/* ================= Controles laterales de cámara (Zoom, Foto, Foco) ================= */
 body.on #zoom {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 4px;
     position: fixed;
-    z-index: 6;
-    right: 8px;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 180px);
-    padding: 5px 4px;
-    border-radius: 14px;
-    background: rgba(0, 0, 0, .5);
+    z-index: 3;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-60%);
+    padding: 4px;
+    border-radius: 12px;
+    background: rgba(9, 13, 18, 0.72);
+    border: 1px solid var(--border);
     width: auto;
-    min-width: auto;
 }
 
-/* Capturar: justo debajo de los botones de zoom, lado derecho.
-   Oculto en la portada, solo visible (y activo) cuando la cámara está encendida. */
-#capturar {
-    display: none;
-    position: fixed;
-    z-index: 6;
-    right: 8px;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 120px);
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    min-width: 0;
-    width: 56px;
-    min-height: 56px;
-    padding: 6px 2px;
-    border: 2px solid rgba(255, 255, 255, .6);
-    border-radius: 12px;
-    background: rgba(255, 255, 255, .18);
-    color: #fff;
-    font-weight: 700;
-    font-size: 11px;
-    line-height: 1.1;
-    text-align: center;
-    box-shadow: 0 2px 8px rgba(0,0,0,.4);
-}
-body.on #capturar {
-    display: flex;
-}
-/* El botón de captura solo se muestra en la pantalla de identificación (cámara activa) */
-#capturar .ic {
-    font-size: 22px;
-    line-height: 1;
-}
 #zoom button {
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    width: 42px;
-    height: 42px;
+    width: 38px;
+    min-height: 38px;
+    height: 38px;
     padding: 0;
-    border: 2px solid rgba(255, 255, 255, .6);
-    border-radius: 12px;
-    font-size: 21px;
-    line-height: 1;
-    background: rgba(255, 255, 255, .2);
-    box-shadow: none;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 18px;
+    background: rgba(255, 255, 255, 0.08);
 }
+
 #zval {
+    font-family: var(--font-mono);
     font-size: 11px;
-    font-weight: 800;
-    color: #fff;
-    text-shadow: 0 1px 3px #000;
+    font-weight: 700;
+    color: var(--text);
     white-space: nowrap;
 }
 
-/* Foco manual: solo aparece si la cámara lo permite (clase .v) */
+body.on #capturar {
+    display: flex;
+    position: fixed;
+    z-index: 3;
+    right: 10px;
+    top: calc(50% + 58px);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 48px;
+    min-height: 48px;
+    padding: 5px 2px;
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    background: rgba(9, 13, 18, 0.78);
+    color: var(--text);
+    font-weight: 700;
+    font-size: 10.5px;
+    line-height: 1.1;
+}
+
+#capturar .ic {
+    font-size: 18px;
+    line-height: 1;
+}
+
+/* Foco manual: solo si la cámara lo permite (.v) */
 #fdw {
     display: none;
 }
+
 body.on #fdw.v {
     display: flex;
     flex-direction: column;
-    align-items: stretch;
     gap: 4px;
     position: fixed;
-    z-index: 6;
-    left: 8px;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 92px);
-    width: auto;
-    min-width: 132px;
-    max-width: 46vw;
-    padding: 5px 8px;
+    z-index: 3;
+    left: 10px;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 188px);
+    width: 132px;
+    padding: 6px 8px;
     border-radius: 12px;
-    background: rgba(0, 0, 0, .7);
-    font-size: 13px;
+    background: rgba(9, 13, 18, 0.78);
+    border: 1px solid var(--border);
+    font-size: 12px;
     font-weight: 600;
 }
-#fdw input {
-    width: 100%;
-    min-width: 0;
-    height: 30px;
-}
-#fdw button {
-    width: 100%;
-    min-height: 36px;
-    padding: 5px 10px;
-    font-size: 13px;
-    box-shadow: none;
-    background: rgba(255, 255, 255, .3);
-}
 
+#fdw input { width: 100%; height: 28px; accent-color: var(--amber); }
+#fdw button { width: 100%; min-height: 32px; padding: 4px 8px; font-size: 12px; background: rgba(255, 255, 255, 0.1); }
+
+/* ================= Toast, Foco, Giro y Toque ================= */
 #toast {
     display: none;
     position: fixed;
-    z-index: 6;
+    z-index: 16;
     left: 50%;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 176px);
+    top: calc(env(safe-area-inset-top, 0px) + 96px);
     transform: translateX(-50%);
     width: max-content;
     max-width: 86vw;
-    padding: 12px 20px;
-    border-radius: 999px;
-    background: rgba(0, 0, 0, .9);
-    border: 1px solid rgba(255, 255, 255, .6);
-    font-size: 16px;
+    padding: 10px 16px;
+    border-radius: 12px;
+    background: rgba(9, 13, 18, 0.94);
+    border: 1px solid var(--border-strong);
+    font-size: 13.5px;
     font-weight: 600;
     text-align: center;
     pointer-events: none;
@@ -810,12 +845,12 @@ body.on #fdw.v {
 
 #foco {
     position: fixed;
-    width: 74px;
-    height: 74px;
-    margin: -37px 0 0 -37px;
-    border: 2px solid #ffe259;
+    width: 68px;
+    height: 68px;
+    margin: -34px 0 0 -34px;
+    border: 2px solid var(--amber-bright);
     border-radius: 50%;
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, .5);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
     z-index: 1;
     pointer-events: none;
     display: none;
@@ -823,11 +858,11 @@ body.on #fdw.v {
 
 #foco.v {
     display: block;
-    animation: foc 1.2s ease-out forwards;
+    animation: foc 1.1s ease-out forwards;
 }
 
 @keyframes foc {
-    0% { transform: scale(1.6); opacity: .2; }
+    0% { transform: scale(1.5); opacity: 0.2; }
     25% { transform: scale(1); opacity: 1; }
     100% { transform: scale(1); opacity: 0; }
 }
@@ -847,18 +882,13 @@ body.on #fdw.v {
         justify-content: center;
         gap: 8px;
         padding: 24px;
-        box-sizing: border-box;
-        background: rgba(5, 7, 20, .94);
-        color: #fff;
-        font-size: 20px;
-        font-weight: 700;
+        background: rgba(9, 13, 18, 0.96);
+        color: var(--text);
+        font-size: 19px;
         text-align: center;
     }
-    body.on.apaisado #giro small {
-        font-size: 14px;
-        font-weight: 500;
-        opacity: .9;
-    }
+    body.on.apaisado #giro .giro-ic { font-size: 38px; }
+    body.on.apaisado #giro small { font-size: 14px; color: var(--text-muted); }
 }
 
 #toque {
@@ -869,23 +899,22 @@ body.on #fdw.v {
     pointer-events: none;
     display: none;
     max-width: 80vw;
-    box-sizing: border-box;
-    padding: 8px 14px;
-    border-radius: 14px;
-    background: rgba(0, 0, 0, .88);
-    border: 2px solid #ffe259;
-    color: #fff;
-    font-size: 18px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: rgba(9, 13, 18, 0.92);
+    border: 1.5px solid var(--amber-bright);
+    color: var(--text);
+    font-size: 16px;
     font-weight: 700;
     text-align: center;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, .5);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
 }
 
 #toque small {
     display: block;
     font-weight: 500;
-    font-size: 13px;
-    opacity: .9;
+    font-size: 12.5px;
+    color: var(--text-soft);
 }
 
 /* ================= Pantalla de flecha direccional ================= */
@@ -898,82 +927,62 @@ body.on #fdw.v {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    color: #fff;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
 }
 
-/* Tarjeta del destino: va en el flujo del panel superior, debajo del estado.
-   Así no tapa el rumbo, el GPS ni la calibración en ninguna pantalla. */
 #invPanel {
     display: none;
-    margin: 5px auto 0;
+    margin: 8px auto 0;
     width: max-content;
     max-width: 92vw;
     flex-direction: column;
     align-items: center;
     gap: 3px;
     padding: 8px 16px;
-    border-radius: 16px;
-    background: rgba(8, 10, 28, .9);
-    border: 1px solid rgba(255, 255, 255, .35);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
+    border-radius: 14px;
+    background: rgba(9, 13, 18, 0.9);
+    border: 1px solid var(--border-strong);
     text-align: center;
 }
 
-body.buscando #invPanel {
-    display: flex;
-}
-
-/* Mientras se busca, el mensaje largo deja su sitio a la tarjeta del destino */
-body.buscando #msg {
-    display: none;
-}
+body.buscando #invPanel { display: flex; }
+body.buscando #msg { display: none; }
 
 #invNombre {
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 800;
-    line-height: 1.25;
-    color: #ffe259;
-    text-shadow: 0 1px 4px rgba(0, 0, 0, .9);
+    color: var(--amber-bright);
     word-break: break-word;
     max-width: 80vw;
 }
 
 #invDist {
-    font-size: 15px;
-    font-weight: 700;
-    line-height: 1.3;
-    color: #fff;
+    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    text-shadow: 0 1px 4px rgba(0, 0, 0, .9);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
 }
 
 #invSalir {
-    margin-top: 2px;
+    margin-top: 4px;
     min-height: 34px;
     padding: 4px 14px;
     width: auto;
-    border: 1px solid rgba(255, 255, 255, .6);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, .16);
-    color: #fff;
-    font-family: inherit;
-    font-size: 13px;
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+    font-size: 12.5px;
     font-weight: 700;
-    box-shadow: none;
-    cursor: pointer;
-}
-#invSalir:active {
-    background: rgba(255, 255, 255, .32);
 }
 
-/* La flecha gira hacia el destino */
 #invFlechaGirador {
     position: relative;
-    width: 116px;
-    height: 116px;
-    transition: transform .12s linear;
-    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .7));
+    width: 112px;
+    height: 112px;
+    transition: transform 0.12s linear;
+    filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.75));
 }
 
 .inv-punta {
@@ -985,7 +994,7 @@ body.buscando #msg {
     margin-left: -20px;
     border-left: 20px solid transparent;
     border-right: 20px solid transparent;
-    border-bottom: 40px solid #ff2d95;
+    border-bottom: 40px solid var(--amber);
 }
 .inv-punta-2 {
     top: 30px;
@@ -1000,31 +1009,18 @@ body.buscando #msg {
     border-left-width: 8px;
     border-right-width: 8px;
     border-bottom: 14px solid #fff;
-    opacity: .9;
+    opacity: 0.9;
 }
 
-/* Cuando el destino ya está en la mira: la flecha desaparece y el nombre parpadea */
-#invFlecha.alcanzado #invFlechaGirador {
-    display: none;
-}
+#invFlecha.alcanzado #invFlechaGirador { display: none; }
 
 #invPanel.alcanzado {
-    background: rgba(21, 128, 61, .92);
-    border-color: #86efac;
+    background: rgba(6, 78, 59, 0.92);
+    border-color: var(--emerald);
 }
 
 #invPanel.alcanzado #invNombre {
     color: #fff;
-    animation: invParpadeo 1s ease-in-out infinite;
-}
-
-@keyframes invParpadeo {
-    0%, 100% { opacity: 1; }
-    50% { opacity: .25; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    #invPanel.alcanzado #invNombre { animation: none; }
 }
 
 /* ================= Diálogo de búsqueda ================= */
@@ -1032,74 +1028,49 @@ body.buscando #msg {
     display: none;
     position: fixed;
     inset: 0;
+    height: 100vh;
+    height: 100dvh;
     z-index: 38;
     flex-direction: column;
     align-items: center;
-    padding: calc(env(safe-area-inset-top, 0px) + 14px) 14px calc(env(safe-area-inset-bottom, 0px) + 18px);
-    color: #fff;
-    background: #080b1c;
-    overflow: auto;
-    -webkit-overflow-scrolling: touch;
-}
-#buscar {
-    bottom: auto;
-    height: 100vh;
-    height: 100dvh;
+    padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px calc(env(safe-area-inset-bottom, 0px) + 18px);
+    color: var(--text);
+    background: rgba(9, 13, 18, 0.97);
     overflow: hidden;
 }
+
 #buscar .caja {
     width: 100%;
-    max-width: 42ch;
+    max-width: 44ch;
     height: 100%;
     display: flex;
     flex-direction: column;
     gap: 10px;
     min-height: 0;
 }
-#buscar .caja > * {
-    flex: none;
-}
-#buscar .caja > .resul {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-}
-@media (max-height: 560px) {
-    #buscar p {
-        display: none;
-    }
-}
-#buscar h2 {
-    margin: 0;
-    font-size: 22px;
-    text-align: center;
-}
-#buscar p {
-    margin: 0;
-    font-size: 13px;
-    line-height: 1.4;
-    color: #dfe6ff;
-}
-#buscar label {
-    display: block;
-    font-size: 13px;
-    font-weight: 700;
-    margin-bottom: 4px;
-    color: #ffe259;
-}
+
+#buscar .caja > * { flex: none; }
+#buscar .caja > .resul { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+
+@media (max-height: 560px) { #buscar p { display: none; } }
+
+#buscar h2 { margin: 0; font-size: 20px; font-weight: 800; text-align: center; }
+#buscar p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--text-muted); }
+#buscar label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; color: var(--amber-bright); }
+
 #buscar input[type="text"],
 #buscar select {
     width: 100%;
-    padding: 9px;
-    border: 1px solid rgba(255, 255, 255, .4);
-    border-radius: 10px;
-    background: rgba(255, 255, 255, .15);
-    color: #fff;
+    min-height: 46px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
     font-family: inherit;
-    font-size: 16px;
-    box-sizing: border-box;
+    font-size: 15.5px;
 }
+
 #buscar #buscarLista {
     display: flex;
     flex-direction: column;
@@ -1113,10 +1084,10 @@ body.buscando #msg {
 
 #buscar #buscarLista .nada {
     margin: 0;
-    padding: 10px;
+    padding: 12px;
     text-align: center;
     font-size: 13px;
-    color: rgba(255, 255, 255, .75);
+    color: var(--text-muted);
 }
 
 #buscar #buscarLista .irb {
@@ -1125,192 +1096,38 @@ body.buscando #msg {
     justify-content: space-between;
     gap: 8px;
     width: 100%;
+    min-height: 46px;
     padding: 10px 12px;
-    border: 1px solid rgba(255, 255, 255, .35);
-    border-radius: 10px;
-    background: rgba(255, 255, 255, .12);
-    color: #fff;
-    font-family: inherit;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
     font-size: 14px;
     font-weight: 600;
     text-align: left;
 }
 
-#buscar #buscarLista .irb:active {
-    background: rgba(255, 255, 255, .3);
-}
-
 #buscar #buscarLista .irb small {
+    font-family: var(--font-mono);
     font-weight: 500;
-    opacity: .85;
+    color: var(--text-muted);
     white-space: nowrap;
 }
-#buscar select option {
-    background: #131a3a;
-    color: #fff;
-}
-#buscar input::placeholder {
-    color: rgba(255, 255, 255, .55);
-}
-#buscar .btns {
-    display: flex;
-    gap: 8px;
-}
-#buscar .btns button {
-    flex: 1;
-    min-height: 48px;
-    padding: 10px;
-    border: 1px solid rgba(255, 255, 255, .5);
-    border-radius: 10px;
-    background: rgba(255, 255, 255, .2);
-    color: #fff;
-    font-family: inherit;
-    font-size: 15px;
-    font-weight: 700;
-    cursor: pointer;
-}
-#buscar .btns button:active {
-    background: rgba(255, 255, 255, .4);
-}
+
+#buscar .btns { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
+#buscar #buscarIr { background: var(--amber); border-color: transparent; color: #090d12; font-weight: 800; }
+#buscar #buscarCerrar { background: transparent; border: 1px solid var(--border-strong); }
+
 #buscarEstado {
     min-height: 1.2em;
     font-size: 13px;
     font-weight: 600;
-    color: #ffe259;
+    color: var(--amber-bright);
     text-align: center;
 }
 
-
-/* ================= Pantalla de inicio (Hero) ================= */
-
-
-/* ================= Pantalla de inicio (Hero) ================= */
-#hero {
-    text-align: center;
-    padding: 10px 4px 4px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 9px;
-}
-
-.hero-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 14px;
-    border-radius: 999px;
-    background: rgba(255,255,255,.15);
-    border: 1px solid rgba(255,255,255,.35);
-    color: #ffe25a;
-    font-size: 14px;
-    font-weight: 700;
-    backdrop-filter: blur(4px);
-}
-
-#hero h1 {
-    font-size: clamp(24px, 7vw, 30px);
-    font-weight: 800;
-    line-height: 1.15;
-    margin: 0;
-    color: #fff;
-    letter-spacing: -0.5px;
-}
-
-#hero p {
-    font-size: 14.5px;
-    line-height: 1.35;
-    color: rgba(255,255,255,.9);
-    margin: 0;
-    max-width: 34ch;
-}
-
-.hero-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    width: 100%;
-    max-width: 380px;
-    margin: 2px 0 0;
-}
-
-.btn-primary, .btn-secondary {
-    width: 100%;
-    min-height: 52px;
-    padding: 12px 18px;
-    border: none;
-    border-radius: 14px;
-    font-family: inherit;
-    font-size: 16px;
-    font-weight: 700;
-    line-height: 1.25;
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    text-align: center;
-    transition: transform 0.1s, opacity 0.2s;
-}
-
-.btn-primary:active, .btn-secondary:active {
-    transform: scale(0.96);
-}
-
-.btn-primary {
-    background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
-    color: #fff;
-    box-shadow: 0 4px 12px rgba(106,17,203,.4);
-}
-
-.btn-primary:disabled {
-    opacity: .55;
-    cursor: not-allowed;
-    box-shadow: none;
-}
-
-.btn-secondary {
-    flex-direction: row;
-    gap: 8px;
-    background: rgba(255,255,255,.15);
-    border: 1px solid rgba(255,255,255,.35);
-    color: #fff;
-}
-
-.btn-secondary .ic {
-    font-size: 17px;
-    line-height: 1;
-}
-
-.btn-secondary .bs {
-    line-height: 1.2;
-}
-
-.btn-primary .go1, .btn-primary .go2 {
-    display: block;
-}
-
-.btn-primary .go2 {
-    font-size: 12px;
-    opacity: .85;
-}
-
-#autor {
-    font-size: 11.5px;
-    color: rgba(255,255,255,.6);
-    margin-top: 10px;
-}
-
-/* Ocultar el SVG logo original del hero si existe */
-#hero .logo {
-    display: none;
-}
-
-/* Aviso para añadir la web a la pantalla de inicio (portada o cámara) */
-#a2hs {
-    display: none;
-}
+/* ================= Aviso Añadir a inicio ================= */
+#a2hs { display: none; }
 
 #a2hs.v {
     display: block;
@@ -1319,172 +1136,41 @@ body.buscando #msg {
     bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
     transform: translateX(-50%);
     width: min(420px, calc(100% - 20px));
-    padding: 12px 14px 12px;
-    border: 1px solid rgba(255, 255, 255, .22);
+    padding: 14px;
+    border: 1px solid var(--border-strong);
     border-radius: 16px;
-    background: rgba(12, 16, 40, .96);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, .5);
-    color: #fff;
+    background: rgba(17, 23, 32, 0.96);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+    color: var(--text);
     font-size: 13px;
-    line-height: 1.35;
+    line-height: 1.4;
     z-index: 6;
-    animation: a2hsSube .28s ease-out;
 }
 
-/* Con la cámara activa, por encima de la barra inferior; en la portada, sobre todo */
-body.on #a2hs.v {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 86px);
-}
+body.on #a2hs.v { bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); }
+body:not(.on) #a2hs.v { z-index: 45; }
 
-body:not(.on) #a2hs.v {
-    z-index: 45;
-}
-
-@keyframes a2hsSube {
-    from {
-        opacity: 0;
-        transform: translate(-50%, 14px);
-    }
-    to {
-        opacity: 1;
-        transform: translate(-50%, 0);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    #a2hs.v {
-        animation: none;
-    }
-}
-
-/* Botón discreto de la portada */
-#a2hsBtn {
-    min-height: 44px;
-    padding: 10px 14px;
-    font-size: 14px;
-    background: rgba(255, 255, 255, .12);
-}
-
-#a2hsBtn[hidden] {
-    display: none;
-}
-
-#a2hs .a2hs-cab {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding-right: 26px;
-}
-
-#a2hs .a2hs-cab img {
-    width: 38px;
-    height: 38px;
-    border-radius: 9px;
-    flex: none;
-}
-
-#a2hs strong {
-    font-size: 15px;
-    line-height: 1.2;
-}
-
-#a2hs p {
-    margin: 7px 0 0;
-    color: #d7dcf5;
-}
-
-#a2hs #a2hsPasos {
-    display: grid;
-    gap: 5px;
-    margin: 8px 0 0;
-    color: #d7dcf5;
-}
-
-#a2hs #a2hsPasos[hidden] {
-    display: none;
-}
-
-#a2hs #a2hsPasos div {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-}
-
-#a2hs #a2hsMenu {
-    margin: 8px 0 0;
-    color: #d7dcf5;
-}
-
-#a2hs #a2hsMenu[hidden] {
-    display: none;
-}
-
+#a2hs .a2hs-cab { display: flex; align-items: center; gap: 10px; padding-right: 26px; }
+#a2hs .a2hs-cab img { width: 38px; height: 38px; border-radius: 9px; flex: none; }
+#a2hs strong { font-size: 15px; }
+#a2hs p { margin: 8px 0 0; font-size: 13px; color: var(--text-soft); }
+#a2hs #a2hsPasos { display: grid; gap: 6px; margin: 8px 0 0; color: var(--text-soft); }
+#a2hs #a2hsPasos[hidden], #a2hs #a2hsMenu[hidden], #a2hs #a2hsOk[hidden] { display: none; }
+#a2hs #a2hsPasos div { display: flex; align-items: center; gap: 8px; }
+#a2hs #a2hsMenu { margin: 8px 0 0; color: var(--text-soft); }
 #a2hs #a2hsPasos .n {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: none;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, .16);
-    font-size: 11px;
-    font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+    width: 18px; height: 18px; border-radius: 50%; background: rgba(255, 255, 255, 0.14);
+    font-family: var(--font-mono); font-size: 11px; font-weight: 700;
 }
-
-#a2hs .a2hs-ico {
-    width: 15px;
-    height: 15px;
-    vertical-align: -2px;
-    color: #6fb3ff;
-}
-
+#a2hs .a2hs-ico { width: 15px; height: 15px; vertical-align: -2px; color: var(--sky); }
 #a2hs #a2hsX {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-    width: 30px;
-    min-width: 30px;
-    min-height: 30px;
-    height: 30px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    box-shadow: none;
-    color: rgba(255, 255, 255, .7);
-    font-size: 15px;
-    line-height: 1;
+    position: absolute; top: 8px; right: 8px; width: 30px; min-height: 30px; height: 30px;
+    padding: 0; border: 0; background: transparent; color: var(--text-muted); font-size: 15px;
 }
-
-#a2hs #a2hsBtns {
-    display: flex;
-    gap: 8px;
-    margin-top: 10px;
-}
-
-#a2hs #a2hsBtns button {
-    width: auto;
-    min-height: 38px;
-    padding: 8px 14px;
-    font-size: 14px;
-    border-radius: 10px;
-    box-shadow: none;
-}
-
-#a2hs #a2hsOk {
-    flex: 1 1 auto;
-    background: linear-gradient(90deg, #d63a12, #b8420a);
-}
-
-#a2hs #a2hsOk[hidden] {
-    display: none;
-}
-
-#a2hs #a2hsNo {
-    flex: none;
-    background: rgba(255, 255, 255, .12);
-    color: #e7eaff;
-}
+#a2hs #a2hsBtns { display: flex; gap: 8px; margin-top: 12px; }
+#a2hs #a2hsBtns button { width: auto; min-height: 40px; padding: 8px 14px; font-size: 13.5px; }
+#a2hs #a2hsOk { flex: 1 1 auto; background: var(--amber); border-color: transparent; color: #090d12; font-weight: 800; }
+#a2hs #a2hsNo { flex: none; background: rgba(255, 255, 255, 0.08); }
