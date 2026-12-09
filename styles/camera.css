@@ -459,7 +459,8 @@ body.on main.plegado #lista,
 body.on main.plegado #msg,
 body.on main.plegado #brj,
 body.on main.plegado #camReintentar,
-body.on main.plegado #camAbrirChrome {
+body.on main.plegado #camAbrirChrome,
+body.on main.plegado #capturar {
     display: none;
 }
 

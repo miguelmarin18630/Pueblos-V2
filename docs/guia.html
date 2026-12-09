@@ -173,7 +173,7 @@
 </script>
 
 <header class="barra no-print">
-  <div class="marca">📘 Guía completa<small>¿Qué pueblo es? · versión 69</small></div>
+  <div class="marca">📘 Guía completa<small>¿Qué pueblo es? · versión 70</small></div>
   <a class="btn primario" href="guia-pueblos.pdf" download="Guia-Que-Pueblo-Es.pdf">⬇ PDF</a>
   <button class="btn cerrar" type="button" id="cerrarGuia" aria-label="Cerrar la guía">✕</button>
 </header>
@@ -194,29 +194,29 @@
       <ul>
         <li>Cómo empezar y qué permisos hacen falta.</li>
         <li>Qué significa cada símbolo, color y botón de la pantalla.</li>
-        <li>Cómo se calcula el rumbo, la declinación WMM2025 y cómo calibrar la brújula con cuatro métodos (más el ajuste del campo de visión).</li>
+        <li>Cómo se calcula el rumbo, la declinación WMM2025 y cómo calibrar la brújula en vivo o con sus cinco métodos.</li>
         <li>Qué hacer cuando no aparece un pueblo, el nombre no coincide o falla el GPS.</li>
       </ul>
-      <p class="pie-print">Guía completa · versión 69 · noviembre 2026 · pueblos.marinweb.org</p>
+      <p class="pie-print">Guía completa · versión 70 · diciembre 2026 · pueblos.marinweb.org</p>
     </div>
     <svg class="arte" viewBox="0 0 320 220" aria-hidden="true">
       <defs>
         <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#1b2b66"/><stop offset="1" stop-color="#6a11cb"/>
+          <stop offset="0" stop-color="#0f172a"/><stop offset="1" stop-color="#1e293b"/>
         </linearGradient>
         <linearGradient id="monte" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#80ed99"/><stop offset="1" stop-color="#15803d"/>
+          <stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#065f46"/>
         </linearGradient>
       </defs>
       <rect width="320" height="220" rx="28" fill="url(#cielo)"/>
-      <circle cx="245" cy="52" r="22" fill="#ffe27a" opacity=".9"/>
+      <circle cx="245" cy="52" r="22" fill="#fbbf24" opacity=".9"/>
       <path d="M0 165 L70 105 L115 145 L160 92 L220 160 L270 120 L320 168 L320 220 L0 220Z" fill="url(#monte)" opacity=".9"/>
-      <path d="M0 176 L60 140 L130 178 L200 132 L260 170 L320 150" fill="none" stroke="#00e5ff" stroke-width="2" stroke-dasharray="6 5" opacity=".8"/>
+      <path d="M0 176 L60 140 L130 178 L200 132 L260 170 L320 150" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 5" opacity=".85"/>
       <g font-family="system-ui,sans-serif">
-        <rect x="18" y="24" width="128" height="30" rx="15" fill="rgba(0,0,0,.55)" stroke="#ffd60a" stroke-width="1.5"/>
+        <rect x="18" y="24" width="128" height="30" rx="15" fill="rgba(9,13,18,.82)" stroke="#fbbf24" stroke-width="1.5"/>
         <text x="82" y="44" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">Pueblo 12 km</text>
-        <circle cx="164" cy="150" r="22" fill="none" stroke="#00e5ff" stroke-width="2"/>
-        <circle cx="164" cy="150" r="5" fill="#ff2d95"/>
+        <circle cx="164" cy="150" r="22" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1.5"/>
+        <circle cx="164" cy="150" r="4" fill="#fb7185"/>
       </g>
     </svg>
   </section>
@@ -228,12 +228,12 @@
       <li><a href="#permisos">Antes de empezar: permisos</a></li>
       <li><a href="#cuatro-pasos">Identificar un pueblo en 4 pasos</a></li>
       <li><a href="#pantalla">La pantalla de un vistazo</a></li>
-      <li><a href="#panel">El panel superior</a></li>
+      <li><a href="#panel">La barra superior y la tarjeta del lugar</a></li>
       <li><a href="#chips">Los chips de estado y sus colores</a></li>
       <li><a href="#etiquetas">Las etiquetas y la leyenda</a></li>
-      <li><a href="#mira">La mira, el punto rosa y la silueta</a></li>
-      <li><a href="#botones">La barra inferior: botones y colores</a></li>
-      <li><a href="#zoom">Zoom y enfoque</a></li>
+      <li><a href="#mira">La mira, el punto coral y la silueta</a></li>
+      <li><a href="#botones">La barra inferior y el menú «Más»</a></li>
+      <li><a href="#zoom">Zoom, enfoque y captura</a></li>
       <li><a href="#simbolos">Significado de cada símbolo</a></li>
       <li><a href="#funciona">Cómo funciona por dentro</a></li>
       <li><a href="#calibracion">Calibración de la brújula</a></li>
@@ -252,7 +252,7 @@
       <h3>Consejos rápidos</h3>
       <ul>
         <li>Apunta al horizonte con el móvil vertical; espera <b>GPS ✓</b> y <b>Brújula ✓</b>.</li>
-        <li>Si el nombre no coincide con lo que ves, calibra con un lugar que veas.</li>
+        <li>Si el nombre no coincide con lo que ves, pulsa <b>🎯 Ajustar</b> o <b>Calibrar</b> y desliza hasta que encaje.</li>
         <li>Usa <b>🔍 Buscar</b> si no sabes hacia dónde queda un pueblo o pico.</li>
       </ul>
     </div>
@@ -270,7 +270,7 @@
 
   <section id="permisos">
     <h2><span class="num">2</span>Antes de empezar: permisos</h2>
-    <p>La primera vez, la app explica para qué necesita tres permisos. El móvil te los pedirá al pulsar <b>Iniciar identificación</b>:</p>
+    <p>La primera vez, la app explica para qué necesita tres permisos. El móvil te los pedirá al pulsar <b>Apuntar al horizonte</b>:</p>
     <table>
       <tr><th>Símbolo</th><th>Permiso</th><th>Para qué</th></tr>
       <tr><td class="simbolo">🧭</td><td><b>Brújula / movimiento</b></td><td>Saber hacia dónde apuntas. Sin ella no se puede saber qué pueblo tienes delante.</td></tr>
@@ -284,124 +284,127 @@
   <section id="cuatro-pasos">
     <h2><span class="num">3</span>Identificar un pueblo en 4 pasos</h2>
     <ol class="pasos">
-      <li><b>Activa.</b> Pulsa <b>Iniciar identificación</b> y acepta GPS, brújula y cámara. Espera a que arriba salga <b>GPS ✓</b> y <b>Brújula ✓</b>.</li>
-      <li><b>Apunta.</b> Pon el móvil en vertical y apunta al horizonte, no al suelo. El centro de la pantalla es la dirección exacta.</li>
-      <li><b>Lee.</b> El nombre grande de arriba es el lugar que está bajo el punto rosa de la mira. Las demás etiquetas son los pueblos y picos de alrededor, con su distancia.</li>
-      <li><b>Busca.</b> Si no ves el que buscas, pulsa <b>🔍 Buscar</b>, escribe su nombre y la app te dirá hacia dónde apuntar con una flecha.</li>
+      <li><b>Activa.</b> Pulsa <b>Apuntar al horizonte</b> y acepta GPS, brújula y cámara. Espera a que arriba salga <b>GPS ✓</b> y <b>Brújula ✓</b>.</li>
+      <li><b>Apunta.</b> Pon el móvil en vertical y apunta al horizonte, no al suelo. El centro de la mira marca la dirección exacta.</li>
+      <li><b>Lee.</b> La tarjeta inferior muestra el nombre del lugar que cae bajo el punto coral de la mira, junto con su tipo, distancia y ángulo.</li>
+      <li><b>Busca.</b> Si no ves el que buscas, pulsa <b>🔍 Buscar</b> (también disponible desde la portada), escribe su nombre y sigue la flecha.</li>
     </ol>
-    <div class="ok"><b>Truco:</b> si el nombre no coincide con lo que ves, no es que la app “se equivoque”: la brújula necesita calibración. Está explicada en el <a href="#calibracion">capítulo 13</a>.</div>
+    <div class="ok"><b>Truco:</b> si el nombre no coincide con lo que ves, no es que la app “se equivoque”: pulsa <b>🎯 Ajustar</b> junto al nombre o <b>🎯 Calibrar</b> abajo y desliza hasta que la etiqueta encaje. Más detalles en el <a href="#calibracion">capítulo 13</a>.</div>
   </section>
 
   <section id="pantalla">
     <h2><span class="num">4</span>La pantalla de un vistazo</h2>
     <div class="pantalla">
       <svg viewBox="0 0 320 620" role="img" aria-label="Esquema de la pantalla de la app con llamadas numeradas">
-        <rect width="320" height="620" rx="26" fill="#0a0f24" stroke="#2a3566"/>
-        <rect x="8" y="8" width="304" height="104" rx="14" fill="#4b2a8a" opacity=".85"/>
-        <text x="22" y="38" fill="#ffd60a" font-size="20" font-weight="800" font-family="system-ui">Pueblo</text>
-        <rect x="20" y="52" width="280" height="24" rx="12" fill="#2a1c55" stroke="#ffd60a"/>
-        <circle cx="34" cy="64" r="5" fill="#ffd60a"/>
-        <text x="46" y="69" fill="#fff" font-size="11" font-family="system-ui">Pueblo · 12 km · ±1,2°</text>
-        <text x="22" y="94" fill="#dbe3ff" font-size="9" font-family="system-ui">Relieve comprobado (memoria del móvil, panorama)</text>
-        <rect x="20" y="116" width="86" height="20" rx="10" fill="#15803d"/>
-        <text x="63" y="130" text-anchor="middle" fill="#fff" font-size="9" font-family="system-ui">GPS ✓</text>
-        <rect x="112" y="116" width="86" height="20" rx="10" fill="#15803d"/>
-        <text x="155" y="130" text-anchor="middle" fill="#fff" font-size="9" font-family="system-ui">Brújula ✓</text>
-        <rect x="204" y="116" width="96" height="20" rx="10" fill="#3b425e"/>
-        <text x="252" y="130" text-anchor="middle" fill="#fff" font-size="9" font-family="system-ui">Calibrada ✓</text>
-        <path d="M0 330 L320 330" stroke="#00e5ff" stroke-width="2" stroke-dasharray="7 5" opacity=".8"/>
-        <text x="14" y="312" fill="#00e5ff" font-size="9" font-family="system-ui">silueta del relieve</text>
-        <circle cx="160" cy="360" r="30" fill="none" stroke="#00e5ff" stroke-width="2"/>
-        <circle cx="160" cy="360" r="5" fill="#ff2d95"/>
-        <rect x="26" y="236" width="128" height="24" rx="12" fill="#000" stroke="#ffd60a"/>
-        <text x="90" y="252" text-anchor="middle" fill="#fff" font-size="10" font-family="system-ui">Pueblo 12 km</text>
-        <rect x="176" y="266" width="122" height="24" rx="12" fill="#000" stroke="#ff4d6d"/>
-        <text x="237" y="282" text-anchor="middle" fill="#fff" font-size="10" font-family="system-ui">Ciudad 9,7 km</text>
-        <rect x="18" y="290" width="120" height="22" rx="11" fill="#000" stroke="#00e5ff"/>
-        <text x="78" y="305" text-anchor="middle" fill="#fff" font-size="9" font-family="system-ui">Aldea 8 km</text>
-        <rect x="196" y="316" width="110" height="22" rx="11" fill="#000" stroke="#80ed99"/>
-        <text x="251" y="331" text-anchor="middle" fill="#fff" font-size="9" font-family="system-ui">▲ Pico 1.509 m</text>
-        <rect x="14" y="344" width="92" height="42" rx="10" fill="rgba(0,0,0,.7)"/>
-        <circle cx="29" cy="358" r="5" fill="#ff4d6d"/><text x="40" y="362" fill="#fff" font-size="8" font-family="system-ui">ciudad</text>
-        <circle cx="29" cy="375" r="5" fill="#ffd60a"/><text x="40" y="379" fill="#fff" font-size="8" font-family="system-ui">pueblo</text>
-        <rect x="8" y="548" width="304" height="64" rx="14" fill="#12152c" stroke="#2a3566"/>
-        <rect x="18" y="560" width="52" height="42" rx="9" fill="#2563eb"/>
-        <text x="44" y="586" text-anchor="middle" fill="#fff" font-size="8" font-family="system-ui">Calibrar</text>
-        <rect x="78" y="560" width="52" height="42" rx="9" fill="#2b3350"/>
-        <text x="104" y="586" text-anchor="middle" fill="#fff" font-size="8" font-family="system-ui">Picos</text>
-        <rect x="138" y="560" width="52" height="42" rx="9" fill="#2b3350"/>
-        <text x="164" y="586" text-anchor="middle" fill="#fff" font-size="8" font-family="system-ui">Más lejos</text>
-        <rect x="198" y="560" width="52" height="42" rx="9" fill="#0f766e"/>
-        <text x="224" y="586" text-anchor="middle" fill="#fff" font-size="8" font-family="system-ui">Relieve</text>
-        <rect x="258" y="560" width="44" height="42" rx="9" fill="#15803d"/>
-        <text x="280" y="580" text-anchor="middle" fill="#fff" font-size="8" font-family="system-ui">Solo</text>
-        <text x="280" y="592" text-anchor="middle" fill="#fff" font-size="8" font-family="system-ui">pueblos</text>
-        <rect x="260" y="430" width="46" height="94" rx="12" fill="rgba(0,0,0,.65)"/>
-        <text x="283" y="454" text-anchor="middle" fill="#fff" font-size="14" font-family="system-ui">＋</text>
-        <text x="283" y="486" text-anchor="middle" fill="#fff" font-size="8" font-family="system-ui">×1</text>
-        <text x="283" y="514" text-anchor="middle" fill="#fff" font-size="14" font-family="system-ui">−</text>
-        <circle cx="286" cy="22" r="11" fill="#fff"/><text x="286" y="26" text-anchor="middle" fill="#111" font-size="11" font-weight="800" font-family="system-ui">1</text>
-        <circle cx="292" cy="112" r="11" fill="#fff"/><text x="292" y="116" text-anchor="middle" fill="#111" font-size="11" font-weight="800" font-family="system-ui">2</text>
-        <circle cx="160" cy="222" r="11" fill="#fff"/><text x="160" y="226" text-anchor="middle" fill="#111" font-size="11" font-weight="800" font-family="system-ui">3</text>
-        <circle cx="300" cy="302" r="11" fill="#fff"/><text x="300" y="306" text-anchor="middle" fill="#111" font-size="11" font-weight="800" font-family="system-ui">4</text>
-        <circle cx="60" cy="332" r="11" fill="#fff"/><text x="60" y="336" text-anchor="middle" fill="#111" font-size="11" font-weight="800" font-family="system-ui">5</text>
-        <circle cx="160" cy="398" r="11" fill="#fff"/><text x="160" y="402" text-anchor="middle" fill="#111" font-size="11" font-weight="800" font-family="system-ui">6</text>
-        <circle cx="246" cy="420" r="11" fill="#fff"/><text x="246" y="424" text-anchor="middle" fill="#111" font-size="11" font-weight="800" font-family="system-ui">7</text>
-        <circle cx="20" cy="540" r="11" fill="#fff"/><text x="20" y="544" text-anchor="middle" fill="#111" font-size="11" font-weight="800" font-family="system-ui">8</text>
+        <rect width="320" height="620" rx="26" fill="#090d12" stroke="#253042"/>
+        <rect x="8" y="8" width="304" height="68" rx="14" fill="#111720" stroke="#253042"/>
+        <rect x="16" y="16" width="128" height="24" rx="8" fill="#17202c" stroke="#334155"/>
+        <text x="80" y="32" text-anchor="middle" fill="#f8fafc" font-size="10" font-weight="700" font-family="system-ui">185° S · 180 · 190</text>
+        <rect x="150" y="16" width="50" height="24" rx="7" fill="#17202c" stroke="#38bdf8"/><text x="175" y="32" text-anchor="middle" fill="#e0f2fe" font-size="8.5" font-family="system-ui">Buscar</text>
+        <rect x="204" y="16" width="52" height="24" rx="7" fill="#17202c" stroke="#334155"/><text x="230" y="32" text-anchor="middle" fill="#f8fafc" font-size="8.5" font-family="system-ui">＋ Añadir</text>
+        <rect x="260" y="16" width="44" height="24" rx="7" fill="#451a1a" stroke="#f87171"/><text x="282" y="32" text-anchor="middle" fill="#fecaca" font-size="8.5" font-family="system-ui">Salir</text>
+        <rect x="16" y="46" width="90" height="20" rx="7" fill="#064e3b" stroke="#34d399"/><text x="61" y="59" text-anchor="middle" fill="#a7f3d0" font-size="8.5" font-family="system-ui">GPS ✓</text>
+        <rect x="112" y="46" width="92" height="20" rx="7" fill="#064e3b" stroke="#34d399"/><text x="158" y="59" text-anchor="middle" fill="#a7f3d0" font-size="8.5" font-family="system-ui">Brújula ✓</text>
+        <rect x="210" y="46" width="94" height="20" rx="7" fill="#1e293b" stroke="#475569"/><text x="257" y="59" text-anchor="middle" fill="#e2e8f0" font-size="8.5" font-family="system-ui">Calibrada ✓</text>
+        <path d="M0 300 L320 300" stroke="#38bdf8" stroke-width="2" stroke-dasharray="7 5" opacity=".8"/>
+        <text x="14" y="290" fill="#38bdf8" font-size="9" font-family="system-ui">silueta del relieve</text>
+        <circle cx="160" cy="310" r="24" fill="none" stroke="rgba(255,255,255,.82)" stroke-width="1.5"/>
+        <circle cx="160" cy="310" r="4" fill="#fb7185"/>
+        <rect x="26" y="196" width="128" height="24" rx="12" fill="#090d12" stroke="#fbbf24" stroke-width="1.5"/>
+        <text x="90" y="212" text-anchor="middle" fill="#fff" font-size="10" font-family="system-ui">Pueblo 12 km</text>
+        <rect x="176" y="226" width="122" height="24" rx="12" fill="#090d12" stroke="#fb7185" stroke-width="1.5"/>
+        <text x="237" y="242" text-anchor="middle" fill="#fff" font-size="10" font-family="system-ui">Ciudad 9,7 km</text>
+        <rect x="18" y="250" width="114" height="22" rx="11" fill="#090d12" stroke="#38bdf8" stroke-width="1.5"/>
+        <text x="75" y="265" text-anchor="middle" fill="#fff" font-size="9" font-family="system-ui">Aldea 8 km</text>
+        <rect x="196" y="268" width="110" height="22" rx="11" fill="#090d12" stroke="#34d399" stroke-width="1.5"/>
+        <text x="251" y="283" text-anchor="middle" fill="#fff" font-size="9" font-family="system-ui">▲ Pico 1.509 m</text>
+        <rect x="14" y="318" width="84" height="44" rx="10" fill="rgba(9,13,18,.78)"/>
+        <circle cx="28" cy="332" r="4.5" fill="#fb7185"/><text x="38" y="336" fill="#fff" font-size="8" font-family="system-ui">Ciudad</text>
+        <circle cx="28" cy="349" r="4.5" fill="#fbbf24"/><text x="38" y="353" fill="#fff" font-size="8" font-family="system-ui">Pueblo</text>
+        <rect x="262" y="232" width="44" height="84" rx="11" fill="rgba(9,13,18,.78)" stroke="#253042"/>
+        <text x="284" y="254" text-anchor="middle" fill="#fff" font-size="13" font-family="system-ui">＋</text>
+        <text x="284" y="280" text-anchor="middle" fill="#fff" font-size="8" font-family="system-ui">×1</text>
+        <text x="284" y="305" text-anchor="middle" fill="#fff" font-size="13" font-family="system-ui">−</text>
+        <rect x="262" y="324" width="44" height="42" rx="11" fill="rgba(9,13,18,.78)" stroke="#334155"/>
+        <text x="284" y="344" text-anchor="middle" fill="#fff" font-size="12" font-family="system-ui">📷</text>
+        <text x="284" y="358" text-anchor="middle" fill="#fff" font-size="7.5" font-family="system-ui">Foto</text>
+        <rect x="12" y="472" width="296" height="66" rx="14" fill="rgba(9,13,18,.88)" stroke="#334155"/>
+        <text x="24" y="497" fill="#fff" font-size="15" font-weight="800" font-family="system-ui">Pueblo</text>
+        <rect x="224" y="480" width="72" height="24" rx="8" fill="rgba(255,255,255,.08)" stroke="#475569"/>
+        <text x="260" y="496" text-anchor="middle" fill="#fff" font-size="9" font-family="system-ui">🎯 Ajustar</text>
+        <text x="24" y="523" fill="#cbd5e1" font-size="9" font-family="system-ui">Pueblo · 12 km · ±1,2°</text>
+        <rect x="8" y="550" width="304" height="62" rx="14" fill="#090d12" stroke="#253042"/>
+        <rect x="16" y="560" width="166" height="40" rx="10" fill="#17202c" stroke="#334155"/>
+        <rect x="19" y="563" width="52" height="34" rx="7" fill="#f59e0b"/>
+        <text x="45" y="584" text-anchor="middle" fill="#090d12" font-size="8" font-weight="700" font-family="system-ui">Pueblos</text>
+        <text x="99" y="584" text-anchor="middle" fill="#94a3b8" font-size="8" font-family="system-ui">+ Aldeas</text>
+        <text x="153" y="584" text-anchor="middle" fill="#94a3b8" font-size="8" font-family="system-ui">⛰ Picos</text>
+        <rect x="188" y="560" width="64" height="40" rx="10" fill="#0e3a46" stroke="#22d3ee"/>
+        <text x="220" y="584" text-anchor="middle" fill="#cffafe" font-size="8" font-weight="700" font-family="system-ui">🎯 Calibrar</text>
+        <rect x="256" y="560" width="48" height="40" rx="10" fill="#17202c" stroke="#334155"/>
+        <text x="280" y="584" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui">⋯ Más</text>
+        <circle cx="292" cy="14" r="10" fill="#fff"/><text x="292" y="18" text-anchor="middle" fill="#111" font-size="10" font-weight="800" font-family="system-ui">1</text>
+        <circle cx="292" cy="68" r="10" fill="#fff"/><text x="292" y="72" text-anchor="middle" fill="#111" font-size="10" font-weight="800" font-family="system-ui">2</text>
+        <circle cx="154" cy="186" r="10" fill="#fff"/><text x="154" y="190" text-anchor="middle" fill="#111" font-size="10" font-weight="800" font-family="system-ui">3</text>
+        <circle cx="88" cy="312" r="10" fill="#fff"/><text x="88" y="316" text-anchor="middle" fill="#111" font-size="10" font-weight="800" font-family="system-ui">4</text>
+        <circle cx="62" cy="288" r="10" fill="#fff"/><text x="62" y="292" text-anchor="middle" fill="#111" font-size="10" font-weight="800" font-family="system-ui">5</text>
+        <circle cx="160" cy="346" r="10" fill="#fff"/><text x="160" y="350" text-anchor="middle" fill="#111" font-size="10" font-weight="800" font-family="system-ui">6</text>
+        <circle cx="250" cy="266" r="10" fill="#fff"/><text x="250" y="270" text-anchor="middle" fill="#111" font-size="10" font-weight="800" font-family="system-ui">7</text>
+        <circle cx="20" cy="542" r="10" fill="#fff"/><text x="20" y="546" text-anchor="middle" fill="#111" font-size="10" font-weight="800" font-family="system-ui">8</text>
       </svg>
       <div class="llamadas">
-        <div class="llamada"><span class="n">1</span><span><b>Panel superior:</b> nombre grande del lugar bajo la mira, distancia y margen de error (o altura si es un pico).</span></div>
-        <div class="llamada"><span class="n">2</span><span><b>Chips de estado:</b> GPS, Brújula y Calibración. Verde = bien; ámbar = aviso; rojo = fallo; gris = esperando.</span></div>
-        <div class="llamada"><span class="n">3</span><span><b>Etiquetas:</b> pueblos, aldeas y picos de alrededor. La seleccionada va rellena y más grande.</span></div>
+        <div class="llamada"><span class="n">1</span><span><b>Barra superior minimalista:</b> rumbo numérico, cinta de grados, <b>🔍 Buscar</b>, <b>＋ Añadir</b> y <b>✕ Salir</b>.</span></div>
+        <div class="llamada"><span class="n">2</span><span><b>Chips interactivos:</b> GPS, Brújula y Calibración. Tocarlos abre la ayuda de ubicación o la calibración.</span></div>
+        <div class="llamada"><span class="n">3</span><span><b>Etiquetas:</b> ciudades, pueblos, aldeas y picos sobre el paisaje. La seleccionada va rellena y más grande.</span></div>
         <div class="llamada"><span class="n">4</span><span><b>Leyenda:</b> solo aparecen los tipos que hay dibujados en ese momento.</span></div>
-        <div class="llamada"><span class="n">5</span><span><b>Punto y línea:</b> el punto marca el lugar real; la línea une el punto con su etiqueta cuando están cerca.</span></div>
-        <div class="llamada"><span class="n">6</span><span><b>Mira:</b> círculo cian con punto rosa. Es la dirección exacta a la que apuntas.</span></div>
-        <div class="llamada"><span class="n">7</span><span><b>Zoom y foco:</b> botones ＋/− a la derecha; barra de foco a la izquierda.</span></div>
-        <div class="llamada"><span class="n">8</span><span><b>Barra inferior:</b> Calibrar, Picos, Más lejos, Relieve y Solo pueblos / Con aldeas.</span></div>
+        <div class="llamada"><span class="n">5</span><span><b>Punto y línea:</b> el punto marca el lugar real; la línea une el punto con su etiqueta.</span></div>
+        <div class="llamada"><span class="n">6</span><span><b>Mira óptica:</b> retícula blanca de precisión con punto coral central.</span></div>
+        <div class="llamada"><span class="n">7</span><span><b>Zoom y captura:</b> botones <b>＋/−</b> y <b>📷 Foto</b> a la derecha; foco a la izquierda si la cámara lo admite.</span></div>
+        <div class="llamada"><span class="n">8</span><span><b>Tarjeta inferior y barra de control:</b> nombre del lugar identificado con <b>🎯 Ajustar</b>; abajo <b>Pueblos / + Aldeas / ⛰ Picos</b>, <b>🎯 Calibrar</b> y <b>⋯ Más</b>.</span></div>
       </div>
     </div>
   </section>
 
   <section id="panel">
-    <h2><span class="num">5</span>El panel superior</h2>
-    <p>Es la franja morada de arriba. Siempre muestra lo más importante:</p>
+    <h2><span class="num">5</span>La barra superior y la tarjeta del lugar</h2>
+    <p>La interfaz deja despejado el centro de la cámara repartiendo la información arriba y abajo:</p>
     <ul>
-      <li><b>Nombre grande:</b> el pueblo, aldea o pico que está justo bajo la mira. Si no hay ninguno, muestra <b>—</b>.</li>
-      <li><b>Fila del lugar:</b> un punto del color del tipo, el nombre y, a la derecha, la <b>distancia</b> y el <b>margen ±</b> de la brújula. En los picos cambia el margen por la <b>altura</b>.</li>
-      <li><b>Línea de estado:</b> avisa si el relieve está comprobado, si falta conexión, si hay que apuntar más arriba, etc.</li>
-      <li><b>Pestaña ▲:</b> pliega el panel para dejar más cámara. Vuelve a pulsarla para desplegarlo.</li>
+      <li><b>Arriba (barra HUD):</b> muestra el rumbo exacto (p. ej. <i>185° S</i>) junto a una cinta direccional, los botones <b>Buscar</b>, <b>＋ Añadir</b> y <b>✕ Salir</b>, y debajo los tres chips de estado pulsables.</li>
+      <li><b>Tarjeta inferior del visor:</b> justo encima de la barra inferior aparece el lugar que está bajo la mira (en grande, una sola vez), el botón rápido <b>🎯 Ajustar</b> a su derecha y la línea con el tipo (<i>Ciudad, Villa, Pueblo, Aldea, Caserío</i> o <i>Cumbre</i>), distancia, altura o margen ±.</li>
+      <li><b>Línea de estado:</b> avisa si hay solo aldeas en esa dirección, si falta conexión o si estás en modo búsqueda.</li>
+      <li><b>Pestaña ▲:</b> pliega los detalles superiores y oculta el botón lateral de foto para dejar la máxima vista libre.</li>
     </ul>
     <div class="nota"><b>El margen ± no es un error de la app:</b> es la precisión que declara la brújula del móvil. En iPhone suele aparecer (±X°); en Android muchas veces no hay dato y se muestra solo «Brújula ✓».</div>
   </section>
 
   <section id="chips">
     <h2><span class="num">6</span>Los chips de estado y sus colores</h2>
-    <p>Los tres chips de la segunda fila te dicen si puedes fiarte de lo que ves:</p>
+    <p>Los tres chips de la segunda fila te dicen si puedes fiarte de lo que ves (y puedes tocarlos para corregir GPS o brújula):</p>
     <table>
       <tr><th>Chip</th><th>Verde</th><th>Ámbar</th><th>Rojo</th><th>Gris</th></tr>
       <tr><td><b>GPS</b></td><td>GPS ✓ (precisión ≤ 30 m)</td><td>GPS ⚠ ±X m (30–100 m)</td><td>GPS ✕ ±X m (&gt; 100 m)</td><td>GPS … (esperando)</td></tr>
       <tr><td><b>Brújula</b></td><td>Brújula ✓ (y ±X° si el móvil lo informa)</td><td>Brújula ⚠ ±X° (poco precisa)</td><td>Brújula ✕ sin datos / no fiable / haz el 8</td><td>Brújula … (esperando)</td></tr>
       <tr><td><b>Calibración</b></td><td>Calibrada ✓ (corrección normal) o <b>Calibrada +X°</b> en ámbar (corrección muy grande: compruébala o quítala)</td><td>Sin calibrar (hay brújula, pero no hay corrección guardada)</td><td>—</td><td>Calibración … (todavía no llegan datos de la brújula)</td></tr>
     </table>
-    <div class="aviso"><b>Importante en Android:</b> Chrome no informa de la precisión de la brújula. Antes el chip se quedaba en «Calibración …» para siempre; ahora, en cuanto hay datos de brújula, muestra <b>«Sin calibrar»</b> en ámbar. En cuanto guardas una calibración con un lugar, andando o con el horizonte, pasa a <b>«Calibrada ✓»</b>.</div>
+    <div class="aviso"><b>Importante en Android:</b> Chrome no informa de la precisión de la brújula. En cuanto hay datos de brújula, el chip muestra <b>«Sin calibrar»</b> en ámbar. En cuanto guardas una calibración, pasa a <b>«Calibrada ✓»</b>.</div>
   </section>
 
   <section id="etiquetas">
     <h2><span class="num">7</span>Las etiquetas y la leyenda</h2>
     <p>Cada etiqueta tiene un color según el tipo de lugar:</p>
     <div class="colores">
-      <div class="color"><span class="punto" style="background:#ff4d6d"></span><b>Ciudad</b> · rosa</div>
-      <div class="color"><span class="punto" style="background:#ffd60a"></span><b>Pueblo / villa</b> · amarillo</div>
-      <div class="color"><span class="punto" style="background:#00e5ff"></span><b>Aldea / caserío</b> · cian</div>
-      <div class="color"><span class="punto" style="background:#80ed99"></span><b>Pico</b> · verde</div>
+      <div class="color"><span class="punto" style="background:#fb7185"></span><b>Ciudad</b> · coral</div>
+      <div class="color"><span class="punto" style="background:#fbbf24"></span><b>Pueblo / villa</b> · ámbar</div>
+      <div class="color"><span class="punto" style="background:#38bdf8"></span><b>Aldea / caserío</b> · azul celeste</div>
+      <div class="color"><span class="punto" style="background:#34d399"></span><b>Pico</b> · esmeralda</div>
     </div>
     <h3>Cómo se leen</h3>
     <ul>
-      <li><b>Etiqueta normal:</b> fondo negro, borde del color del tipo y el nombre con la distancia (ej. <i>Pueblo 12 km</i>). En los picos: <i>▲ Pico 1.509 m · 36 km</i>.</li>
-      <li><b>Nombres muy largos:</b> en la etiqueta se cortan por palabra completa y terminan en «…» para que no ocupen toda la pantalla. El nombre entero sigue apareciendo en el panel grande y al tocar la etiqueta.</li>
+      <li><b>Etiqueta normal:</b> fondo oscuro, borde del color del tipo y el nombre con la distancia (ej. <i>Pueblo 12 km</i>). En los picos: <i>▲ Pico 1.509 m · 36 km</i>.</li>
+      <li><b>Nombres muy largos:</b> en la etiqueta se cortan por palabra completa y terminan en «…» para que no ocupen toda la pantalla. El nombre entero sigue apareciendo en la tarjeta inferior y al tocar la etiqueta.</li>
       <li><b>Etiqueta seleccionada:</b> va <b>rellena</b> del color del tipo, con texto oscuro y algo más grande. Es el lugar que está bajo la mira. Siempre se dibuja, aunque haya muchas.</li>
-      <li><b>Punto:</b> el círculo del color marca la posición real del lugar. La etiqueta puede subir o bajar para no taparse; si el punto queda cerca, se dibuja una <b>línea</b> que los une.</li>
-      <li><b>Si una etiqueta no cabe:</b> la app la mueve, la apila o la omite. La seleccionada tiene prioridad. Las etiquetas nunca se colocan debajo del panel, del botón ▲ ni de la leyenda.</li>
+      <li><b>Punto:</b> el círculo del color marca la posición real del lugar. La etiqueta puede subir o bajar para no taparse; una <b>línea</b> une el punto con su etiqueta.</li>
+      <li><b>Si una etiqueta no cabe:</b> la app la mueve, la apila o la omite. La seleccionada tiene prioridad y nunca se coloca debajo de la barra superior, el botón ▲, la leyenda ni la tarjeta inferior.</li>
       <li><b>Tocar una etiqueta:</b> si es un pueblo, se resalta y sale un bocadillo con el nombre y la distancia. Si es un pico ya dibujado, se resalta sin duplicar el bocadillo.</li>
     </ul>
     <div class="nota"><b>Leyenda:</b> la cajita de la izquierda muestra solo los tipos que hay en pantalla (ciudad, pueblo, aldea, pico). Si no hay ninguno, desaparece.</div>
@@ -409,49 +412,45 @@
   </section>
 
   <section id="mira">
-    <h2><span class="num">8</span>La mira, el punto rosa y la silueta</h2>
+    <h2><span class="num">8</span>La mira, el punto coral y la silueta</h2>
     <ul>
-      <li><b>Círculo cian + punto rosa:</b> es la mira. El centro del círculo es exactamente la dirección a la que apunta el móvil. El nombre grande del panel es el lugar que cae ahí.</li>
-      <li><b>Al abrir Calibrar</b>, la mira sube un poco para que no quede tapada por el panel de calibración. La dirección horizontal no cambia: sigue siendo el centro del móvil.</li>
-      <li><b>Línea cian discontinua:</b> es la <b>silueta del relieve</b> calculada con los datos del terreno. Te ayuda a comparar lo que ves con lo que debería haber.</li>
-      <li><b>Línea amarilla (cuando aparece):</b> es el horizonte detectado en la imagen de la cámara. Si coincide con la cian, la app puede afinar la brújula con el horizonte.</li>
+      <li><b>Retícula blanca + punto coral:</b> es la mira. El centro exacto es la dirección a la que apunta el móvil. El nombre de la tarjeta inferior es el lugar que cae ahí.</li>
+      <li><b>Al abrir Calibrar</b>, se abre un panel compacto abajo con el deslizador en vivo para mantener casi todo el campo de visión despejado sobre la mira.</li>
+      <li><b>Línea azul discontinua:</b> es la <b>silueta del relieve</b> calculada con los datos del terreno. Te ayuda a comparar lo que ves con lo que debería haber.</li>
+      <li><b>Línea amarilla o gris (cuando aparece):</b> es el horizonte detectado en la imagen de la cámara (amarilla si es fiable, gris si aún es aproximada).</li>
       <li><b>Si el móvil está tumbado o mirando al suelo</b> (inclinación menor de −40° o mayor de 30°/55°), las etiquetas se ocultan y un aviso te pide ponerlo vertical.</li>
     </ul>
   </section>
 
   <section id="botones">
-    <h2><span class="num">9</span>La barra inferior: botones y colores</h2>
+    <h2><span class="num">9</span>La barra inferior y el menú «Más»</h2>
     <h3>Arriba, junto al rumbo</h3>
     <table>
-      <tr><th>Botón</th><th>Color</th><th>Qué hace</th></tr>
-      <tr><td><b>🔍 Buscar</b></td><td>Azul</td><td>Busca un pueblo o pico por nombre y te indica hacia dónde apuntar con una flecha.</td></tr>
-      <tr><td><b>➕ Añadir</b></td><td>Verde</td><td>Añade un lugar que falte, desde OpenStreetMap o a mano. Se guarda solo en este móvil.</td></tr>
-      <tr><td><b>✕ Terminar</b></td><td>Rojo</td><td>Apaga cámara, GPS y brújula. Es la acción destructiva: sirve para dejar de usar la app.</td></tr>
+      <tr><th>Botón</th><th>Estilo</th><th>Qué hace</th></tr>
+      <tr><td><b>🔍 Buscar</b></td><td>Borde celeste</td><td>Busca un pueblo o pico por nombre y te indica hacia dónde apuntar con una flecha.</td></tr>
+      <tr><td><b>＋ Añadir</b></td><td>Oscuro</td><td>Añade un lugar que falte, desde OpenStreetMap o a mano. Se guarda solo en este móvil.</td></tr>
+      <tr><td><b>✕ Salir</b></td><td>Rojo suave</td><td>Apaga cámara, GPS y brújula. Sirve para terminar la identificación.</td></tr>
     </table>
     <h3>Abajo, la barra de cámara</h3>
     <table>
-      <tr><th>Botón</th><th>Cuándo está verde</th><th>Qué hace</th></tr>
-      <tr><td><b>🎯 Calibrar</b></td><td>Siempre azul (acción)</td><td>Abre las 4 formas de corregir la brújula, con sus pasos.</td></tr>
-      <tr><td><b>⛰ Picos</b></td><td>Con «Sí»</td><td>Muestra solo picos, con altura y distancia. Se descargan los de la zona.</td></tr>
-      <tr><td><b>🔭 Más lejos</b></td><td>Con 80 km</td><td>Amplía el alcance de 40 a 80 km (más etiquetas y más datos).</td></tr>
-      <tr><td><b>🏔 Relieve</b></td><td>Con «Sí»</td><td>Comprueba si una montaña tapa un lugar y dibuja la silueta. Si lo apagas, se muestran todos por dirección.</td></tr>
-      <tr><td><b>Solo pueblos</b></td><td>Cuando está activo</td><td>Oculta aldeas y caseríos. Es el modo por defecto.</td></tr>
-      <tr><td><b>Con aldeas</b></td><td>Cuando está activo</td><td>Muestra también aldeas y caseríos (hasta 12 km).</td></tr>
+      <tr><th>Control</th><th>Estado activo</th><th>Qué hace</th></tr>
+      <tr><td><b>Pueblos / + Aldeas / ⛰ Picos</b></td><td>Ámbar / Esmeralda</td><td>Selector directo para ver solo pueblos, incluir aldeas/caseríos (hasta 12 km) o ver solo picos.</td></tr>
+      <tr><td><b>🎯 Calibrar</b></td><td>Cian</td><td>Abre el ajuste fino en vivo deslizando grados y los cinco métodos de calibración.</td></tr>
+      <tr><td><b>⋯ Más</b></td><td>Oscuro</td><td>Abre el cajón inferior con opciones de vista y herramientas.</td></tr>
     </table>
-    <div class="aviso"><b>Picos, Solo pueblos y Con aldeas son excluyentes.</b> Al encender uno se apagan los otros. Por eso, en modo Picos, los dos botones de pueblo aparecen apagados: es normal, no es un fallo.</div>
-    <h3>Colores de un vistazo</h3>
-    <div class="colores">
-      <div class="color"><span class="punto" style="background:#22c55e"></span><b>Verde:</b> activo / correcto.</div>
-      <div class="color"><span class="punto" style="background:#3b425e"></span><b>Gris:</b> apagado / esperando.</div>
-      <div class="color"><span class="punto" style="background:#2563eb"></span><b>Azul:</b> acción principal.</div>
-      <div class="color"><span class="punto" style="background:#e11d48"></span><b>Rojo:</b> terminar / peligro.</div>
-      <div class="color"><span class="punto" style="background:#ffd60a"></span><b>Amarillo:</b> seleccionado / atención.</div>
-      <div class="color"><span class="punto" style="background:#00e5ff"></span><b>Cian:</b> aldea / silueta.</div>
-    </div>
+    <h3>Dentro de «⋯ Más»</h3>
+    <table>
+      <tr><th>Opción</th><th>Qué hace</th></tr>
+      <tr><td><b>🔭 Alcance máximo</b></td><td>Alterna el alcance entre <b>40 km</b> y <b>80 km</b>.</td></tr>
+      <tr><td><b>🏔 Ocultar tras montañas</b></td><td>Activa o desactiva el relieve (oculta los lugares tapados por montañas y dibuja la silueta).</td></tr>
+      <tr><td><b>➕ Añadir un lugar</b></td><td>Abre el formulario para añadir pueblos/picos o traerlos de OpenStreetMap.</td></tr>
+      <tr><td><b>📘 Guía e instrucciones</b></td><td>Abre esta guía completa y la descarga en PDF.</td></tr>
+    </table>
+    <div class="aviso"><b>Pueblos, + Aldeas y ⛰ Picos son excluyentes.</b> Al activar uno se desactivan los otros dos al instante.</div>
   </section>
 
   <section id="zoom">
-    <h2><span class="num">10</span>Zoom y enfoque</h2>
+    <h2><span class="num">10</span>Zoom, enfoque y captura</h2>
     <h3>Zoom</h3>
     <ul>
       <li>Botones <b>＋</b> y <b>−</b> a la derecha, o pellizco con dos dedos. Va de <b>×1</b> a <b>×6</b>.</li>
@@ -461,16 +460,15 @@
     </ul>
     <h3>Foco</h3>
     <ul>
-      <li>La barra de la izquierda ajusta la distancia de enfoque; <b>Auto</b> la deja automática.</li>
+      <li>La barra de la izquierda ajusta la distancia de enfoque cuando la cámara lo permite; <b>Auto</b> la deja automática.</li>
       <li>Tocar la pantalla enfoca en ese punto (y, si tocas una etiqueta, la consulta).</li>
-      <li>Si la cámara no permite enfoque manual, la barra puede no tener efecto: es normal.</li>
     </ul>
-    <h3>Capturar la vista</h3>
+    <h3>Capturar la vista (📷 Foto)</h3>
     <ul>
-      <li>El botón <b>📷 Capturar</b>, debajo del zoom, guarda una foto de lo que ves: la imagen de la cámara con los nombres de los pueblos y picos visibles.</li>
+      <li>El botón <b>📷 Foto</b>, debajo del zoom, guarda una fotografía JPEG (<code>.jpg</code>) de lo que ves: la imagen de la cámara con la silueta y los nombres visibles.</li>
       <li>En la app Android se guarda directamente en la galería, en el álbum <b>Capturas</b>, sin pedir carpeta ni nombre.</li>
-      <li>En el navegador o en la web instalada se descarga directamente en la carpeta <b>Descargas</b>, también sin diálogos; la galería suele mostrarla.</li>
-      <li>Solo se guarda cuando pulsas el botón: la cámara no guarda nada por su cuenta.</li>
+      <li>En el navegador o en la web instalada se descarga directamente en la carpeta <b>Descargas</b>, también sin diálogos.</li>
+      <li>Si el móvil suspendió la cámara tras guardar, la app la reactiva automáticamente.</li>
     </ul>
   </section>
 
@@ -478,29 +476,25 @@
     <h2><span class="num">11</span>Significado de cada símbolo</h2>
     <table>
       <tr><th>Símbolo</th><th>Dónde</th><th>Qué significa</th></tr>
-      <tr><td class="simbolo">🌄</td><td>Portada</td><td>Logotipo de la app: un paisaje con la mira.</td></tr>
       <tr><td class="simbolo">📍</td><td>Permisos / ubicación</td><td>Ubicación GPS. También aparece en los avisos de ubicación desactivada.</td></tr>
       <tr><td class="simbolo">🧭</td><td>Permisos / brújula</td><td>Brújula y sensor de orientación.</td></tr>
-      <tr><td class="simbolo">📷</td><td>Permisos / cámara</td><td>Cámara. La imagen no se sube; solo se guarda si pulsas <b>📷 Capturar</b>.</td></tr>
-      <tr><td class="simbolo">🎯</td><td>Barra inferior</td><td>Calibrar la brújula. Abre el menú de métodos.</td></tr>
+      <tr><td class="simbolo">📷</td><td>Permisos / lateral</td><td>Cámara. La imagen no se sube; solo se guarda si pulsas <b>📷 Foto</b>.</td></tr>
+      <tr><td class="simbolo">🎯</td><td>Tarjeta / barra</td><td><b>Ajustar</b> o <b>Calibrar</b>: ajuste en vivo y métodos de calibración.</td></tr>
       <tr><td class="simbolo">🔍</td><td>Arriba / portada</td><td>Buscar un pueblo o pico por nombre.</td></tr>
-      <tr><td class="simbolo">➕</td><td>Arriba / sección</td><td>Añadir un lugar que falta.</td></tr>
-      <tr><td class="simbolo">✕</td><td>Arriba a la derecha</td><td>Terminar: apaga cámara, GPS y brújula. También cierra diálogos.</td></tr>
+      <tr><td class="simbolo">＋</td><td>Arriba / derecha</td><td>Añadir un lugar que falta o acercar el zoom.</td></tr>
+      <tr><td class="simbolo">⋯</td><td>Barra inferior</td><td>Abrir opciones de vista (alcance 40/80 km, relieve, añadir, guía).</td></tr>
+      <tr><td class="simbolo">✕</td><td>Arriba a la derecha</td><td>Salir: apaga cámara, GPS y brújula. También cierra diálogos.</td></tr>
       <tr><td class="simbolo">⛰</td><td>Barra inferior</td><td>Modo picos. Muestra solo picos, con altura.</td></tr>
-      <tr><td class="simbolo">🔭</td><td>Barra inferior</td><td>Más lejos: 40 km ↔ 80 km.</td></tr>
-      <tr><td class="simbolo">🏔</td><td>Barra inferior</td><td>Relieve: comprueba montañas y dibuja la silueta.</td></tr>
-      <tr><td class="simbolo">🏘</td><td>Barra inferior</td><td>Solo pueblos / Con aldeas (filtro de tipos).</td></tr>
-      <tr><td class="simbolo">＋ / −</td><td>Derecha</td><td>Zoom de la cámara.</td></tr>
-      <tr><td class="simbolo">◎</td><td>Izquierda</td><td>Foco: distancia de enfoque.</td></tr>
-      <tr><td class="simbolo">▲</td><td>Panel / etiquetas</td><td>Plegar el panel (▲ dentro de un botón) o pico (▲ delante del nombre).</td></tr>
+      <tr><td class="simbolo">🔭</td><td>Menú Más</td><td>Alcance máximo: 40 km ↔ 80 km.</td></tr>
+      <tr><td class="simbolo">🏔</td><td>Menú Más</td><td>Ocultar tras montañas (relieve y silueta).</td></tr>
+      <tr><td class="simbolo">▲</td><td>Panel / etiquetas</td><td>Plegar detalles (▲) o pico (▲ delante del nombre).</td></tr>
       <tr><td class="simbolo">●</td><td>Etiquetas / lista</td><td>Punto de un pueblo, ciudad o aldea. Su color indica el tipo.</td></tr>
-      <tr><td class="simbolo">▲</td><td>Etiquetas de pico</td><td>Triángulo verde de un pico.</td></tr>
-      <tr><td class="simbolo">◯</td><td>Centro</td><td>Mira: círculo cian con punto rosa.</td></tr>
-      <tr><td class="simbolo">┄┄</td><td>Sobre la imagen</td><td>Silueta del relieve calculada (cian discontinuo).</td></tr>
-      <tr><td class="simbolo">▬</td><td>Sobre la imagen</td><td>Horizonte detectado en la cámara (amarillo), si coincide.</td></tr>
+      <tr><td class="simbolo">◯</td><td>Centro</td><td>Mira: retícula blanca con punto coral central.</td></tr>
+      <tr><td class="simbolo">┄┄</td><td>Sobre la imagen</td><td>Silueta del relieve calculada.</td></tr>
+      <tr><td class="simbolo">▬</td><td>Sobre la imagen</td><td>Horizonte detectado en la cámara (amarillo o gris).</td></tr>
       <tr><td class="simbolo">↗</td><td>Modo búsqueda</td><td>Flecha que indica hacia dónde está el destino buscado.</td></tr>
       <tr><td class="simbolo">⬇</td><td>Esta guía</td><td>Descargar la guía en PDF.</td></tr>
-      <tr><td class="simbolo">📘</td><td>Panel</td><td>Abrir esta guía completa dentro de la app.</td></tr>
+      <tr><td class="simbolo">📘</td><td>Portada / Más</td><td>Abrir esta guía completa dentro de la app.</td></tr>
     </table>
     <p class="fuente">Los emojis pueden verse distintos según el móvil; lo importante es el color y la posición.</p>
   </section>
@@ -544,13 +538,16 @@
       <li>Si puedes, haz primero un 8 en el aire durante 10 s para despertar el sensor.</li>
     </ul>
 
+    <h3>Ajuste en vivo (nuevo)</h3>
+    <p>Al pulsar <b>🎯 Ajustar</b> o <b>🎯 Calibrar</b> aparece abajo una barra compacta con el deslizador de grados (<b>−1° / +1°</b> y rango de ±25°) para mover las etiquetas en directo mientras ves el paisaje. Pulsa <b>✓ Listo</b> para guardar o <b>Métodos ▾</b> para usar los 5 métodos clásicos:</p>
+
     <details open>
       <summary>Método 1 · Con un lugar que veo (recomendado)</summary>
       <div class="cuerpo">
         <ol class="pasos">
-          <li>Pulsa <b>🎯 Calibrar</b> y elige <b>Con un lugar que veo</b>.</li>
+          <li>Pulsa <b>🎯 Calibrar › Métodos ▾</b> y elige <b>Con un lugar que veo</b>.</li>
           <li>Elige de la lista un pueblo o ciudad que <b>estés viendo de verdad</b>. La lista llega hasta <b>25 km</b> (hasta 120 lugares).</li>
-          <li>Gira el móvil hasta que ese lugar quede <b>justo debajo del punto rosa</b> de la mira. Solo importa la alineación de lado a lado; la altura da igual.</li>
+          <li>Gira el móvil hasta que ese lugar quede <b>justo debajo del punto coral</b> de la mira. Solo importa la alineación de lado a lado; la altura da igual.</li>
           <li>Pulsa <b>✓ Está en la mira</b>. Verás <b>«✓ Calibrado (+X°)»</b> y el chip pasará a <b>«Calibrada ✓»</b>.</li>
           <li>Si quieres más precisión, marca <b>Usar dos lugares</b>, elige un segundo lugar en otra dirección (al menos 30° de diferencia), alinéalo y pulsa otra vez. Promedia los dos.</li>
         </ol>
@@ -724,7 +721,7 @@
       <tr><th>Término</th><th>Qué es</th></tr>
       <tr><td><b>Rumbo</b></td><td>Dirección hacia la que apuntas, en grados (0° = norte, 90° = este…).</td></tr>
       <tr><td><b>Inclinación</b></td><td>Ángulo vertical del móvil. 0° = vertical; negativo = mirando abajo.</td></tr>
-      <tr><td><b>Mira</b></td><td>Círculo cian con punto rosa en el centro: la dirección exacta.</td></tr>
+      <tr><td><b>Mira</b></td><td>Retícula blanca con punto coral en el centro: la dirección exacta.</td></tr>
       <tr><td><b>Etiqueta</b></td><td>Nombre flotante de un pueblo, aldea o pico.</td></tr>
       <tr><td><b>Margen ±</b></td><td>Precisión que declara la brújula; no es un error de la app.</td></tr>
       <tr><td><b>Relieve</b></td><td>Modelo de montañas y terreno que permite saber qué tapa qué.</td></tr>
@@ -732,15 +729,15 @@
       <tr><td><b>Sector</b></td><td>Cada una de las 8 direcciones (45°) donde se guarda una corrección.</td></tr>
       <tr><td><b>Calibración</b></td><td>Corrección de la brújula guardada dentro de la app.</td></tr>
       <tr><td><b>Pico</b></td><td>Cumbre de montaña, con altura y distancia.</td></tr>
-      <tr><td><b>Aldea / caserío</b></td><td>Núcleo pequeño; se muestra con «Con aldeas» y hasta 12 km.</td></tr>
-      <tr><td><b>Alcance</b></td><td>Distancia máxima de búsqueda: 40 km o 80 km.</td></tr>
+      <tr><td><b>Aldea / caserío</b></td><td>Núcleo pequeño; se muestra con «+ Aldeas» y hasta 12 km.</td></tr>
+      <tr><td><b>Alcance</b></td><td>Distancia máxima de búsqueda: 40 km o 80 km (desde ⋯ Más).</td></tr>
       <tr><td><b>PWA / WebAPK</b></td><td>App web instalable; se abre como una app y funciona sin conexión tras la primera visita.</td></tr>
     </table>
   </section>
 
   <section id="creditos">
     <h2><span class="num">21</span>Créditos y licencias</h2>
-    <p><b>¿Qué pueblo es?</b> · Guía de uso · versión 69 · noviembre 2026.</p>
+    <p><b>¿Qué pueblo es?</b> · Guía de uso · versión 70 · diciembre 2026.</p>
     <p>Autor: Miguel Marín.</p>
     <ul>
       <li>Datos de pueblos y picos: © colaboradores de <b>OpenStreetMap</b>, bajo <b>ODbL 1.0</b>.</li>
@@ -753,7 +750,7 @@
     <p class="fuente">Si algo no cuadra o falta un pueblo, la app incluye «Actualizar desde OpenStreetMap» y «Añadir un lugar a mano».</p>
   </section>
 
-  <p class="pie">¿Qué pueblo es? · Guía completa · v69 · Esta guía también está disponible dentro de la app, en la pantalla principal: <b>📘 Guía completa e instrucciones</b>. El PDF se descarga desde el botón <b>⬇ PDF</b> de la barra superior de esta guía.</p>
+  <p class="pie">¿Qué pueblo es? · Guía completa · v70 · Esta guía también está disponible dentro de la app, en la pantalla principal (<b>📘 Guía completa</b>) y en el menú <b>⋯ Más</b>. El PDF se descarga desde el botón <b>⬇ PDF</b> de la barra superior de esta guía.</p>
 </main>
 
 <a class="volver no-print" href="#indice" aria-label="Volver al índice">↑</a>

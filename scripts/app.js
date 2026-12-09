@@ -1990,7 +1990,7 @@ $("relb").onclick=function(){
   try{if($("buscar").style.display==="flex")llenarBuscarLista($("buscarTexto").value)}catch(e){}
 };
 // Captura la vista actual: frame de la cámara + nombres de los pueblos visibles,
-// y la guarda como PNG sin pedir carpeta ni nombre.
+// y la guarda como JPEG sin pedir carpeta ni nombre.
 $("capturar").onclick=function(){
   if(!document.body.classList.contains("on")){avisar("No hay cámara activa para capturar.",3000);return}
   capturarVista();

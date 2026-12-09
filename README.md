@@ -78,8 +78,9 @@ icon.png                   Icono suelto
 icons/                     Iconos 180/192/512 y maskable
 styles/base.css            Variables, tipografía, botones y utilidades
 styles/portada.css         Portada y pantalla de carga
-styles/layout.css          Panel, barra de controles, menús y diálogos
-styles/camera.css          Vídeo, etiquetas, mira, silueta y leyenda
+styles/layout.css          Panel, menús, calibración y diálogos
+styles/camera.css          Vídeo, etiquetas, mira, silueta, tarjeta y barra
+styles/ayuda.css           Visor embebido de la guía completa
 scripts/app.js             Motor completo (geometría, cámara, brújula, relieve…)
 data/pueblos.js            Localidades de España (window.DATOS_PUEBLOS)
 data/picos.js              Picos de España (window.DATOS_PICOS, se carga al activar Picos)
@@ -93,15 +94,16 @@ app funcione también desde disco. `data/picos.js` no se descarga hasta que se p
 
 ## Cómo se usa
 
-1. Pulsa **Iniciar identificación** y acepta cámara, ubicación y brújula.
-2. Pon el móvil en vertical y apunta al horizonte. El nombre grande es el pueblo bajo la
-   mira; las etiquetas indican distancia y margen de error.
-3. **Calibrar** abre cinco métodos (lugar conocido, andando, dibujar un 8, horizonte y
-   ajustes automáticos).
-4. **Solo pueblos / Con aldeas**, **Picos**, **Más lejos** (40/80 km) y **Relieve**
-   cambian lo que se muestra. Los tres filtros son excluyentes, y al activar una
-   búsqueda se ajustan solos al tipo de lo buscado.
-5. **Terminar** apaga cámara, GPS y brújula.
+1. Pulsa **Apuntar al horizonte** y acepta cámara, ubicación y brújula.
+2. Pon el móvil en vertical y apunta al horizonte. En la tarjeta inferior aparece el lugar
+   bajo la mira con distancia, tipo y botón rápido **🎯 Ajustar**; las etiquetas flotantes
+   muestran el entorno.
+3. **Calibrar** abre el deslizador en vivo (±25°, paso 1°) y cinco métodos (lugar conocido,
+   andando, dibujar un 8, horizonte y campo de visión).
+4. La barra inferior cambia entre **Pueblos**, **+ Aldeas** y **⛰ Picos**, mientras **⋯ Más**
+   agrupa **Alcance máximo** (40/80 km), **Ocultar tras montañas** (Relieve), **Añadir un lugar**
+   y **Guía e instrucciones**.
+5. **✕ Salir** apaga cámara, GPS y brújula.
 
 En iPhone, el botón de instalar es *Compartir → Añadir a pantalla de inicio*. La app
 necesita HTTPS para la cámara y para que el service worker funcione.
@@ -188,19 +190,23 @@ Open-Meteo es gratuito para uso no comercial. Límites por IP: 600 peticiones/mi
 
 ## Pruebas
 
-Cinco pruebas que no necesitan instalar nada, solo Node.js:
+Siete pruebas que no necesitan instalar nada, solo Node.js:
 
 ```powershell
 node tests/estatico.js
+node tests/busqueda.js
 node tests/rumbo.js
 node tests/vista.js
 node tests/declinacion.js
 node tests/calibracion.js
+node tests/relieve.js
 ```
 
 `estatico.js` comprueba el manifiesto, que todas las referencias locales existan, que no
 haya ids duplicados ni CSS/JS en línea, que el service worker solo precargue archivos
 reales y que los datos conserven el formato y el número de entradas.
+
+`busqueda.js` comprueba el filtro de ocultación por relieve con el horizonte de rayos de 2,5°.
 
 `rumbo.js` extrae `setH()`, `tolMira()`, `cmpMira()` y `picoMira()` del propio
 `scripts/app.js` y los ejecuta con un sensor simulado: ruido, giros, picos de
@@ -215,6 +221,8 @@ pueblo, además de los radios aparentes de las etiquetas y el corte de nombres l
 `calibracion.js` extrae `calAndar()` y `sinBrujula()` de `scripts/app.js` y camina con un
 GPS y una brújula simulados: recupera un desvío conocido, ignora las muestras con el móvil
 inclinado y detecta los equipos sin datos de brújula.
+
+`relieve.js` valida la integridad y precisión de `data/relieve.bin`.
 
 La prueba de humo sí necesita un navegador:
 
