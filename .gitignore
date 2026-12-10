@@ -24,3 +24,9 @@ dist/
 # Teselas de Copernicus para regenerar data/relieve.bin (~450 MB):
 # solo se sube el archivo final, no las teselas
 tools/teselas_dem/
+
+# Logos de marca de marinweb.org: solo locales, no forman parte de la app
+icons/logo-marinweb*.svg
+icons/favicon-marinweb.svg
+icons/logo-preview.html
+icons/README-logos.md
