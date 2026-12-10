@@ -164,7 +164,7 @@ if (/relieveListo/.test(app) && /pan=null/.test(app)) ok('al llegar el archivo s
 else mal('no se rehace el panorama al llegar el archivo');
 if (/panGen\+\+/.test(app) && /gen!==panGen/.test(app)) ok('un panorama calculado con la red no pisa al que usa el archivo');
 else mal('el panorama viejo puede pisar al calculado con el archivo');
-if (/data\/relieve\.bin/.test(sw) && /'\.\/data\/relieve\.bin\?v=\d+'/.test(sw)) ok('el service worker guarda el archivo');
+if (/data\/relieve\.bin/.test(sw) && /'\.\/data\/relieve\.bin'/.test(sw) && /'\?v=' \+ VERSION_DATOS/.test(sw)) ok('el service worker guarda el archivo');
 else mal('el service worker no guarda data/relieve.bin');
 const vSw = /VERSION = 'v(\d+)'/.exec(sw), vHtml = [...html.matchAll(/\?v=(\d+)/g)].map((m) => m[1]);
 if (vSw && vHtml.length && vHtml.every((v) => v === vSw[1])) ok('versión unificada v' + vSw[1]);

@@ -177,16 +177,16 @@ body:not(.on) main {
     .explorar-card { padding: 12px; gap: 8px; }
 }
 @media (max-width: 690px) {
-    .site-header { min-height: 60px; padding-inline: 15px; gap: 3px; }
-    .wordmark { font-size: .95rem; gap: 6px; }
+    .site-header { min-height: 60px; padding-inline: 15px; gap: 3px; flex-wrap: wrap; }
+    .wordmark { font-size: .95rem; gap: 6px; min-width: 0; white-space: normal; }
     .brand-mark { width: 27px; height: 27px; font-size: 19px; }
-    .site-header nav { gap: 1px; }
+    .site-header nav { gap: 1px; flex-wrap: wrap; min-width: 0; }
     .site-header button { padding: 4px 6px; min-height: 39px; font-size: .74rem; }
     body:not(.on) main { padding: 19px 16px 16px; }
     #hero { grid-template-columns: minmax(0, 1fr); gap: 15px; }
     .hero-copy { padding: 3px 0 0; }
     .hero-kicker { margin-bottom: 10px; }
-    #hero h1 { font-size: clamp(3rem, 10.3vw, 4.7rem); }
+    #hero h1 { font-size: clamp(2.35rem, 12vw, 4.7rem); overflow-wrap: anywhere; }
     .hero-sub { margin-top: 13px; }
     .hero-actions { margin-top: 14px; gap: 7px; }
     .hero-actions button { padding-inline: 11px; min-height: 46px; gap: 10px; font-size: .92rem; }
@@ -199,4 +199,5 @@ body:not(.on) main {
 }
 @media (max-width: 355px) {
     .site-header nav #anadirb { display: none; }
+    .hero-copy, .explorar-card { overflow-wrap: anywhere; }
 }

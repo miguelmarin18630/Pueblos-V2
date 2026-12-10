@@ -45,7 +45,7 @@ npm run preparar:publicacion
 
 Para usar un Chromium existente, define `CHROME_PATH` con su ruta. La suite de navegador simula sensores, bloquea conexiones externas y comprueba búsqueda, permisos, caché y datos guardados. La ejecución en dispositivos físicos sigue siendo necesaria para validar sensores reales.
 
-El flujo de GitHub Actions prepara un artefacto con los archivos de `dist/`. Para publicar en GitHub Pages, usa ese artefacto con un flujo de despliegue de Pages en lugar de servir todo el repositorio. La preparación y las comprobaciones pueden ejecutarse en local sin publicar. Cambia la versión del service worker y las referencias con `?v=` de forma coordinada para que cada edición conserve sus propios catálogos. Los clientes del service worker se actualizan cuando se cierran las pestañas de la versión anterior.
+El flujo de GitHub Actions prepara un artefacto con los archivos de `dist/`. Para publicar en GitHub Pages, usa ese artefacto con un flujo de despliegue de Pages en lugar de servir todo el repositorio. La preparación y las comprobaciones pueden ejecutarse en local sin publicar. Cambia la versión del service worker y las referencias de código con `?v=` de forma coordinada. Actualiza `VERSION_DATOS` en la aplicación y el service worker cuando cambien los catálogos o el relieve. Los clientes del service worker se actualizan cuando se cierran las pestañas de la versión anterior.
 
 ## Android
 

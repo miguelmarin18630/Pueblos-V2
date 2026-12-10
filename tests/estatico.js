@@ -451,6 +451,11 @@ const vers = [...new Set([html, sw, app, leer('scripts/relieve-worker.js')]
   .flatMap(src => [...src.matchAll(/\?v=(\d+)/g)].map((m) => m[1])))];
 if (vers.length === 1) ok('cache-bust unificado: ?v=' + vers[0]);
 else mal('cache-bust incoherente: ' + vers.join(', '));
+const versionDatosSW = /const VERSION_DATOS = '([^']+)'/.exec(sw)?.[1];
+const versionDatosApp = /var VERSION_DATOS="([^"]+)"/.exec(app)?.[1];
+if (versionDatosSW && versionDatosSW === versionDatosApp && /'datos-' \+ VERSION_DATOS/.test(sw))
+  ok('app y worker conservan la misma revisión de catálogos: ' + versionDatosSW);
+else mal('la revisión de datos no coincide entre app y worker');
 const vSw = /VERSION = 'v(\d+)'/.exec(sw);
 if (vSw && vSw[1] === vers[0]) ok('sw.js VERSION = v' + vSw[1]);
 else mal('VERSION del sw.js (' + (vSw ? vSw[1] : '?') + ') no coincide con ?v=' + vers.join(','));

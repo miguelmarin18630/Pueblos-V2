@@ -1,23 +1,24 @@
 /* El código se instala como una unidad. Los datos se guardan por revisión. */
-const VERSION = 'v71';
+const VERSION = 'v72';
+const VERSION_DATOS = 'v71';
 const PREFIJO = 'que-pueblo-';
 const CACHE_CODIGO = PREFIJO + 'cod-' + VERSION;
-const CACHE_DATOS = PREFIJO + 'datos-' + VERSION;
+const CACHE_DATOS = PREFIJO + 'datos-' + VERSION_DATOS;
 const CODIGO = [
     './',
     './index.html',
     './manifest.json',
-    './styles/base.css?v=71',
-    './styles/portada.css?v=71',
-    './styles/layout.css?v=71',
-    './styles/camera.css?v=71',
-    './styles/ayuda.css?v=71',
-    './styles/interfaz.css?v=71',
-    './scripts/app.js?v=71',
-    './scripts/ubicacion.js?v=71',
-    './scripts/red.js?v=71',
-    './scripts/relieve.js?v=71',
-    './scripts/relieve-worker.js?v=71',
+    './styles/base.css?v=72',
+    './styles/portada.css?v=72',
+    './styles/layout.css?v=72',
+    './styles/camera.css?v=72',
+    './styles/ayuda.css?v=72',
+    './styles/interfaz.css?v=72',
+    './scripts/app.js?v=72',
+    './scripts/ubicacion.js?v=72',
+    './scripts/red.js?v=72',
+    './scripts/relieve.js?v=72',
+    './scripts/relieve-worker.js?v=72',
     './assets/horizonte.webp',
     './docs/guia.html',
     './docs/guia.html?embed=1',
@@ -31,10 +32,10 @@ const OPCIONALES = [
     './icons/icon-maskable-512.png'
 ];
 const DATOS = [
-    './data/pueblos.js?v=71',
-    './data/picos.js?v=71',
-    './data/relieve.bin?v=71'
-];
+    './data/pueblos.js',
+    './data/picos.js',
+    './data/relieve.bin'
+].map(archivo => archivo + '?v=' + VERSION_DATOS);
 
 const urlDe = (archivo) => new URL(archivo, self.registration.scope).href;
 const urlsCodigo = new Set(CODIGO.map(urlDe));
