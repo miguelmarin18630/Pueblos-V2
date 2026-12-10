@@ -179,14 +179,12 @@ console.log('\nTolerancia de la mira según la precisión de la brújula');
 console.log('\nOrden de los pueblos en la mira');
 {
   const cmpMira = montar(fragCmp, null, 'cmpMira');
-  const a = { d: 0.2, k: 39 }, b = { d: 0.4, k: 1.5 };
-  // La distancia manda: gana el lugar más cercano que está en la mira (1,5 km), no el lejano (39 km)
-  if (cmpMira(b, a) < 0) ok('el pueblo más cercano (1,5 km) gana al más lejano (39 km)');
-  else mal('un pueblo a 39 km sigue ganando a uno a 1,5 km');
-  const c = { d: 0.21, k: 39 }, d = { d: 0.24, k: 1.5 };
-  if (cmpMira(c, d) > 0) ok('manda la distancia, el ángulo solo desempata si es igual');
-  else mal('el ángulo manda sobre la distancia');
-  if (cmpMira({ d: 0.5, k: 3 }, { d: 0.5, k: 3 }) === 0) ok('mismo ángulo y distancia: orden estable');
+  const centrado = { sc: 0.28, k: 25 }, cercano = { sc: 0.48, k: 2 };
+  if (cmpMira(centrado, cercano) < 0) ok('primero se compara la puntuación real del visor');
+  else mal('se ignora la puntuación de la mira');
+  if (cmpMira({ sc: 0.5, k: 3 }, { sc: 0.5, k: 9 }) < 0) ok('a igual puntuación gana el más cercano');
+  else mal('la distancia no desempata');
+  if (cmpMira({ sc: 0.5, k: 3 }, { sc: 0.5, k: 3 }) === 0) ok('dos candidatos idénticos mantienen el orden');
   else mal('el comparador no devuelve 0 para dos candidatos idénticos');
 }
 

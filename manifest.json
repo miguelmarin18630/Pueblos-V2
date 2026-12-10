@@ -14,8 +14,8 @@
         "minimal-ui"
     ],
     "orientation": "portrait",
-    "background_color": "#0b1026",
-    "theme_color": "#0b1026",
+    "background_color": "#f5f2e9",
+    "theme_color": "#173a2b",
     "categories": [
         "travel",
         "navigation",

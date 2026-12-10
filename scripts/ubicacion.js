@@ -1,0 +1,44 @@
+/* Resuelve una sola lectura y libera el seguimiento provisional con cualquier resultado. */
+function leerUbicacion(opciones, plazo, signal, seguimiento) {
+    return new Promise((resolve) => {
+        let cerrado = false;
+        let id = null;
+        const gps = navigator.geolocation;
+        const problema = (code, message) => ({ error: { code, message } });
+        const cancelar = () => finalizar(problema(0, "cancelado"));
+        const timer = setTimeout(() => finalizar(problema(3, "tiempo agotado")), plazo || 15000);
+
+        function finalizar(resultado) {
+            if (cerrado) return;
+            cerrado = true;
+            clearTimeout(timer);
+            if (id !== null) gps.clearWatch(id);
+            if (signal) signal.removeEventListener("abort", cancelar);
+            resolve(resultado);
+        }
+
+        if (signal?.aborted) { cancelar(); return; }
+        signal?.addEventListener("abort", cancelar, { once: true });
+        const capturar = seguimiento ? gps?.watchPosition : gps?.getCurrentPosition;
+        if (!capturar) { finalizar(problema(2, "sin geolocalización")); return; }
+        try {
+            const identificador = capturar.call(
+                gps,
+                finalizar,
+                error => finalizar({ error: error || { code: 2, message: "sin ubicación" } }),
+                opciones || {},
+            );
+            if (seguimiento) id = identificador;
+        } catch (error) {
+            finalizar(problema(2, error.message || "sin ubicación"));
+        }
+    });
+}
+
+function pedirPos(opciones, plazo, signal) {
+    return leerUbicacion(opciones, plazo, signal, false);
+}
+
+function pedirPosWatch(opciones, plazo, signal) {
+    return leerUbicacion(opciones, plazo, signal, true);
+}

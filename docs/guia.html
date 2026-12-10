@@ -165,15 +165,39 @@
     .fuente{color:#555}
     .pie{color:#444}
   }
+  :root{
+    --bg:#f5f2e9;--bg2:#eaece0;--txt:#203a2b;--muted:#4e6256;--line:#c8d2c4;
+    --panel:#fffcf4;--panel2:#ebefe3;--accent:#3f624a;--purple1:#254b35;--purple2:#366247;
+    --yellow:#dce7cf;--green:#d6e9c9;
+  }
+  body{background:var(--bg)}
+  a,.toc a{color:#245138}
+  .barra{background:#f5f2e9f2}
+  .btn.primario{background:#224a34;color:#fff}
+  .portada{background:var(--panel);box-shadow:none}
+  .portada .kicker{color:#486452}
+  .portada h1{font-family:Georgia,serif;font-weight:400;letter-spacing:-.06em}
+  .portada p,h3,h4,.toc-extra h3{color:#344e3e}
+  .portada-foto{display:block;width:100%;height:auto;max-height:300px;object-fit:cover;border-radius:12px;margin:17px 0 0}
+  h2,.toc h2,th,.nota b,.aviso b,.ok b{color:#203a2b}
+  .volver{color:white;background:#254b35}
+  @media print{
+    body{background:white;color:#192e23}
+    .portada{min-height:239mm}
+    .portada-foto{width:100%;height:100mm;max-height:none;object-fit:cover;margin:9mm 0 5mm}
+    .portada-print{border-color:#245138;margin-top:8mm}
+    .portada-print h2{color:#203a2b}
+    .toc a{color:#244e35}
+  }
 </style>
 </head>
 <body>
 <script>
-  if (location.search.indexOf('embed=1') !== -1) document.documentElement.classList.add('embed');
+  if (new URLSearchParams(location.search).get("embed") === "1") document.documentElement.classList.add('embed');
 </script>
 
 <header class="barra no-print">
-  <div class="marca">📘 Guía completa<small>¿Qué pueblo es? · versión 70</small></div>
+  <div class="marca">📘 Guía completa<small>¿Qué pueblo es? · versión 71</small></div>
   <a class="btn primario" href="guia-pueblos.pdf" download="Guia-Que-Pueblo-Es.pdf">⬇ PDF</a>
   <button class="btn cerrar" type="button" id="cerrarGuia" aria-label="Cerrar la guía">✕</button>
 </header>
@@ -183,12 +207,7 @@
     <div class="kicker">Manual de uso</div>
     <h1>¿Qué pueblo es?</h1>
     <p><b>Apunta al horizonte y descubre qué pueblo o pico tienes delante.</b> Esta guía explica, en orden, cómo empezar, qué significa cada símbolo y color de la pantalla, cómo se calibra la brújula y qué hace la app por dentro.</p>
-    <div class="meta">
-      <span class="chip">📱 Android · iPhone · Web</span>
-      <span class="chip">🧭 GPS + brújula + cámara</span>
-      <span class="chip">🏔 Relieve y picos</span>
-      <span class="chip">🔒 Sin cuentas ni anuncios</span>
-    </div>
+    <img class="portada-foto" src="../assets/horizonte.webp" width="1200" height="800" alt="Vista de un pueblo blanco sobre una ladera andaluza">
     <div class="portada-print">
       <h2>Qué encontrarás</h2>
       <ul>
@@ -197,28 +216,8 @@
         <li>Cómo se calcula el rumbo, la declinación WMM2025 y cómo calibrar la brújula en vivo o con sus cinco métodos.</li>
         <li>Qué hacer cuando no aparece un pueblo, el nombre no coincide o falla el GPS.</li>
       </ul>
-      <p class="pie-print">Guía completa · versión 70 · diciembre 2026 · pueblos.marinweb.org</p>
+      <p class="pie-print">Guía completa · versión 71 · diciembre 2026 · pueblos.marinweb.org</p>
     </div>
-    <svg class="arte" viewBox="0 0 320 220" aria-hidden="true">
-      <defs>
-        <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#0f172a"/><stop offset="1" stop-color="#1e293b"/>
-        </linearGradient>
-        <linearGradient id="monte" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#065f46"/>
-        </linearGradient>
-      </defs>
-      <rect width="320" height="220" rx="28" fill="url(#cielo)"/>
-      <circle cx="245" cy="52" r="22" fill="#fbbf24" opacity=".9"/>
-      <path d="M0 165 L70 105 L115 145 L160 92 L220 160 L270 120 L320 168 L320 220 L0 220Z" fill="url(#monte)" opacity=".9"/>
-      <path d="M0 176 L60 140 L130 178 L200 132 L260 170 L320 150" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 5" opacity=".85"/>
-      <g font-family="system-ui,sans-serif">
-        <rect x="18" y="24" width="128" height="30" rx="15" fill="rgba(9,13,18,.82)" stroke="#fbbf24" stroke-width="1.5"/>
-        <text x="82" y="44" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">Pueblo 12 km</text>
-        <circle cx="164" cy="150" r="22" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1.5"/>
-        <circle cx="164" cy="150" r="4" fill="#fb7185"/>
-      </g>
-    </svg>
   </section>
 
   <nav class="toc" id="indice" aria-label="Índice">
@@ -277,17 +276,17 @@
       <tr><td class="simbolo">📍</td><td><b>Ubicación</b></td><td>Saber dónde estás y buscar pueblos, aldeas, picos y relieve a tu alrededor. Solo se usa mientras la app está abierta.</td></tr>
       <tr><td class="simbolo">📷</td><td><b>Cámara</b></td><td>Ver lo que apuntas y poner los nombres sobre la imagen. La imagen no sale de tu móvil y no se guarda.</td></tr>
     </table>
-    <div class="aviso"><b>Los tres son necesarios.</b> Si rechazas uno, la app no puede identificar pueblos. Puedes volver a activarlo en los ajustes del navegador o del móvil y recargar. En Android, la app instalada puede volver a pedirlos sin salir a los ajustes.</div>
+    <div class="aviso"><b>El visor necesita una posición y un rumbo fiable.</b> Si falta cámara, puedes seguir viendo la información disponible. Para consultar el catálogo sin sensores, usa «Buscar un lugar». Puedes volver a activarlo en los ajustes del navegador o del móvil y recargar. En Android, la app instalada puede volver a pedirlos sin salir a los ajustes.</div>
     <p>En iPhone, la brújula y el movimiento solo funcionan en <b>Safari</b> o en la app instalada; si abres la web dentro de otra app, puede no dar datos. En Android funciona en Chrome y en la app instalada.</p>
   </section>
 
   <section id="cuatro-pasos">
     <h2><span class="num">3</span>Identificar un pueblo en 4 pasos</h2>
     <ol class="pasos">
-      <li><b>Activa.</b> Pulsa <b>Apuntar al horizonte</b> y acepta GPS, brújula y cámara. Espera a que arriba salga <b>GPS ✓</b> y <b>Brújula ✓</b>.</li>
+      <li><b>Activa.</b> Pulsa <b>Abrir visor</b> y acepta GPS, brújula y cámara. Espera a que arriba salga <b>GPS ✓</b> y <b>Brújula ✓</b>.</li>
       <li><b>Apunta.</b> Pon el móvil en vertical y apunta al horizonte, no al suelo. El centro de la mira marca la dirección exacta.</li>
       <li><b>Lee.</b> La tarjeta inferior muestra el nombre del lugar que cae bajo el punto coral de la mira, junto con su tipo, distancia y ángulo.</li>
-      <li><b>Busca.</b> Si no ves el que buscas, pulsa <b>🔍 Buscar</b> (también disponible desde la portada), escribe su nombre y sigue la flecha.</li>
+      <li><b>Busca.</b> Si no ves el que buscas, pulsa <b>🔍 Buscar</b> (también disponible desde la portada), escribe su nombre y elige «Ver dirección» o «Abrir en visor».</li>
     </ol>
     <div class="ok"><b>Truco:</b> si el nombre no coincide con lo que ves, no es que la app “se equivoque”: pulsa <b>🎯 Ajustar</b> junto al nombre o <b>🎯 Calibrar</b> abajo y desliza hasta que la etiqueta encaje. Más detalles en el <a href="#calibracion">capítulo 13</a>.</div>
   </section>
@@ -514,7 +513,7 @@
     <h3>6. Dónde se colocan las etiquetas</h3>
     <p>La app evita el panel, el botón de plegar, la leyenda y las demás etiquetas. Primero coloca la seleccionada; después el resto, por distancia o altura. Si no caben, las apila o las omite; nunca deberían quedar debajo de la interfaz.</p>
     <h3>7. Qué se guarda en el móvil</h3>
-    <p>La base de pueblos y picos, el relieve consultado, la calibración y los lugares añadidos se guardan en el propio móvil para que la app funcione sin conexión. La imagen de la cámara no se guarda.</p>
+    <p>La base de pueblos y picos, el relieve consultado, la calibración y los lugares añadidos se guardan en el propio móvil para que la app funcione sin conexión. La imagen de la cámara solo se guarda si pulsas «Foto».</p>
   </section>
 
   <section id="calibracion">
@@ -649,15 +648,14 @@
   <section id="buscar">
     <h2><span class="num">15</span>Buscar un pueblo o pico</h2>
     <ol class="pasos">
-      <li>Pulsa <b>🔍 Buscar</b>.</li>
-      <li>Escribe parte del nombre. Puedes filtrar por <b>Todos, Pueblos o Picos</b>.</li>
-      <li>Elige un resultado de la lista (solo aparecen los que están a menos de 80 km).</li>
-      <li>Pulsa <b>▶ Activar búsqueda</b>: la app entra en modo flecha y te indica hacia dónde girar, con la distancia.</li>
-      <li>Cuando lo tengas delante, sal del modo búsqueda con <b>✕ Salir de la búsqueda</b>.</li>
+      <li>Abre <b>Buscar un lugar</b> desde la portada o pulsa <b>Buscar</b> en el visor.</li>
+      <li>Escribe el nombre o parte del nombre. Puedes distinguir localidades y cumbres con el filtro de tipo.</li>
+      <li>Para calcular distancia y rumbo, pulsa <b>Elegir origen</b> y selecciona un pueblo. También puedes pulsar <b>Usar GPS</b>. Con un origen, la lista muestra resultados de hasta 80 km.</li>
+      <li>Selecciona un resultado y pulsa <b>Ver dirección</b> para obtener la distancia y el rumbo cardinal.</li>
+      <li>En un móvil con brújula, pulsa <b>Abrir en visor</b>. La flecha aparece cuando haya un rumbo fiable. Usa <b>Salir de la búsqueda</b> para volver a la identificación.</li>
     </ol>
-    <p>La búsqueda ajusta sola los filtros: un pueblo deja «Solo pueblos», una aldea pone «Con aldeas» y un pico enciende «Picos».</p>
-    <p>Con «Relieve» activado, la lista oculta los mismos lugares que tapa la vista: usa el mismo horizonte de montañas que la silueta, también para los pueblos que quedan detrás de una cresta cercana. El estado avisa de cuántos se han ocultado.</p>
-    <p>Mientras buscas, la tarjeta con el nombre y la distancia aparece arriba, debajo del estado: el rumbo, el GPS y la calibración siguen a la vista.</p>
+    <p>Al abrir el visor, el tipo del destino ajusta los filtros. La búsqueda dentro del visor aplica el relieve cuando está activado y dispone de datos del terreno.</p>
+    <p>Para consultar en el campo sin conexión, abre <b>Sin conexión</b> y pulsa <b>Descargar datos</b>. Espera a que se confirmen los tres archivos.</p>
   </section>
 
   <section id="anadir">
@@ -667,7 +665,7 @@
       <li><b>🔄 Actualizar desde OpenStreetMap</b>: busca en OSM los lugares que falten cerca de ti. Necesita conexión y ubicación.</li>
       <li><b>➕ Añadir un lugar a mano</b>: escribe el nombre, el tipo (pueblo, ciudad, aldea, caserío o pico), la altura si es pico y la dirección/distancia desde donde estás (o usa el rumbo actual).</li>
     </ul>
-    <p>Los lugares añadidos se guardan <b>solo en este móvil</b>. Puedes verlos y borrarlos desde la misma pantalla con <b>🗑️ Borrar todos mis datos añadidos</b>. No se toca la base de pueblos/picos ni el relieve.</p>
+    <p>Los lugares añadidos se guardan <b>solo en este móvil</b>. Puedes verlos y borrarlos desde la misma pantalla con <b>🗑️ Borrar todos mis datos añadidos</b>. También puedes exportarlos en JSON, importarlos en otro dispositivo y revisar cuántos lugares nuevos se añadirán.</p>
   </section>
 
   <section id="consejos">
@@ -731,13 +729,13 @@
       <tr><td><b>Pico</b></td><td>Cumbre de montaña, con altura y distancia.</td></tr>
       <tr><td><b>Aldea / caserío</b></td><td>Núcleo pequeño; se muestra con «+ Aldeas» y hasta 12 km.</td></tr>
       <tr><td><b>Alcance</b></td><td>Distancia máxima de búsqueda: 40 km o 80 km (desde ⋯ Más).</td></tr>
-      <tr><td><b>PWA / WebAPK</b></td><td>App web instalable; se abre como una app y funciona sin conexión tras la primera visita.</td></tr>
+      <tr><td><b>PWA / WebAPK</b></td><td>App web instalable; se abre como una app y funciona sin conexión después de descargar los datos en «Sin conexión».</td></tr>
     </table>
   </section>
 
   <section id="creditos">
     <h2><span class="num">21</span>Créditos y licencias</h2>
-    <p><b>¿Qué pueblo es?</b> · Guía de uso · versión 70 · diciembre 2026.</p>
+    <p><b>¿Qué pueblo es?</b> · Guía de uso · versión 71 · diciembre 2026.</p>
     <p>Autor: Miguel Marín.</p>
     <ul>
       <li>Datos de pueblos y picos: © colaboradores de <b>OpenStreetMap</b>, bajo <b>ODbL 1.0</b>.</li>
@@ -750,7 +748,7 @@
     <p class="fuente">Si algo no cuadra o falta un pueblo, la app incluye «Actualizar desde OpenStreetMap» y «Añadir un lugar a mano».</p>
   </section>
 
-  <p class="pie">¿Qué pueblo es? · Guía completa · v70 · Esta guía también está disponible dentro de la app, en la pantalla principal (<b>📘 Guía completa</b>) y en el menú <b>⋯ Más</b>. El PDF se descarga desde el botón <b>⬇ PDF</b> de la barra superior de esta guía.</p>
+  <p class="pie">¿Qué pueblo es? · Guía completa · v71 · Esta guía también está disponible dentro de la app, en la pantalla principal (<b>📘 Guía completa</b>) y en el menú <b>⋯ Más</b>. El PDF se descarga desde el botón <b>⬇ PDF</b> de la barra superior de esta guía.</p>
 </main>
 
 <a class="volver no-print" href="#indice" aria-label="Volver al índice">↑</a>
@@ -759,7 +757,7 @@
   (function(){
     var b=document.getElementById('cerrarGuia');
     if(b) b.addEventListener('click',function(){
-      if(window.parent && window.parent!==window){ window.parent.postMessage({tipo:'cerrar-ayuda'},'*'); }
+      if(window.parent && window.parent!==window){ window.parent.postMessage({tipo:'cerrar-ayuda'},location.origin); }
       else { window.close(); }
     });
   })();

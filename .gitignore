@@ -17,10 +17,9 @@ android/
 *.zip
 *.apk
 
-# Dependencias de las pruebas (tests/humo.js)
+# Dependencias de las pruebas y salida estática
 node_modules/
-package-lock.json
-package.json
+dist/
 
 # Teselas de Copernicus para regenerar data/relieve.bin (~450 MB):
 # solo se sube el archivo final, no las teselas

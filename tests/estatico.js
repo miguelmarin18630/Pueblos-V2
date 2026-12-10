@@ -128,9 +128,8 @@ for (const id of ['ubicaReintentar', 'ubicaRecargar', 'ubicaAjustes', 'ubicaUlti
 const guardados = (app.match(/guardarPosUbic\(/g) || []).length;
 if (guardados >= 6) ok('la posición se guarda en ' + (guardados - 1) + ' puntos');
 else mal('guardarPosUbic solo aparece ' + guardados + ' veces (se esperan definición + 5 usos)');
-const asigna = (app.match(/ultimaPos\s*=\s*(?:pos|P0)/g) || []).length;
-if (asigna >= 5) ok(asigna + ' asignaciones de ultimaPos');
-else mal('solo ' + asigna + ' asignaciones de ultimaPos (se esperaban 5)');
+if (html.includes('id="borrarUbicacion"') && /removeItem\("ubiUltima"\)/.test(app)) ok('se puede borrar la ubicación guardada');
+else mal('falta el control que elimina la ubicación guardada');
 if (/function posGuardada\(/.test(app) && /function usarPuebloComoUbic\(/.test(app) && /buscarModoUbic/.test(app)) {
   ok('última ubicación y «elegir mi pueblo» disponibles');
 } else mal('faltan las salidas de emergencia de ubicación');
@@ -155,22 +154,18 @@ if (/disabled\s*=\s*verPicos/.test(app)) mal('«Solo pueblos»/«Con aldeas» se
 else ok('los botones de pueblo no se deshabilitan');
 if (/\$\(\s*["']picosb["']\s*\)\.onclick\s*=\s*function\s*\(\)\s*\{\s*fijarPicos\(!verPicos\)/.test(app)) ok('el botón «Picos» usa fijarPicos');
 else mal('el botón «Picos» no usa fijarPicos');
-const filtroSegunTipoUsos = (app.match(/filtroSegunTipo\(buscarSel\.t\)/g) || []).length;
-if (/filtroSegunTipo\(buscarSel\.t\)/.test(app)) ok('al elegir y activar la búsqueda se ajustan los filtros al tipo buscado');
-else mal('la búsqueda no ajusta los filtros al tipo buscado');
+if (/buscarVisor"\)\.onclick[\s\S]{0,150}filtroSegunTipo\(buscarSel\.t\)/.test(app)) ok('el visor ajusta los filtros al destino');
+else mal('abrir el visor desde la búsqueda no ajusta el filtro');
 if (/t==="hamlet"\|\|t==="isolated_dwelling"/.test(app)) ok('una aldea pone «Con aldeas»');
 else mal('no se reconoce una aldea en la búsqueda');
-
-if (filtroSegunTipoUsos >= 2) ok('los filtros siguen al tipo al elegir y al activar (' + filtroSegunTipoUsos + ' usos)');
-else mal('filtroSegunTipo solo se usa ' + filtroSegunTipoUsos + ' vez');
 
 // ---------- elegir el pueblo como ubicación ----------
 console.log('\nelegir pueblo como ubicación');
 if (/function usarPuebloComoUbic\(/.test(app)) ok('función usarPuebloComoUbic');
 else mal('falta usarPuebloComoUbic');
-if (/if\s*\(\s*buscarModoUbic\s*\)\s*tipos\s*=\s*"pueblo"/.test(app)) ok('en modo ubicación solo se listan pueblos y aldeas');
+if (/if\(buscarModoUbic\|\|buscarModoOrigen\)tipos="pueblo"/.test(app)) ok('en modo ubicación solo se listan pueblos y aldeas');
 else mal('el modo ubicación no restringe a pueblos: aparecerían picos');
-if (/var\s+P0\s*=\s*buscarModoUbic\s*\?\s*null\s*:/.test(app)) ok('en modo ubicación no se filtra por distancia');
+if (/if\(buscarModoUbic\|\|buscarModoOrigen\)return null/.test(app)) ok('en modo ubicación no se filtra por distancia');
 else mal('el modo ubicación sigue filtrando por distancia: puede ocultar el pueblo buscado');
 if (/buscarClave/.test(app)) ok('la lista no se repinta si no ha cambiado (no se pierde el toque)');
 else mal('falta la clave de repintado de la lista');
@@ -187,7 +182,7 @@ if (/function limpiarDatosViejos\(/.test(app)) ok('función limpiarDatosViejos')
 else mal('falta limpiarDatosViejos: no se limpian los datos de otras versiones');
 if (/VERSION_DATOS\s*=\s*["'][^"']+["']/.test(app)) ok('marca de versión de datos');
 else mal('falta VERSION_DATOS');
-if (/versionDatos/.test(app)) ok('guarda la versión de datos aplicada');
+if (/bdSet\("catalogoVersion",VERSION_DATOS\)/.test(app)) ok('guarda la versión de datos aplicada');
 else mal('no se guarda la versión de datos');
 for (const k of ['pueblosParseados', 'picos', 'elevP', 'demIdx3']) {
   if (new RegExp('bdDel\\(\\[[^\\]]*["\']' + k + '["\']').test(app)) ok('borra la copia derivada «' + k + '»');
@@ -200,8 +195,11 @@ else mal('la limpieza podría borrar datos del usuario');
 if (/limpiarDatosViejos\(\)[\s\S]{0,200}bdGet\("pueblosParseados"\)/.test(app))
   ok('limpia antes de leer la base guardada');
 else mal('se lee la base guardada antes de limpiar');
-if (/cache:recargarDatos\?"reload":"default"/.test(app)) ok('fuerza la descarga de datos tras limpiar');
-else mal('no se fuerza la descarga de datos tras limpiar');
+if (/guardados\.version===VERSION_DATOS/.test(app) && /archivo\+"\?v="\+VERSION_DATOS/.test(app)) ok('la caché del catálogo está vinculada a la revisión');
+else mal('el catálogo podría reutilizar datos de otra edición');
+if (!app.includes('getRegistrations()') && /CACHE_DATOS/.test(sw)) ok('la migración conserva otras aplicaciones del origen');
+else mal('la migración puede afectar a otras aplicaciones');
+
 
 console.log('\napp Android');
 if (/AndroidApp\.pedirPermisos/.test(app)) ok('la web puede volver a pedir los permisos de Android sin salir a los ajustes');
@@ -233,7 +231,7 @@ if (/function salir\(\)[\s\S]{0,2500}liberarPermisosAndroid\(\)/.test(app)) ok('
 else mal('terminar la identificación no libera los permisos');
 if (/\}finally\{\s*if\(B\)B\.disabled=false;[\s\S]{0,200}liberarPermisosAndroid\(\)/.test(app)) ok('al terminar OpenStreetMap se libera y se avisa');
 else mal('OpenStreetMap no libera la ubicación al terminar');
-if (/\$\("aborrarmis"\)\.onclick/.test(app) && /MIS=\[\];OSMX=\[\];guardarAgregados\(\)/.test(app)) ok('el botón borra solo los lugares añadidos');
+if (/\$\("aborrarmis"\)\.onclick/.test(app) && /mutarLugares\(function\(datos\)\{datos\.mis=\[\];datos\.osm=\[\]\}\)/.test(app)) ok('el botón borra solo los lugares añadidos');
 else mal('el botón no borra los datos añadidos');
 if (!/bdDel\([^)]*misLugares/.test(app) && !/\$\("aborrarmis"\)[\s\S]{0,800}pueblosParseados/.test(app)) ok('no toca la base de pueblos/picos ni el relieve');
 else mal('el borrado podría tocar la base o el relieve');
@@ -346,7 +344,7 @@ if (!/#invPanel\s*\{[^}]*position:\s*absolute/.test(css)) ok('la tarjeta ya no f
 else mal('la tarjeta sigue flotando encima');
 if (/body\.buscando #msg\s*\{[^}]*display:\s*none/.test(css)) ok('el mensaje largo deja su sitio a la tarjeta mientras se busca');
 else mal('el mensaje largo no deja sitio a la tarjeta');
-if (/mostrarInvFlecha\(true\)/.test(app) && /classList\.toggle\("buscando"/.test(app)) ok('al buscar se marca el cuerpo y se desmarca al salir');
+if (/mostrarInvFlecha\(valido\)/.test(app) && /classList\.add\("buscando"/.test(app) && /classList\.remove\("buscando"/.test(app)) ok('al buscar se marca el cuerpo y se desmarca al salir');
 else mal('no se marca el modo búsqueda');
 if (/#invPanel\.alcanzado/.test(css)) ok('la tarjeta se pone verde cuando el destino está en la mira');
 else mal('la tarjeta no avisa cuando el destino está en la mira');
@@ -449,10 +447,8 @@ if (/oriN===0\?\["n","Calibración …"\]:imprecisa\|\|prec===null\?\["av","Sin 
 else mal('el chip de calibración se queda en «Calibración …»');
 
 // Cache-bust coherente: todos los ?v=N deben ser el mismo número
-const vers = [...new Set([
-  ...[...html.matchAll(/\?v=(\d+)/g)].map((m) => m[1]),
-  ...[...sw.matchAll(/\?v=(\d+)/g)].map((m) => m[1]),
-])];
+const vers = [...new Set([html, sw, app, leer('scripts/relieve-worker.js')]
+  .flatMap(src => [...src.matchAll(/\?v=(\d+)/g)].map((m) => m[1])))];
 if (vers.length === 1) ok('cache-bust unificado: ?v=' + vers[0]);
 else mal('cache-bust incoherente: ' + vers.join(', '));
 const vSw = /VERSION = 'v(\d+)'/.exec(sw);
@@ -472,8 +468,8 @@ if (/id="ayudaMarco"/.test(html) && /id="ayudaPdf"/.test(html)) ok('guía intera
 else mal('faltan la guía interactiva o su botón de descarga');
 if (/id="descargarGuia"/.test(html)) mal('el botón de PDF sigue en la pantalla principal');
 else ok('el PDF solo se descarga desde la guía completa');
-if (/id="vconsejos"[^>]*class="[^"]*btn-secondary/.test(html)) ok('la guía es la primera opción secundaria de la portada');
-else mal('la guía no está como primera opción de la portada');
+if (/id="vconsejos"/.test(html) && /guia\.html\?embed=1/.test(sw)) ok('la guía enlazada desde la portada está precargada sin conexión');
+else mal('la guía no está accesible desde la portada sin conexión');
 if (/<details id="faltan"/.test(html)) ok('«¿Falta algún pueblo o pico?» plegado para ahorrar espacio');
 else mal('«¿Falta algún pueblo o pico?» no está plegado');
 

@@ -152,9 +152,9 @@ try {
 
 // ---------- el motor lo usa ----------
 console.log('\nintegración en la app');
-if (/fetch\("data\/relieve\.bin"/.test(app)) ok('el motor descarga data/relieve.bin');
+if (/leerDatos\("data\/relieve\.bin"/.test(app)) ok('el motor descarga data/relieve.bin');
 else mal('el motor no descarga data/relieve.bin');
-if (/async function altitudes\(lats,lons\)\{\s*if\(DEMLOC\)/.test(app)) ok('las altitudes se leen del archivo antes que de la red');
+if (/async function altitudes\(lats,lons\)\{[\s\S]{0,400}elevLocal\(/.test(app)) ok('las altitudes se leen del archivo antes que de la red');
 else mal('altitudes() no usa el archivo incluido en primer lugar');
 if (/libre=DEMLOC\?1e9/.test(app)) ok('con el archivo no se respeta el cupo de Open-Meteo (panorama completo)');
 else mal('el panorama sigue limitado por el cupo aunque haya archivo');
@@ -164,7 +164,7 @@ if (/relieveListo/.test(app) && /pan=null/.test(app)) ok('al llegar el archivo s
 else mal('no se rehace el panorama al llegar el archivo');
 if (/panGen\+\+/.test(app) && /gen!==panGen/.test(app)) ok('un panorama calculado con la red no pisa al que usa el archivo');
 else mal('el panorama viejo puede pisar al calculado con el archivo');
-if (/data\/relieve\.bin/.test(sw) && /'\.\/data\/relieve\.bin'/.test(sw)) ok('el service worker guarda el archivo');
+if (/data\/relieve\.bin/.test(sw) && /'\.\/data\/relieve\.bin\?v=\d+'/.test(sw)) ok('el service worker guarda el archivo');
 else mal('el service worker no guarda data/relieve.bin');
 const vSw = /VERSION = 'v(\d+)'/.exec(sw), vHtml = [...html.matchAll(/\?v=(\d+)/g)].map((m) => m[1]);
 if (vSw && vHtml.length && vHtml.every((v) => v === vSw[1])) ok('versión unificada v' + vSw[1]);

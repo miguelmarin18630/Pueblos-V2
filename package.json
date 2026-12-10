@@ -1,0 +1,17 @@
+{
+  "name": "pueblos-v2",
+  "version": "1.6.5",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/estatico.js tests/busqueda.js tests/rumbo.js tests/vista.js tests/declinacion.js tests/calibracion.js tests/relieve.js tests/servicios.js",
+    "test:navegador": "node --test tests/navegador.js",
+    "preparar:publicacion": "node tools/preparar-publicacion.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}
