@@ -240,7 +240,7 @@ else mal('el borrado podría tocar la base o el relieve');
 console.log('\ndatos externos y licencias');
 if (!app.includes('maps.mail.ru')) ok('Overpass sin el espejo maps.mail.ru');
 else mal('sigue el espejo maps.mail.ru');
-if (/function pedirOverpass\([\s\S]{0,900}intentar\(i\+1\)/.test(app)) ok('Overpass secuencial (un espejo cada vez)');
+if (/function pedirOverpass\([\s\S]{0,1400}intentar\(i\+1\)/.test(app)) ok('Overpass secuencial (un espejo cada vez)');
 else mal('Overpass no usa reintento secuencial');
 if (html.includes('openstreetmap.org/copyright') && html.includes('creativecommons.org/licenses/by/4.0')) ok('atribución visible de OpenStreetMap y Open-Meteo');
 else mal('faltan enlaces de atribución en la portada');

@@ -124,7 +124,7 @@ function descomprimirRelieve(buf){
   if(typeof Worker==="undefined")return decodificarRelieve(buf);
   return new Promise(function(resolve,reject){
     var w;
-    try{w=new Worker("scripts/relieve-worker.js?v=73")}catch(error){resolve(decodificarRelieve(buf));return}
+    try{w=new Worker("scripts/relieve-worker.js?v=74")}catch(error){resolve(decodificarRelieve(buf));return}
     var timer=setTimeout(function(){w.terminate();reject(new Error("Tiempo de preparación agotado"))},20000);
     function fin(){clearTimeout(timer);w.terminate()}
     w.onmessage=function(e){fin();if(e.data.error)reject(new Error(e.data.error));else resolve(e.data.relieve)};
@@ -1900,7 +1900,7 @@ function parsePicos(t){
 // y solo europeos: así no se saturan los servidores ni se envían coordenadas
 // fuera de la UE. Si uno falla se pasa al siguiente.
 var OVERPASS_SV=[
-  "https://overpass.private.coffee/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
   "https://overpass-api.de/api/interpreter"
 ];
 function pedirOverpass(q,parsear,ms){
@@ -1908,13 +1908,17 @@ function pedirOverpass(q,parsear,ms){
   async function intentar(i){
     if(i>=OVERPASS_SV.length){
       if(consultaVacia)return [];
-      throw fallos;
+      // Los detalles técnicos quedan en la consola; al usuario se le da un mensaje claro
+      try{console.info("[Overpass] "+fallos.join(" · "))}catch(e){}
+      throw new Error("los servidores públicos no responden ahora mismo; inténtalo de nuevo en unos minutos");
     }
     var u=OVERPASS_SV[i];
     try{
       var t=await fetchT(u,{method:"POST",body:new URLSearchParams({data:q})},ms,async function(r){
         var cuerpo=await r.text();
-        if((r.headers.get("content-type")||"").includes("text/html")||cuerpo.trimStart().startsWith("<")){
+        var ini=cuerpo.trimStart();
+        // Algunos espejos devuelven una página HTML o un JSON de error con estado 200
+        if((r.headers.get("content-type")||"").includes("text/html")||ini.startsWith("<")||/^\{\s*"error"/i.test(ini)){
           throw new Error("el servidor devolvió una página en lugar del catálogo");
         }
         return cuerpo;
@@ -2542,6 +2546,8 @@ function dibujarSilueta(hdc){
 function motivoErr(e){
   var m=e&&e.message||"";
   if(e&&e.name==="AbortError")return "tiempo agotado";
+  if(/^HTTP 5\d\d/.test(m))return "el servidor está saturado";
+  if(/^HTTP 4\d\d/.test(m))return "el servidor rechazó la consulta";
   if(/limit exceeded|too many requests|429/i.test(m))return "límite de consultas alcanzado, se reintenta solo";
   if(m&&m!=="Load failed"&&m!=="Failed to fetch")return m;
   return "sin conexión o bloqueado";
@@ -2702,13 +2708,13 @@ async function actualizarOSM(btnId){
     osmEstado(total?("✓ OpenStreetMap: "+partes.join(" y ")+(sinAlt?" ("+plural(sinAlt,"pico","picos")+" sin altura no añadidos)":"")+"."):"OpenStreetMap no tiene nada nuevo alrededor: ya estaba todo en la app.");
     if(document.body.classList.contains("on"))avisar(total?"➕ Añadidos "+partes.join(" y ")+" de OpenStreetMap":"OpenStreetMap: no hay nada nuevo alrededor",5000);
   }catch(e){
-    var m=Array.isArray(e)?e[0]:((e&&e.message)||motivoErr(e));
+    var m=navigator.onLine===false?"no hay conexión a internet":(Array.isArray(e)?e[0]:((e&&e.message)||motivoErr(e)));
     osmEstado("No se pudo consultar OpenStreetMap: "+m+".");
   }finally{
     if(B)B.disabled=false;
     osmActualizando=false;
-    // Terminada la actualización: se deja de usar la ubicación y se avisa
-    if(liberarPermisosAndroid())avisar("📍 OpenStreetMap terminado: la app ha dejado de usar la ubicación.",5000);
+    // Terminada la actualización: se deja de usar la ubicación y se avisa solo con cámara
+    if(liberarPermisosAndroid()&&document.body.classList.contains("on"))avisar("📍 OpenStreetMap terminado: la app ha dejado de usar la ubicación.",5000);
   }
 }
 // ---- Ventana «Añadir un lugar» ----

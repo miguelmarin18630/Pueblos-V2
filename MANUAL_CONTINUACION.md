@@ -2,7 +2,7 @@
 
 > **Este manual es obligatorio y vivo.** Cualquier IA que retome el proyecto debe leerlo
 > entero y **actualizar la sección 2 (Estado actual) cada vez que se publique un cambio**.
-> Última actualización: **10 de diciembre de 2026 · v73 web · app 1.6.7**.
+> Última actualización: **10 de diciembre de 2026 · v74 web · app 1.6.7**.
 
 ---
 
@@ -14,7 +14,7 @@
 | Web publicada | https://pueblos.marinweb.org |
 | Repo web | `C:\Proyectos\Pueblos\01_WEB_ACTUAL\Pueblos` |
 | Remoto | https://github.com/miguelmarin18630/Pueblos-V2.git (`main`) |
-| Versión web actual | **v73** (v71 rediseño, v72 arreglo de 320 px, v73 alineación de guía y manual) |
+| Versión web actual | **v74** (v71 rediseño, v72 arreglo de 320 px, v73 documentación, v74 contraste y OpenStreetMap) |
 | App Android actual | **1.6.7** (versionCode **14**) |
 | Proyecto Android | `C:\Proyectos\Pueblos\03_PROYECTO_ANDROID\Pueblos-Android` |
 | Ficha y datos Play | `C:\Proyectos\Pueblos\08_GOOGLE_PLAY` |
@@ -163,7 +163,25 @@ npm run preparar:publicacion → genera dist/ y comprueba el listado público
 
 ## 2. ESTADO ACTUAL (actualizar en cada release)
 
-### 2.1 Web v73 — alineación de la guía y del manual con la versión publicada
+### 2.1 Web v74 — contraste del botón «Sí, terminar» y arreglos de OpenStreetMap
+
+Publicada el 10/12/2026.
+
+- **Botón «Sí, terminar» legible**: `#confsi` usa texto rojo oscuro (`#7f1d1d`) sobre
+  fondo rojo claro; antes heredaba un rosa claro sobre el fondo crema y apenas se veía
+  (`styles/interfaz.css`).
+- **OpenStreetMap**: se retira el espejo `overpass.private.coffee` (devolvía una página de
+  error de OSM3S en lugar del catálogo) y se usan `overpass.kumi.systems` y
+  `overpass-api.de`. Además se detectan los JSON de error con estado 200 y, si fallan todos
+  los espejos, se muestra un mensaje claro («los servidores públicos no responden ahora
+  mismo; inténtalo de nuevo en unos minutos») en lugar del error técnico del primer espejo.
+- **Sin barra negra al actualizar**: el aviso de «OpenStreetMap terminado» solo aparece con
+  la cámara activa; en la portada el resultado ya se lee en `#osmres`. El `#toast` fija
+  además un color de texto claro para no quedar como una barra negra ilegible.
+- **Pruebas**: 9 comprobaciones Node y 4 de Chromium en verde; PDF de la guía regenerado
+  (18 páginas) y verificado por SHA-256 en producción.
+
+### 2.2 Web v73 — alineación de la guía y del manual con la versión publicada
 
 Publicada el 10/12/2026. Sin cambios funcionales: la interfaz y el motor son los de v72.
 
@@ -176,7 +194,7 @@ Publicada el 10/12/2026. Sin cambios funcionales: la interfaz y el motor son los
 - **Pruebas**: 9 comprobaciones Node y 4 de Chromium en verde; PDF verificado por SHA-256
   en producción.
 
-### 2.2 Web v72 — commit `fb4afdc`
+### 2.3 Web v72 — commit `fb4afdc`
 
 Publicada y verificada en producción el 10/12/2026.
 
@@ -187,7 +205,7 @@ Publicada y verificada en producción el 10/12/2026.
 - **CI en verde**: la ejecución de `157a3df` falló y se corrigió en `fb4afdc`; desde
   entonces «Verificar la web» pasa `npm test`, Chromium y la preparación de `dist/`.
 
-### 2.3 Web v71 — commit `72ee4eb`
+### 2.4 Web v71 — commit `72ee4eb`
 
 Publicada y verificada en producción el 10/12/2026. Es el rediseño grande.
 
@@ -206,7 +224,7 @@ Publicada y verificada en producción el 10/12/2026. Es el rediseño grande.
 - **Pruebas**: se añaden `tests/servicios.js` y `tests/navegador.js` (Chromium con
   Playwright) y el flujo `.github/workflows/verificar.yml`.
 
-### 2.4 Web v70 — rediseño de interfaz, calibración en vivo y documentación
+### 2.5 Web v70 — rediseño de interfaz, calibración en vivo y documentación
 
 Publicada el 09/12/2026 (PDF regenerado en v71 y v73).
 
@@ -219,7 +237,7 @@ Cambios frente a v69:
 
 Pruebas: **las 7 pruebas Node en verde** (`estatico`, `busqueda`, `rumbo`, `vista`, `declinacion`, `calibracion`, `relieve`).
 
-### 2.5 Web v69 — commit `e4a9764`
+### 2.6 Web v69 — commit `e4a9764`
 
 Publicada y verificada en producción el 19/11/2026.
 
@@ -233,7 +251,7 @@ Cambios frente a v68:
 
 Pruebas: **todas en verde**.
 
-### 2.6 Web v68 — commit `672a1f8`
+### 2.7 Web v68 — commit `672a1f8`
 
 Publicada y verificada en producción el 19/11/2026.
 
@@ -245,22 +263,22 @@ Cambios frente a v67:
 - No se añade ninguna opción de subir a redes sociales; la captura solo se guarda en el
   móvil (galería en la app, Descargas en la web).
 
-### 2.7 Web v67 — commit `9e67cc8`
+### 2.8 Web v67 — commit `9e67cc8`
 
 Publicada y verificada en producción el 19/11/2026.
 
 - **Línea del horizonte**: vuelve a dibujarse en gris (`rgba(255,255,255,.35)`) cuando la
   detección no es fiable, y en amarillo cuando sí lo es.
 
-### 2.8 Web v66 — commit `db78442`
+### 2.9 Web v66 — commit `db78442`
 
 - **Opción A de privacidad**: `noindex, nofollow` en `index.html` y `privacidad.html` + `robots.txt`.
 
-### 2.9 Web v65 — commit `d5371e3`
+### 2.10 Web v65 — commit `d5371e3`
 
 - **Capturar guarda sin diálogos**: en Android via `AndroidApp.guardarImagen` (`Pictures/Screenshots`) y descarga directa en navegador/PWA.
 
-### 2.10 Pendientes
+### 2.11 Pendientes
 
 - **Probar sensores en móvil real** (Safari iPhone y APK Android): cámara, GPS y brújula;
   falta confirmar la precisión y el arranque del visor en hardware.
@@ -274,7 +292,7 @@ Publicada y verificada en producción el 19/11/2026.
 
 ---
 
-## 3. Cómo publicar una nueva versión web (v73 en adelante)
+## 3. Cómo publicar una nueva versión web (v74 en adelante)
 
 1. Edita el código y las pruebas.
 2. `npm test` y `npm run test:navegador` (sección 1.3).
@@ -303,14 +321,14 @@ function cambiar(ruta, pares) {
   if (s === antes) { console.log('sin cambios: ' + ruta.split('/').pop()); return; }
   fs.writeFileSync(ruta, s, 'utf8'); console.log('actualizado: ' + ruta.split('/').pop());
 }
-cambiar(raiz + '/index.html', [['?v=73', '?v=74']]);
-cambiar(raiz + '/sw.js', [["const VERSION = 'v73'", "const VERSION = 'v74'"], ['?v=73', '?v=74']]);
-cambiar(raiz + '/scripts/app.js', [['?v=73', '?v=74']]);
-cambiar(raiz + '/scripts/relieve-worker.js', [['?v=73', '?v=74']]);
-cambiar(raiz + '/docs/guia.html', [['versión 73', 'versión 74'], ['· v73 ·', '· v74 ·']]);
+cambiar(raiz + '/index.html', [['?v=74', '?v=75']]);
+cambiar(raiz + '/sw.js', [["const VERSION = 'v74'", "const VERSION = 'v75'"], ['?v=74', '?v=75']]);
+cambiar(raiz + '/scripts/app.js', [['?v=74', '?v=75']]);
+cambiar(raiz + '/scripts/relieve-worker.js', [['?v=74', '?v=75']]);
+cambiar(raiz + '/docs/guia.html', [['versión 74', 'versión 75'], ['· v74 ·', '· v75 ·']]);
 ```
 
-### 4.1 PDF de la guía (procedimiento v73)
+### 4.1 PDF de la guía (procedimiento v74)
 
 El PDF se genera en dos pasos: Playwright imprime la guía y PyMuPDF lo optimiza.
 
@@ -366,6 +384,7 @@ $env:Path="$env:JAVA_HOME\bin;$env:Path"
 | v71 | 2026-12-10 | Rediseño de portada, visor y búsqueda: búsqueda sin cámara, descarga sin conexión, Mis lugares con JSON, privacidad, relieve en worker, cachés por versión, guía y PDF nuevos, CI con Playwright. |
 | v72 | 2026-12-10 | Arregla el desbordamiento de la portada a 320 px y conserva los catálogos descargados. |
 | v73 | 2026-12-10 | Alineación documental: guía y PDF a v73, versionado completo y manual al día (v71–v73). Sin cambios funcionales. |
+| v74 | 2026-12-10 | Botón «Sí, terminar» legible; espejos de Overpass y mensajes de error; sin barra negra al actualizar. PDF v74. |
 
 ---
 

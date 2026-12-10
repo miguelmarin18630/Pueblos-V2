@@ -828,6 +828,7 @@ body.on #fdw.v {
     border-radius: 12px;
     background: rgba(9, 13, 18, 0.94);
     border: 1px solid var(--border-strong);
+    color: #f4faee;
     font-size: 13.5px;
     font-weight: 600;
     text-align: center;

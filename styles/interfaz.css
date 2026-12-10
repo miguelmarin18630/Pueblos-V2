@@ -229,6 +229,8 @@ body:not(.on) #extras { margin-top: 13px; }
     letter-spacing: -.035em;
 }
 #permok, #ubicaReintentar, #guiaok, #aadd, #confno { color: #fffaf0; background: var(--pine); }
+/* La acción destructiva mantiene el rojo, pero con texto oscuro sobre el fondo claro */
+#confsi { color: #7f1d1d; background: rgba(239, 68, 68, 0.12); border-color: rgba(185, 28, 28, 0.5); }
 #ubicaRecargar { color: #314334; }
 #ubicaUltima, #ubicaPueblo { color: var(--pine); }
 #anadir input, #anadir select {
