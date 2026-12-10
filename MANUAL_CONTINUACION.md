@@ -2,7 +2,7 @@
 
 > **Este manual es obligatorio y vivo.** Cualquier IA que retome el proyecto debe leerlo
 > entero y **actualizar la sección 2 (Estado actual) cada vez que se publique un cambio**.
-> Última actualización: **10 de diciembre de 2026 · v74 web · app 1.6.7**.
+> Última actualización: **10 de diciembre de 2026 · v72 web (`fb4afdc`) · app 1.6.7**.
 
 ---
 
@@ -14,12 +14,12 @@
 | Web publicada | https://pueblos.marinweb.org |
 | Repo web | `C:\Proyectos\Pueblos\01_WEB_ACTUAL\Pueblos` |
 | Remoto | https://github.com/miguelmarin18630/Pueblos-V2.git (`main`) |
-| Versión web actual | **v74** (v71 rediseño, v72 arreglo de 320 px, v73 documentación, v74 contraste y OpenStreetMap) |
+| Versión web actual | **v72** (commit `fb4afdc`, `VERSION_DATOS = 'v71'`, en producción) |
 | App Android actual | **1.6.7** (versionCode **14**) |
 | Proyecto Android | `C:\Proyectos\Pueblos\03_PROYECTO_ANDROID\Pueblos-Android` |
 | Ficha y datos Play | `C:\Proyectos\Pueblos\08_GOOGLE_PLAY` |
 | Paquete Play | `C:\Proyectos\Pueblos\Pueblos-Google-Play-1.6.6.zip` |
-| Guía | `docs/guia.html` + `docs/guia-pueblos.pdf` |
+| Guía | `docs/guia.html` + `docs/guia-pueblos.pdf` (pendiente subir texto de v71 → v72/v73) |
 
 ---
 
@@ -28,10 +28,11 @@
 ### 1.1 Ubicaciones y archivos clave
 
 - Repo web: `C:\Proyectos\Pueblos\01_WEB_ACTUAL\Pueblos` (rama `main`).
-- `index.html`: todas las referencias `?v=N` de CSS y `scripts/app.js`.
-- `sw.js`: `const VERSION = 'vN'` y las `?v=N` de `CODIGO`.
-- `scripts/app.js`: motor dentro de un **IIFE**. No tocar variables internas desde fuera.
-- `styles/camera.css`: barra inferior, tarjeta del visor, zoom, foco, captura y panel.
+- `index.html`: todas las referencias `?v=N` de CSS y JS (`ubicacion.js`, `red.js`, `relieve.js`, `app.js`).
+- `sw.js`: `const VERSION = 'vN'`, `const VERSION_DATOS = 'vM'` y las `?v=N` de `CODIGO`.
+- `scripts/app.js`: motor y UI dentro de un **IIFE**, apoyado por `ubicacion.js`, `red.js`, `relieve.js` y `relieve-worker.js` (`relieve-worker.js?v=N`).
+- `styles/`: `base.css`, `portada.css`, `layout.css`, `camera.css`, `ayuda.css`, `interfaz.css`.
+- `tools/web-publica.js` y `tools/preparar-publicacion.js`: lista blanca de archivos públicos y empaquetado de `dist/`.
 - `docs/guia.html` y `docs/guia-pueblos.pdf`: guía de usuario.
 - `privacidad.html`: política publicada (copia en `08_GOOGLE_PLAY/04_PRIVACIDAD`).
 - Proyecto Android: `03_PROYECTO_ANDROID\Pueblos-Android`.
@@ -40,28 +41,20 @@
 ### 1.2 Versionado (obligatorio en cada cambio web)
 
 1. **Sube siempre N+1.** Nunca publiques dos cambios con la misma versión.
-2. Usa un script de Node en `%TEMP%\opencode\docs-vN.js`. **No uses PowerShell en línea**:
-   las comillas y los acentos se rompen.
-3. Cambia solo la versión, no otros textos que contengan una «v»:
+2. Cambia solo la versión de código (`?v=N`), no otros textos que contengan una «v» (y actualiza `VERSION_DATOS` solo cuando cambien `data/pueblos.js`, `data/picos.js` o `data/relieve.bin`):
    - `index.html`: `?v=N-1` → `?v=N`.
    - `sw.js`: `const VERSION = 'vN-1'` → `'vN'` y `?v=N-1` → `?v=N`.
-   - `scripts/app.js` (referencia al worker `scripts/relieve-worker.js?v=N`) y
-     `scripts/relieve-worker.js` (`importScripts("relieve.js?v=N")`).
+   - `scripts/app.js`: referencia a `scripts/relieve-worker.js?v=N`.
    - `docs/guia.html`: `versión N-1` → `versión N` y `· vN-1 ·` → `· vN ·`.
-   - `MANUAL_CONTINUACION.md`: sección 2 y cabecera.
-   - `node tests/estatico.js` exige que **todos los `?v=N`** del HTML, del worker y del
-     motor sean el mismo número.
-4. Regenera el PDF de la guía (ver 4.1):
-   - `node %TEMP%\opencode\pdf-guia.js` genera el PDF con Playwright.
-   - Optimízalo después con PyMuPDF (portada a JPEG, `subset_fonts`, `deflate`).
-   - **No uses `rewrite_images`**: rompe los emojis Type3 y salen huecos.
+   - `MANUAL_CONTINUACION.md`: sección 2, historial y cabecera.
+3. Regenera el PDF: `node %TEMP%\opencode\pdf-guia.js`.
+   - Si falla la primera vez por `networkidle0`, **reinténtalo**.
    - El PDF de producción debe ser **idéntico byte a byte** al local (SHA-256).
-5. Regenera el paquete de Play (ver 1.6).
-6. Pasa **todas** las pruebas (ver 1.3).
-7. `git add -A`, commit `vN: descripción breve`, `git push origin main`.
-   - Git puede mostrar `NativeCommandError` aunque el push funcione. Confirma con
-     `git rev-parse HEAD` y `git rev-parse origin/main` (deben coincidir).
-8. Espera ~50 s y verifica en producción con un `?v=` aleatorio para saltar caché:
+4. Regenera el paquete de Play (ver 1.6) si cambia el APK/AAB o la ficha.
+5. Pasa **todas** las pruebas y prepara `dist/` (ver 1.3).
+6. `git add -A`, commit `vN: descripción breve`, `git push origin main`.
+   - Confirma con `git rev-parse HEAD` y `git rev-parse origin/main` (deben coincidir) y verifica que GitHub Actions (`Verificar la web` y `pages build and deployment`) termina en verde.
+7. Espera ~50 s y verifica en producción con un `?v=` aleatorio para saltar caché:
    - `sw.js` con `VERSION = 'vN'`.
    - `index.html` con `?v=N`.
    - El texto nuevo en `app.js` / `guia.html`.
@@ -69,247 +62,128 @@
 
 ### 1.3 Pruebas obligatorias antes de publicar
 
-Desde la raíz del repo web:
+Desde la raíz del repo web (Node.js >= 22):
 
-```
-npm ci
-npm test                     → 9 pruebas Node (estatico, busqueda, rumbo, vista,
-                               declinacion, calibracion, relieve, servicios)
-npx playwright install chromium
-npm run test:navegador       → 4 pruebas Chromium
-npm run preparar:publicacion → genera dist/ y comprueba el listado público
+```sh
+npm test                    # 8 suites (estatico, busqueda, rumbo, vista, declinacion, calibracion, relieve, servicios)
+npm run test:navegador      # 4 pruebas en Chromium con Playwright (sensores simulados, foco, caché offline, JSON)
+npm run preparar:publicacion
 ```
 
+- También sigue disponible `node --check scripts/app.js` (y los restantes `scripts/*.js`).
 - Si algo falla, **se arregla antes de subir**.
-- `tests/humo.js` no se ejecuta aquí: requiere `puppeteer-core` instalado en la raíz.
-- Tras cambiar `app.js`, comprueba también `node --check scripts/app.js`.
+- Para usar un Chromium ya instalado en local con Playwright, define `CHROME_PATH`.
 
 ### 1.4 Diseño y código (no romper)
 
-- `app.js` va en un IIFE. Para medir, usa el DOM por CDP; no modifiques sus variables.
+- `app.js` va en un IIFE. Para medir, usa el DOM; no modifiques sus variables internas desde fuera.
 - El aviso «Pon el móvil en vertical» usa `screen.orientation`, **no** media queries.
-- `DeviceOrientationEvent.requestPermission()` **solo en iOS**. Chrome Android lo expone
-  y devuelve `denied`.
-- `entornoCamara()` distingue: `app` (WebView Android), `instalada` (PWA sin barra),
-  `dentro` (otra app) y `navegador`.
-- `estadoPermisoCamara()` distingue `denied` (Chrome bloquea) de `granted` (Android
-  bloquea la cámara a Chrome).
-- Al volver a la página (`visibilitychange`) la cámara se reintenta sola.
-- La búsqueda con **Relieve** usa el **mismo horizonte por rayos de 2,5°** que el panorama
-  de la cámara (`buscarVisible`, `rayoHorizonte`, `horizonteH0`, escalera `DS`).
-  **No** vuelvas a muestrear cada 1,5 km: se colaban pueblos tapados.
+- `DeviceOrientationEvent.requestPermission()` **solo en iOS**. Chrome Android lo expone y devuelve `denied`.
+- `entornoCamara()` distingue: `app` (WebView Android), `instalada` (PWA sin barra), `dentro` (otra app) y `navegador`.
+- `estadoPermisoCamara()` distingue `denied` (Chrome bloquea) de `granted` (Android bloquea la cámara a Chrome).
+- Al volver a la página (`visibilitychange`) la cámara se reintenta sola; el arranque del visor mantiene una sola sesión activa y limpia seguimientos al cancelar o salir.
+- La búsqueda con **Relieve** usa el **mismo horizonte por rayos de 2,5°** que el panorama de la cámara (`buscarVisible`, `rayoHorizonte`, `horizonteH0`, escalera `DS`) y cubre los 80 km en todas direcciones (incluido este/oeste).
 - `#invPanel` va dentro del flujo del panel, debajo de `#estado`, nunca flotando.
-- `#bar` mantiene el selector segmentado de 3 vías (`Pueblos`, `+ Aldeas`, `⛰ Picos`),
-  `🎯 Calibrar` y `⋯ Más` (`#masSheet`: `Alcance máximo`, `Ocultar tras montañas`,
-  `Añadir un lugar`, `Sin conexión`, `Guía e instrucciones`).
-- **Portada y búsqueda (v71)**: `#inicio` es la portada con `Abrir visor` y
-  `Buscar un lugar`; la cámara solo se pide al abrir el visor. La búsqueda vive en el
-  diálogo `#buscar` (catálogo de toda España, `Usar GPS` o pueblo de origen) y no necesita
-  sensores. El diálogo atrapa el foco y lo devuelve al botón que lo abrió.
-- **Descargas**: `#offlineDialog` muestra el progreso de localidades, cumbres y relieve;
-  `#buscar` conserva la selección si llegan resultados tardíos y el lugar sigue en la lista.
-- `#visorResultado` va fijo sobre la barra inferior (`#bar`) y oculta en `buscando` y
-  `calibrando`, mostrando el nombre una sola vez en `#mejor`, botón `🎯 Ajustar` y fila de
-  detalle en `#lista`.
-- `#cal` es una barra inferior compacta con ajuste en vivo (`#calVivoRange`, `−1°/+1°`) y
-  acceso plegable a los 5 métodos (`#calMetodos`) para no tapar el campo de visión.
-- `#zoom` va a la derecha (`top: 50%; transform: translateY(-60%)`).
-- `#capturar` va **aparte**, a la derecha, debajo del zoom; solo visible con cámara
-  activa (`body.on`) y oculto con el panel plegado (`main.plegado`).
+- `#bar` mantiene el selector segmentado de 3 vías (`Pueblos`, `+ Aldeas`, `⛰ Picos`), `🎯 Calibrar` y `⋯ Más`.
+- `#visorResultado` va fijo sobre la barra inferior (`#bar`) y oculta en `buscando` y `calibrando`, mostrando el nombre una sola vez en `#mejor`, botón `🎯 Ajustar` y fila de detalle en `#lista`.
+- `#cal` es una barra inferior compacta con ajuste en vivo (`#calVivoRange`, `−1°/+1°`) y acceso plegable a los 5 métodos (`#calMetodos`).
+- `#capturar` va a la derecha debajo de `#zoom`, visible solo con cámara activa (`body.on`) y oculto con el panel plegado (`main.plegado`).
+- Los datos de catálogos (`VERSION_DATOS`) y el código (`VERSION`) se versionan de forma separada en `sw.js` e IndexedDB, limpiando únicamente las cachés de `que-pueblo-`.
+- La app no carga fuentes ni recursos de Google Fonts en tiempo de ejecución (100% autocontenida salvo Open-Meteo y Overpass cuando el usuario los requiere).
 
-### 1.5 Captura de la vista (regla nueva de v65, JPEG desde v69)
+### 1.5 Captura de la vista (regla de v65, JPEG desde v69)
 
 - El botón **📷 Foto** (`#capturar`) compone un `<canvas>` con:
   frame de `#cam` (object-fit cover), silueta `#sil` si está visible y etiquetas
   `#etq > .et` redibujadas con su texto y color, guardando JPEG (calidad 0,92).
 - **App Android (WebView):** llama a `AndroidApp.guardarImagen(base64, nombre)`.
   El puente Java escribe el JPEG en `Pictures/Screenshots` con **MediaStore** (API 29+),
-  sin permisos de almacenamiento y sin diálogos. Aparece en el álbum **Capturas**.
-- **Navegador / PWA:** no se puede escribir en la galería desde una web. Se descarga
-  directamente en **Descargas** con `<a download>`, también sin diálogos.
-- **Nunca vuelvas a usar `showSaveFilePicker`**: abría el diálogo de carpeta y nombre.
-- En Android < 10 el puente devuelve `"0"` y se usa la descarga de la web.
-- `guardarImagen` debe conservar la anotación `@JavascriptInterface` (R8 la protege).
-- La app **no** declara permisos de almacenamiento: no los necesita en Android 10+.
+  sin permisos de almacenamiento y sin diálogos.
+- **Navegador / PWA:** descarga directamente en **Descargas** con `<a download>`, sin diálogos (`showSaveFilePicker` prohibido).
+- `guardarImagen` debe conservar `@JavascriptInterface` (R8).
 
 ### 1.6 Paquete de Play
 
 - Copia `08_GOOGLE_PLAY` a `%TEMP%\opencode\play-pkg-<versión>\Pueblos-Google-Play-<versión>`.
 - **Borra** `05_CLAVES` y `01_APP\anteriores`.
 - Comprime a `C:\Proyectos\Pueblos\Pueblos-Google-Play-<versión>.zip`.
-- Debe quedar en **21 entradas**, ~5,6 MB, **sin claves ni APK/AAB antiguos**.
 - El ZIP **no** se sube a Play; se sube el `.aab` de `01_APP`.
 
 ### 1.7 Seguridad
 
-- **Nunca** escribas tokens, contraseñas, `x-access-token` ni claves en el chat o en el
-  código. Git usa la credencial ya guardada en el equipo.
+- **Nunca** escribas tokens, contraseñas, `x-access-token` ni claves en el chat o en el código.
 - El paquete de Play nunca debe contener `05_CLAVES` ni `01_APP\anteriores`.
 - La clave de subida está en `08_GOOGLE_PLAY\05_CLAVES\android.keystore` (alias `pueblos`).
 
 ### 1.8 Acceso privado (Opción 4, preparada en v66)
 
 - Código: `C:\Proyectos\Pueblos\09_ACCESO_PRIVADO\worker.js` (Cloudflare Worker).
-- Instrucciones: `09_ACCESO_PRIVADO\README.md`.
-- El Worker valida un token (cookie `pueblos_token` o `?token=...`) contra la variable
-  de entorno `ACCESS_TOKEN` y sirve la app desde GitHub Pages (`/Pueblos-V2/`).
-- Sin token válido devuelve un 403 con un formulario para introducirlo.
-- **No requiere cambiar el repositorio ni la app**: la app carga la URL normal y el
-  usuario introduce el token la primera vez.
-- Activación pendiente: crear cuenta en Cloudflare, mover el DNS de `marinweb.org` y
-  configurar el Worker + variable + ruta. Ver README.
+- Activación pendiente: cuenta Cloudflare, DNS de `marinweb.org` y ruta con `ACCESS_TOKEN`.
 
 ---
 
 ## 2. ESTADO ACTUAL (actualizar en cada release)
 
-### 2.1 Web v74 — contraste del botón «Sí, terminar» y arreglos de OpenStreetMap
+### 2.1 Web v72 — commits `157a3df` y `fb4afdc`
 
-Publicada el 10/12/2026.
+Publicada en GitHub (`main`) y desplegada en `https://pueblos.marinweb.org/` el 10/12/2026.
 
-- **Botón «Sí, terminar» legible**: `#confsi` usa texto rojo oscuro (`#7f1d1d`) sobre
-  fondo rojo claro; antes heredaba un rosa claro sobre el fondo crema y apenas se veía
-  (`styles/interfaz.css`).
-- **OpenStreetMap**: se retira el espejo `overpass.private.coffee` (devolvía una página de
-  error de OSM3S en lugar del catálogo) y se usan `overpass.kumi.systems` y
-  `overpass-api.de`. Además se detectan los JSON de error con estado 200 y, si fallan todos
-  los espejos, se muestra un mensaje claro («los servidores públicos no responden ahora
-  mismo; inténtalo de nuevo en unos minutos») en lugar del error técnico del primer espejo.
-- **Sin barra negra al actualizar**: el aviso de «OpenStreetMap terminado» solo aparece con
-  la cámara activa; en la portada el resultado ya se lee en `#osmres`. El `#toast` fija
-  además un color de texto claro para no quedar como una barra negra ilegible.
-- **Pruebas**: 9 comprobaciones Node y 4 de Chromium en verde; PDF de la guía regenerado
-  (18 páginas) y verificado por SHA-256 en producción.
+Cambios frente a v71:
 
-### 2.2 Web v73 — alineación de la guía y del manual con la versión publicada
+- **Portada a 320 px (`styles/portada.css`)**: corregido el desbordamiento horizontal en pantallas estrechas.
+- **Catálogos en caché (`VERSION_DATOS = 'v71'`)**: se conserva la revisión `v71` de los catálogos descargados sin forzar su re-descarga al subir la web a `v72`.
+- **Worker de relieve (`scripts/relieve-worker.js?v=72`)** y verificación automática en GitHub Actions (`.github/workflows/verificar.yml`): ejecuta `npm test`, `npm run test:navegador` (Playwright) y `npm run preparar:publicacion`, subiendo el artefacto estático `pueblos-web`.
+- **Pendiente detectado en la auditoría de v72**: `docs/guia.html` y `docs/guia-pueblos.pdf` siguen marcando `v71` y `README.md` todavía enlaza el APK `1.6.5` (y omite `ubicacion.js` y `red.js` en la tabla).
 
-Publicada el 10/12/2026. Sin cambios funcionales: la interfaz y el motor son los de v72.
+Pruebas: **9 suites/comprobaciones Node.js y 4 pruebas Playwright en Chromium en verde** (en local y en GitHub Actions `fb4afdc`). Open-Meteo respondió bien en vivo; los espejos de Overpass no devolvieron datos útiles en esa verificación.
 
-- **Guía alineada**: `docs/guia.html` pasa de «versión 71» a «versión 73» en sus cuatro
-  rótulos y se regenera `docs/guia-pueblos.pdf` (18 páginas, A4) desde la guía real.
-- **Versionado completo**: `?v=73` en `index.html`, `sw.js`, `scripts/app.js` (worker) y
-  `scripts/relieve-worker.js`; `VERSION = 'v73'` en el service worker.
-- **Manual al día**: este documento pasa de v70 a v73 (faltaban v71 y v72) y se corrige la
-  sección de pruebas y el procedimiento del PDF.
-- **Pruebas**: 9 comprobaciones Node y 4 de Chromium en verde; PDF verificado por SHA-256
-  en producción.
+### 2.2 Web v71 — commit `72ee4eb`
 
-### 2.3 Web v72 — commit `fb4afdc`
+Publicada en GitHub (`main`) el 10/12/2026 (`VERSION_DATOS = 'v71'`).
 
-Publicada y verificada en producción el 10/12/2026.
+Cambios frente a v70:
 
-- **Desbordamiento a 320 px**: la portada ya no se sale en pantallas estrechas
-  (`styles/portada.css`, `styles/layout.css`).
-- **Catálogos conservados**: actualizar la web no borra los catálogos ni el relieve
-  descargados; la limpieza se limita a las cachés de código antiguas.
-- **CI en verde**: la ejecución de `157a3df` falló y se corrigió en `fb4afdc`; desde
-  entonces «Verificar la web» pasa `npm test`, Chromium y la preparación de `dist/`.
+- **Rediseño de portada, visor y búsqueda**: portada con ilustración `assets/horizonte.webp`, navegación superior (*Mis lugares*, *Guía*, *Sin conexión*) y dos acciones principales (*Abrir visor* y *Buscar un lugar*), eliminando la carga externa de Google Fonts.
+- **Búsqueda sin cámara**: consulta del catálogo de toda España con selector de pueblo de origen o GPS, filtro por tipo, botón *Ver dirección* y *Abrir en visor* (con espera de lectura fiable de brújula para la flecha); foco de teclado atrapado y restaurado en diálogos; conservación de selección ante resultados tardíos y adaptación a pantallas bajas.
+- **Sensores y rendimiento**: sesión única en el arranque del visor con limpieza de watchers al cancelar o salir; indicador que distingue posición actual, guardada o elegida a mano; filtro geográfico de 80 km corregido en ejes este/oeste; decodificación del relieve en Web Worker (`scripts/relieve-worker.js`); consultas remotas solo para puntos faltantes y timeout que cubre la lectura completa.
+- **Modo sin conexión y datos personales**: diálogo *Sin conexión* con progreso de descarga de localidades, cumbres y relieve; caché por versión (`que-pueblo-cod-vN` / `que-pueblo-datos-vM`) y guía disponible offline; exportación/importación JSON validada y sin duplicados en *Mis lugares* con transacción IndexedDB; botón para borrar última ubicación guardada; nueva suite `tests/servicios.js`, `tests/navegador.js`, `server.js` con CSP y `tools/preparar-publicacion.js`; actualización de `docs/guia.html`, `docs/guia-pueblos.pdf`, `privacidad.html` y `screenshots/movil.jpg`.
 
-### 2.4 Web v71 — commit `72ee4eb`
+### 2.3 Web v70 — commit `9e6774a`
 
-Publicada y verificada en producción el 10/12/2026. Es el rediseño grande.
+Publicada el 09/12/2026: rediseño de HUD minimalista en cámara, calibración compacta en vivo (`#calVivoRange`), eliminación de nombre duplicado en `#visorResultado` y ocultación de `#capturar` al plegar el panel.
 
-- **Portada, visor y búsqueda nuevos**: dos acciones principales (abrir visor y buscar un
-  lugar); la cámara solo se activa al abrir el visor.
-- **Búsqueda sin cámara**: catálogo de toda España, GPS con botón o pueblo de origen para
-  distancia y rumbo; al abrir el visor con destino, la flecha espera un rumbo fiable.
-- **Sin conexión**: descarga explícita de localidades, cumbres y relieve con progreso;
-  la guía queda disponible sin red tras instalar la caché.
-- **Mis lugares**: exportar e importar JSON con validación y descarte de duplicados;
-  IndexedDB guarda los cambios en una transacción.
-- **Privacidad**: borrado de la última ubicación, política actualizada y fuentes locales
-  (ya no se cargan desde Google).
-- **Rendimiento y red**: relieve decodificado en Web Worker, elevaciones remotas solo para
-  los puntos que faltan y plazo de red que cubre también la lectura del cuerpo.
-- **Pruebas**: se añaden `tests/servicios.js` y `tests/navegador.js` (Chromium con
-  Playwright) y el flujo `.github/workflows/verificar.yml`.
+### 2.4 Web v69 — commit `e4a9764` (y App Android 1.6.7)
 
-### 2.5 Web v70 — rediseño de interfaz, calibración en vivo y documentación
+Publicada el 19/11/2026: captura en formato JPEG (calidad 0,92) tanto en web/PWA como en App Android **1.6.7** (versionCode 14) vía `AndroidApp.guardarImagen`.
 
-Publicada el 09/12/2026 (PDF regenerado en v71 y v73).
+### 2.5 Pendientes
 
-Cambios frente a v69:
-
-- **Rediseño integral de interfaz**: HUD superior minimalista (`#fila1` con cinta de rumbo `#cintaRumbo`, `Buscar`, `＋ Añadir`, `✕ Salir` y chips pulsables), retícula óptica blanca con punto central coral, tarjeta inferior `#visorResultado` con botón rápido `🎯 Ajustar`, barra inferior simplificada (`Pueblos | + Aldeas | ⛰ Picos`, `🎯 Calibrar`, `⋯ Más`) y hoja secundaria `#masSheet` (`Alcance máximo`, `Ocultar tras montañas`, `Añadir un lugar`, `Guía e instrucciones`).
-- **Calibración compacta en vivo**: `#cal` abre abajo con deslizador directo (`#calVivoRange`, `−1° / +1°`, `Deshacer`, `✓ Listo`) y `Métodos ▾` plegable para mantener abierto el campo de visión sobre la mira.
-- **Sin duplicidad en la identificación**: `#mejor` muestra el nombre del punto apuntado una sola vez y `#lista` muestra tipo (`Ciudad`, `Villa`, `Pueblo`, `Aldea`, `Caserío` o `Cumbre`), distancia y margen/altura.
-- **Control plegado y guía sincronizada**: `#capturar` se oculta al plegar el panel (`main.plegado`), versionado subido a **v70** en `index.html`, `sw.js` y `docs/guia.html` (actualizada a la nueva interfaz), y `MANUAL_CONTINUACION.md` guardado en el repositorio.
-
-Pruebas: **las 7 pruebas Node en verde** (`estatico`, `busqueda`, `rumbo`, `vista`, `declinacion`, `calibracion`, `relieve`).
-
-### 2.6 Web v69 — commit `e4a9764`
-
-Publicada y verificada en producción el 19/11/2026.
-
-Cambios frente a v68:
-
-- **Captura en JPG**: las fotos de 📷 Capturar se guardan en formato JPEG (calidad 0,92)
-  en lugar de PNG, tanto en la app Android (MediaStore, MIME `image/jpeg`, `.jpg`) como
-  en la web/PWA (descarga `.jpg`).
-- App Android actualizada a 1.6.7 (versionCode 14) con el puente `guardarImagen`
-  escribiendo JPEG.
-
-Pruebas: **todas en verde**.
-
-### 2.7 Web v68 — commit `672a1f8`
-
-Publicada y verificada en producción el 19/11/2026.
-
-Cambios frente a v67:
-
-- Botones de zoom y Capturar subidos un poco más arriba.
-- Tras guardar la captura, se reactiva la cámara si se había suspendido
-  (`recuperarCamara`), para no tener que volver a permitir el permiso.
-- No se añade ninguna opción de subir a redes sociales; la captura solo se guarda en el
-  móvil (galería en la app, Descargas en la web).
-
-### 2.8 Web v67 — commit `9e67cc8`
-
-Publicada y verificada en producción el 19/11/2026.
-
-- **Línea del horizonte**: vuelve a dibujarse en gris (`rgba(255,255,255,.35)`) cuando la
-  detección no es fiable, y en amarillo cuando sí lo es.
-
-### 2.9 Web v66 — commit `db78442`
-
-- **Opción A de privacidad**: `noindex, nofollow` en `index.html` y `privacidad.html` + `robots.txt`.
-
-### 2.10 Web v65 — commit `d5371e3`
-
-- **Capturar guarda sin diálogos**: en Android via `AndroidApp.guardarImagen` (`Pictures/Screenshots`) y descarga directa en navegador/PWA.
-
-### 2.11 Pendientes
-
-- **Probar sensores en móvil real** (Safari iPhone y APK Android): cámara, GPS y brújula;
-  falta confirmar la precisión y el arranque del visor en hardware.
-- **Subir el AAB 1.6.7 a Play Console** (prueba cerrada o producción) y regenerar el ZIP.
-- **Activar el acceso privado (Opción 4)**: seguir `09_ACCESO_PRIVADO\README.md`.
-- **Borrar el repo antiguo** `laotra18630-cmd/Pueblos-V2`.
-- `tests/humo.js`: instalar `puppeteer-core` en la raíz si se quiere usar.
-- **Overpass**: en la última comprobación los espejos no devolvieron datos útiles;
-  Open-Meteo sí respondió correctamente. Revisar los espejos antes de dar por buena una
-  importación desde OpenStreetMap.
+- **Sincronizar `C:\Proyectos\Pueblos\01_WEB_ACTUAL\Pueblos` con `origin/main`** (`git pull origin main`).
+- **Cerrar pequeños desfases de documentación en la próxima subida (v73)**:
+  - Actualizar `docs/guia.html` de `versión 71` → `versión 73` y regenerar `docs/guia-pueblos.pdf` (`node %TEMP%\opencode\pdf-guia.js`).
+  - Actualizar en `README.md` el enlace del APK (`1.6.5` → `1.6.7`) y añadir `scripts/ubicacion.js` y `scripts/red.js` a la tabla de estructura.
+  - Subir `?v=73` en `index.html`, `sw.js` (`VERSION = 'v73'`) y `scripts/app.js` (`relieve-worker.js?v=73`).
+- **Pruebas en teléfonos físicos**: comprobar precisión real de cámara, GPS y brújula en Safari (iPhone) y en el APK Android `1.6.7`.
+- **Verificar Overpass en vivo**: repetir prueba cuando los espejos (`overpass.private.coffee` / `overpass-api.de`) respondan con datos útiles.
+- **Google Play**: subir el AAB `1.6.7` y regenerar el ZIP de Play sin `05_CLAVES` ni `01_APP\anteriores`.
+- **Activar el acceso privado (Opción 4)** y **borrar el repo antiguo** `laotra18630-cmd/Pueblos-V2`.
 
 ---
 
-## 3. Cómo publicar una nueva versión web (v74 en adelante)
+## 3. Cómo publicar una nueva versión web (v73 en adelante)
 
-1. Edita el código y las pruebas.
-2. `npm test` y `npm run test:navegador` (sección 1.3).
-3. Crea `%TEMP%\opencode\docs-vN.js` (ver sección 4) y ejecútalo.
-4. Regenera `docs/guia-pueblos.pdf` (ver sección 4.1).
-5. `npm run preparar:publicacion` y comprueba que `dist/` tiene los 34 archivos.
-6. Regenera el ZIP de Play si cambió el AAB/APK o los documentos de Play.
-7. `git add -A`, `git commit -m "vN: ..."`, `git push origin main`.
-8. Verifica producción (sección 1.2, punto 8).
-9. **Actualiza la sección 2 de este manual** con la versión, el commit y los cambios.
+1. Edita el código, la guía y las pruebas.
+2. Actualiza `?v=73` en `index.html`, `sw.js` (`VERSION = 'v73'`), `scripts/app.js` (`relieve-worker.js?v=73`) y `docs/guia.html` (`versión 73`, `· v73 ·`).
+3. Ejecuta `node %TEMP%\opencode\pdf-guia.js` (reintenta si falla).
+4. Pasa `npm test`, `npm run test:navegador` y `npm run preparar:publicacion`.
+5. Regenera el ZIP de Play si cambió el AAB/APK o los documentos de Play.
+6. `git add -A`, `git commit -m "v73: ..."`, `git push origin main`.
+7. Verifica GitHub Actions y producción (`pueblos.marinweb.org/sw.js` e `index.html`).
+8. **Actualiza la sección 2 de este manual** con la versión, el commit y los cambios.
 
 ---
 
-## 4. Script de versión (plantilla)
-
-Guarda como `%TEMP%\opencode\docs-vN.js` y ejecútalo con `node`.
-Cambia los números cuando toque:
+## 4. Script de versión (plantilla para v73)
 
 ```js
 'use strict';
@@ -321,28 +195,11 @@ function cambiar(ruta, pares) {
   if (s === antes) { console.log('sin cambios: ' + ruta.split('/').pop()); return; }
   fs.writeFileSync(ruta, s, 'utf8'); console.log('actualizado: ' + ruta.split('/').pop());
 }
-cambiar(raiz + '/index.html', [['?v=74', '?v=75']]);
-cambiar(raiz + '/sw.js', [["const VERSION = 'v74'", "const VERSION = 'v75'"], ['?v=74', '?v=75']]);
-cambiar(raiz + '/scripts/app.js', [['?v=74', '?v=75']]);
-cambiar(raiz + '/scripts/relieve-worker.js', [['?v=74', '?v=75']]);
-cambiar(raiz + '/docs/guia.html', [['versión 74', 'versión 75'], ['· v74 ·', '· v75 ·']]);
+cambiar(raiz + '/index.html', [['?v=72', '?v=73']]);
+cambiar(raiz + '/sw.js', [["const VERSION = 'v72'", "const VERSION = 'v73'"], ['?v=72', '?v=73']]);
+cambiar(raiz + '/scripts/app.js', [['?v=72', '?v=73']]);
+cambiar(raiz + '/docs/guia.html', [['versión 71', 'versión 73'], ['· v71 ·', '· v73 ·']]);
 ```
-
-### 4.1 PDF de la guía (procedimiento v74)
-
-El PDF se genera en dos pasos: Playwright imprime la guía y PyMuPDF lo optimiza.
-
-1. `cd C:\Proyectos\Pueblos\01_WEB_ACTUAL\Pueblos && npm ci`
-2. `npx playwright install chromium` (una vez por equipo).
-3. `node %TEMP%\opencode\pdf-guia.js` → `%TEMP%\opencode\guia-raw.pdf`, con
-   `chromium.launch({ channel: 'chromium' })`, `viewport 900×1200`,
-   `emulateMedia({ media: 'print' })`, `page.pdf({ printBackground: true,
-   preferCSSPageSize: true })`.
-4. Optimizar con PyMuPDF: pasar la portada a JPEG (`replace_image`, calidad 82) y guardar
-   con `subset_fonts()` + `deflate=True, garbage=2`.
-   - **No uses `rewrite_images()`**: deja huecos en los emojis (glifos Type3).
-   - Resultado esperado: 18 páginas A4 y ~1,4 MB.
-5. Copia el PDF a `docs/guia-pueblos.pdf` y anota su SHA-256 para compararlo con producción.
 
 ---
 
@@ -359,11 +216,8 @@ $env:Path="$env:JAVA_HOME\bin;$env:Path"
 .\gradlew.bat bundleRelease
 ```
 
-- **No uses** el JBR de Android Studio si es Java 25: Gradle 8.11.1 falla con
-  «Unsupported class file major version 69».
-- El SDK está en `C:\Migue\AppData\Local\Android\Sdk` (platform 36, build-tools 36).
-- Sube `versionCode` y `versionName` en `app/build.gradle` en cada compilación que se
-  suba a Play.
+- **No uses** el JBR de Android Studio si es Java 25: Gradle 8.11.1 falla con «Unsupported class file major version 69».
+- Sube `versionCode` y `versionName` en `app/build.gradle` en cada compilación que se suba a Play.
 
 ---
 
@@ -371,20 +225,14 @@ $env:Path="$env:JAVA_HOME\bin;$env:Path"
 
 | Versión | Fecha | Cambios |
 | --- | --- | --- |
-| v61 | 2026-11 | La búsqueda oculta los pueblos tapados (rayos de 2,5°). |
-| v62 | 2026-11 | Primer botón 📷 Capturar (sobre la barra). |
-| v63 | 2026-11 | Barra de cámara en una línea con Capturar centrado. |
-| v64 | 2026-11 | Barra en 5 columnas, zoom arriba, Capturar debajo del zoom. |
-| v65 | 2026-11-18 | Capturar guarda sin diálogos: galería en la app (puente MediaStore) y Descargas en la web. Guía y privacidad actualizadas. |
-| v66 | 2026-11-18 | Privacidad por enlace: `noindex, nofollow` + `robots.txt` (Opción A). No indexable en Google. |
-| v67 | 2026-11-19 | Línea del horizonte vuelve a dibujarse en gris cuando no es fiable (y amarilla si lo es). |
-| v68 | 2026-11-19 | Botones zoom/captura más arriba + recuperar cámara tras capturar. Sin compartir en redes. |
+| v65 | 2026-11-18 | Capturar guarda sin diálogos (MediaStore en app y Descargas en web). |
+| v66 | 2026-11-18 | Privacidad por enlace: `noindex, nofollow` + `robots.txt`. |
+| v67 | 2026-11-19 | Línea del horizonte en gris si no es fiable y amarilla si lo es. |
+| v68 | 2026-11-19 | Botones zoom/captura más arriba + recuperar cámara tras capturar. |
 | v69 | 2026-11-19 | Captura en JPG (web + app). App 1.6.7. |
-| v70 | 2026-12-09 | Rediseño completo de interfaz, calibración compacta en vivo, eliminación de nombre duplicado, ocultado de captura al plegar y guía v70. |
-| v71 | 2026-12-10 | Rediseño de portada, visor y búsqueda: búsqueda sin cámara, descarga sin conexión, Mis lugares con JSON, privacidad, relieve en worker, cachés por versión, guía y PDF nuevos, CI con Playwright. |
-| v72 | 2026-12-10 | Arregla el desbordamiento de la portada a 320 px y conserva los catálogos descargados. |
-| v73 | 2026-12-10 | Alineación documental: guía y PDF a v73, versionado completo y manual al día (v71–v73). Sin cambios funcionales. |
-| v74 | 2026-12-10 | Botón «Sí, terminar» legible; espejos de Overpass y mensajes de error; sin barra negra al actualizar. PDF v74. |
+| v70 | 2026-12-09 | Rediseño HUD de cámara, calibración compacta en vivo y guía v70. |
+| v71 | 2026-12-10 | Rediseño completo de portada/visor/búsqueda sin cámara, modo Sin conexión, Web Worker de relieve, JSON Mis lugares, `VERSION_DATOS`, suite Playwright y guía v71 (`72ee4eb`). |
+| v72 | 2026-12-10 | Corrección de desbordamiento en portada a 320 px, conservación de catálogos descargados (`VERSION_DATOS = 'v71'`) y CI automático en GitHub Actions (`fb4afdc`). |
 
 ---
 
@@ -396,5 +244,3 @@ Cada vez que se publique un cambio (web o Android):
 2. Reescribe la sección **2. Estado actual** con los cambios reales.
 3. Añade una fila al **historial** (sección 6).
 4. Mueve a **Pendientes** lo que quede por hacer y tacha lo resuelto.
-
-Si no se actualiza este manual, la siguiente IA no sabrá en qué estado está el proyecto.

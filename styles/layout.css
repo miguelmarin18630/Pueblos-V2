@@ -245,9 +245,9 @@ body.on #estado {
 }
 
 #confsi {
-    background: rgba(239, 68, 68, 0.16);
-    border-color: rgba(248, 113, 113, 0.45);
-    color: #fecaca;
+    background: #b91c1c;
+    border-color: #ef4444;
+    color: #ffffff;
 }
 
 #ubica ol {

@@ -27,6 +27,12 @@
 <meta name="twitter:image" content="https://pueblos.marinweb.org/og-image.png">
 <meta name="twitter:image:alt" content="¿Qué pueblo es? Apunta al horizonte con el móvil y descubre qué pueblo o pico tienes delante.">
 
+<!-- El relieve se pide a Open-Meteo nada más arrancar: adelanta la conexión TLS -->
+<link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -37,14 +43,24 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="¿Qué pueblo?">
 
-<link rel="stylesheet" href="styles/base.css?v=74">
-<link rel="stylesheet" href="styles/portada.css?v=74">
-<link rel="stylesheet" href="styles/layout.css?v=74">
-<link rel="stylesheet" href="styles/camera.css?v=74">
-<link rel="stylesheet" href="styles/ayuda.css?v=74">
-<link rel="stylesheet" href="styles/interfaz.css?v=74">
+<link rel="stylesheet" href="styles/base.css?v=71">
+<link rel="stylesheet" href="styles/portada.css?v=71">
+<link rel="stylesheet" href="styles/layout.css?v=71">
+<link rel="stylesheet" href="styles/camera.css?v=71">
+<link rel="stylesheet" href="styles/ayuda.css?v=71">
 </head>
 <body>
+<!-- Fondo topográfico sutil para la portada -->
+<div class="topo-bg" aria-hidden="true">
+    <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+        <path d="M-40,420 Q180,340 360,390 T760,330 T860,360" />
+        <path d="M-40,470 Q200,390 380,435 T760,385 T860,415" />
+        <path d="M-40,520 Q220,440 400,485 T760,445 T860,470" />
+        <path d="M-40,260 Q140,180 310,230 T640,160 T860,210" />
+        <path d="M-40,310 Q160,230 340,275 T680,220 T860,260" />
+        <path d="M-40,150 Q190,85 370,130 T710,90 T860,125" />
+    </svg>
+</div>
 
 <!-- Capas de cámara y etiquetas: se muestran al activar body.on -->
 <video id="cam" playsinline muted autoplay></video>
@@ -72,43 +88,36 @@
     <div id="lgK"><i style="background:#34d399"></i>Pico</div>
 </div>
 
-<header id="cabecera" class="site-header">
-    <a class="wordmark" href="./">
-        <span class="brand-mark" aria-hidden="true">⌖</span>
-        <span>¿Qué pueblo es?</span>
-    </a>
-    <nav aria-label="Navegación principal">
-        <button id="anadirb" type="button">Mis lugares</button>
-        <button id="vconsejos" type="button">Guía</button>
-        <button id="offlinePortada" class="nav-offline" type="button">Sin conexión</button>
-    </nav>
-</header>
-
 <main>
     <button id="plegar" type="button" aria-label="Ocultar o mostrar detalles" aria-expanded="true">▲</button>
 
-    <section id="hero" aria-labelledby="portadaTitulo">
+    <section id="hero">
         <div class="hero-copy">
-            <p class="hero-kicker">Explorador del paisaje · España</p>
-            <h1 id="portadaTitulo">El horizonte<br> <em>tiene nombre.</em></h1>
-            <p class="hero-sub">Identifica pueblos y cumbres con la cámara de tu móvil o búscalos por nombre.</p>
+            <p class="hero-kicker">Visor topográfico · España offline</p>
+            <h1>Apunta al horizonte</h1>
+            <p class="hero-sub">Descubre al instante qué pueblo, aldea o cumbre tienes delante con la cámara, el relieve y la brújula de tu móvil.</p>
+
             <div class="hero-actions">
                 <button id="go" type="button" class="btn-primary">
-                    <span class="go1">Abrir visor</span>
-                    <span class="diagonal" aria-hidden="true"></span>
+                    <span class="go1">Apuntar al horizonte</span>
+                    <span class="go2">Activa cámara, GPS y brújula mientras la usas</span>
                 </button>
-                <button id="buscarPortada" type="button" class="btn-secondary">Buscar un lugar</button>
+                <div class="hero-sec-row">
+                    <button id="buscarPortada" type="button" class="btn-ghost">
+                        <span class="ic" aria-hidden="true">🔍</span>
+                        <span class="bs">Buscar lugar</span>
+                    </button>
+                    <button id="vconsejos" type="button" class="btn-secondary">
+                        <span class="ic" aria-hidden="true">📘</span>
+                        <span class="bs">Guía completa</span>
+                    </button>
+                </div>
+                <button id="a2hsBtn" type="button" class="btn-ghost" hidden>
+                    <span class="ic" aria-hidden="true">📲</span>
+                    <span class="bs">Añadir a la pantalla de inicio</span>
+                </button>
             </div>
-            <p class="hero-note">La cámara solo se activa al abrir el visor.</p>
-            <p id="inicioEstado" role="status"></p>
-            <p id="inicioError" role="alert"></p>
-            <button type="button" class="btn-secondary" id="cancelarInicio">Cancelar inicio</button>
         </div>
-        <figure class="hero-figure">
-            <img src="assets/horizonte.webp" width="1200" height="800" fetchpriority="high" alt="Pueblo blanco sobre una ladera, con montañas al fondo">
-            <span class="hero-reticula" aria-hidden="true"></span>
-            <figcaption class="hero-caption"><span aria-hidden="true">⌖</span><span>Ilustración del visor<br><strong>Pueblos y cumbres</strong></span></figcaption>
-        </figure>
     </section>
 
     <div id="fila1">
@@ -136,7 +145,6 @@
     <div id="invPanel" role="status" aria-live="polite">
         <div id="invNombre">Selecciona un destino</div>
         <div id="invDist">— km</div>
-        <p id="invIndicacion"></p>
         <button id="invSalir" type="button">✕ Salir de la búsqueda</button>
     </div>
 
@@ -155,46 +163,35 @@
         <div id="info"></div>
     </section>
 
-    <section id="extras" aria-labelledby="explorarTitulo">
-        <div class="extras-cab">
-            <h2 id="explorarTitulo">Prepara tu próxima salida</h2>
-            <p id="cnt" class="cnt" role="status"></p>
-        </div>
-        <div class="explorar-grid">
-            <button type="button" id="offlineTarjeta" class="explorar-card">
-                <span class="card-symbol" aria-hidden="true">↓</span>
-                <span><strong>Descargar para el campo</strong><small>Guarda el catálogo y el relieve en este dispositivo.</small></span><span class="card-arrow diagonal" aria-hidden="true"></span>
-            </button>
-            <button type="button" id="misTarjeta" class="explorar-card">
-                <span class="card-symbol" aria-hidden="true">＋</span>
-                <span><strong>Gestionar mis lugares</strong><small>Añade, importa o exporta tus pueblos y picos.</small></span><span class="card-arrow diagonal" aria-hidden="true"></span>
-            </button>
-            <button type="button" id="ayudaTarjeta" class="explorar-card">
-                <span class="card-symbol" aria-hidden="true">?</span>
-                <span><strong>Aprender a usar el visor</strong><small>Consulta cómo apuntar y calibrar la brújula.</small></span><span class="card-arrow diagonal" aria-hidden="true"></span>
-            </button>
+    <section id="extras">
+        <div class="pasos">
+            <div title="Activa GPS y brújula"><b>01</b><span>Activa sensores</span></div>
+            <div title="Apunta al horizonte"><b>02</b><span>Apunta al paisaje</span></div>
+            <div title="Lee el nombre del pueblo"><b>03</b><span>Identifica al vuelo</span></div>
+            <div title="Busca el pueblo o pico con el botón «Buscar»"><b>04</b><span>Encuentra destinos</span></div>
         </div>
 
         <details id="faltan">
-            <summary id="faltaT">Ajustes y herramientas</summary>
+            <summary id="faltaT">➕ ¿Falta algún pueblo o pico?</summary>
             <div class="cuerpo">
+                <p>Si ves uno que no aparece, puedes traerlo de OpenStreetMap o añadirlo a mano. Se guarda solo en este móvil.</p>
                 <div class="faltan-btns">
-                    <button id="osmact" type="button">Actualizar desde OpenStreetMap</button>
-                    <button id="probar" type="button">Comprobar servicio de relieve</button>
-                    <button id="borrarUbicacion" type="button">Borrar ubicación guardada</button>
-                    <button id="a2hsBtn" type="button" hidden>Instalar aplicación</button>
-                    <button id="cerrar" type="button">Salir de la aplicación</button>
+                    <button id="osmact" type="button">🔄 Actualizar de OpenStreetMap</button>
+                    <button id="anadirb" type="button">➕ Añadir a mano</button>
                 </div>
                 <div id="osmres" role="status" aria-live="polite"></div>
-                <div id="probres" role="status" aria-live="polite"></div>
-                <div id="ubicPrivEstado" role="status"></div>
             </div>
         </details>
 
-        <footer class="site-footer">
-            <small id="autor">Miguel Marín · <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://dataspace.copernicus.eu/">Copernicus DEM</a> · <a href="https://open-meteo.com/">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · <a href="data/LICENCIA-DATOS.md">Licencias</a></small>
-            <span><a href="privacidad.html">Privacidad</a> · <small id="versionWeb" class="version-web">web</small></span>
-        </footer>
+        <div class="fila-portada">
+            <button id="probar" type="button">🔎 Probar relieve</button>
+            <button id="cerrar" type="button">Salir de la app</button>
+        </div>
+        <div id="probres" role="status" aria-live="polite"></div>
+
+        <p id="cnt" class="cnt"></p>
+        <small id="autor">Miguel Marín · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) · Elevación: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) · Relieve: <a href="https://dataspace.copernicus.eu/" target="_blank" rel="noopener">Copernicus DEM</a> · <a href="data/LICENCIA-DATOS.md" target="_blank" rel="noopener">licencia de los datos</a></small>
+        <small id="versionWeb" class="version-web">web v??</small>
     </section>
 
     <div id="zoom" role="group" aria-label="Zoom y enfoque de la cámara">
@@ -255,10 +252,6 @@
             <button id="masAnadir" type="button">
                 <span class="ic" aria-hidden="true">➕</span>
                 <span class="mas-txt"><b>Añadir un lugar</b><small>Si falta un pueblo o pico</small></span>
-            </button>
-            <button id="offlineVisor" type="button">
-                <span class="ic" aria-hidden="true">↓</span>
-                <span class="mas-txt"><b>Sin conexión</b><small>Revisa los archivos descargados</small></span>
             </button>
             <button id="masGuia" type="button">
                 <span class="ic" aria-hidden="true">📘</span>
@@ -414,7 +407,6 @@
         <div>
             <label>Cómo indicar el sitio</label>
             <p id="acur">—</p>
-            <button id="anadirOrigen" type="button">Usar GPS como origen</button>
         </div>
 
         <div id="adesde">
@@ -437,21 +429,11 @@
         </div>
         <div id="aest" role="status" aria-live="polite"></div>
 
-        <button id="aosm" type="button">Actualizar desde OpenStreetMap</button>
+        <button id="aosm" type="button">🔄 Buscar en OpenStreetMap los que falten</button>
         <div id="aosmres" role="status" aria-live="polite"></div>
 
         <div id="alistac">
             <h3>Mis lugares añadidos</h3>
-            <div class="portable-actions">
-                <button id="exportarLugares" type="button">Exportar</button>
-                <button id="importarLugares" type="button">Importar</button>
-                <input id="archivoLugares" type="file" accept=".json,application/json" hidden>
-            </div>
-            <div id="confirmarImportacion" hidden>
-                <p id="resumenImportacion" role="status"></p>
-                <button id="confirmarLugares" type="button">Añadir a mis lugares</button>
-                <button id="cancelarLugares" type="button">Cancelar</button>
-            </div>
             <div id="alista" class="lista"></div>
             <button id="aborrarmis" type="button" hidden>🗑️ Borrar todos mis datos añadidos</button>
         </div>
@@ -556,51 +538,46 @@ window.addEventListener('unhandledrejection', function (e) {
 });
 function __comprobarMotor() {
   if (window.__motorListo) return;
-  var aviso = document.getElementById('__falla');
-  if (!aviso) {
-    aviso = document.createElement('div');
-    aviso.id = '__falla';
-    aviso.setAttribute('role', 'alert');
-    document.body.appendChild(aviso);
+  if (!window.__motorCargado) {
+    var d0 = document.getElementById('__falla');
+    if (!d0) {
+      d0 = document.createElement('div');
+      d0.id = '__falla';
+      d0.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99;padding:14px;background:#b91c1c;color:#fff;font:15px/1.4 system-ui,sans-serif;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.5)';
+      document.body.appendChild(d0);
+    }
+    d0.innerHTML = '<b>No se pudo cargar el motor de la app.</b><br>Pulsa para recargar.' +
+      '<br><small>' + (window.__errorMotor[0] || 'El archivo app.js no se ha descargado. Puede estar una copia antigua en la caché.') + '</small>';
+    d0.onclick = function () { location.reload(true); };
+    return;
   }
-  var titulo = document.createElement('strong');
-  titulo.textContent = window.__motorCargado ? 'El visor encontró un problema.' : 'No se pudo cargar el visor.';
-  var detalle = document.createElement('small');
-  detalle.textContent = window.__errorMotor[0] || 'Comprueba la conexión e inténtalo otra vez.';
-  var boton = document.createElement('button');
-  boton.type = 'button';
-  boton.textContent = 'Recargar';
-  boton.onclick = function () { location.reload(); };
-  aviso.replaceChildren(titulo, detalle, boton);
+  var d = document.getElementById('__falla');
+  if (!d) {
+    d = document.createElement('div');
+    d.id = '__falla';
+    d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99;padding:14px;background:#b91c1c;color:#fff;font:15px/1.4 system-ui,sans-serif;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.5)';
+    document.body.appendChild(d);
+  }
+  d.innerHTML = '<b>La app ha encontrado un problema.</b><br>Pulsa para recargar.' +
+    '<br><small>' + (window.__errorMotor[0] || 'Error desconocido.') + '</small>';
+  d.onclick = function () { location.reload(true); };
 }
 setTimeout(__comprobarMotor, 9000);
 </script>
 
-<script defer src="scripts/ubicacion.js?v=74"></script>
-<script defer src="scripts/red.js?v=74"></script>
-<script defer src="scripts/relieve.js?v=74"></script>
-<script defer src="scripts/app.js?v=74"></script>
+<script defer src="scripts/app.js?v=71"></script>
 
 <!-- ================= Diálogo de búsqueda ================= -->
 <div id="buscar" role="dialog" aria-modal="true" aria-labelledby="buscarT" style="display:none;">
     <div class="caja">
-        <div class="dialog-cab">
-            <h2 id="buscarT">Buscar pueblo o pico</h2>
-            <button id="buscarCerrar" type="button" aria-label="Cerrar búsqueda">×</button>
-        </div>
-        <p id="buscarIntro">Busca por nombre en el catálogo de España o elige desde dónde quieres explorar.</p>
+        <h2 id="buscarT">🔍 Buscar pueblo o pico</h2>
+        <p id="buscarIntro">Escribe parte del nombre y elige uno de la lista (a menos de 80 km). La flecha te indicará hacia dónde apuntar.</p>
 
         <div>
             <label for="buscarTexto">Nombre</label>
             <input type="text" id="buscarTexto" placeholder="Escribe el nombre del pueblo o pico…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
         </div>
 
-        <div id="buscarReferencia" class="referencia">
-            <p id="buscarOrigen">Toda España</p>
-            <button id="buscarLocalizar" type="button">Usar GPS</button>
-            <button id="buscarOrigenCambiar" type="button">Elegir origen</button>
-            <button id="buscarOrigenQuitar" type="button" hidden>Quitar origen</button>
-        </div>
         <div id="buscarTipoFila">
             <label for="buscarTipo">Tipo</label>
             <select id="buscarTipo">
@@ -611,16 +588,15 @@ setTimeout(__comprobarMotor, 9000);
         </div>
 
         <div class="resul">
-            <p class="result-label">Resultados</p>
+            <label>Resultados</label>
             <div id="buscarLista"></div>
         </div>
 
         <div class="btns">
-            <button id="buscarIr" type="button" disabled>Ver dirección</button>
-            <button id="buscarVisor" type="button" disabled>Abrir en visor</button>
+            <button id="buscarIr" type="button">▶ Activar búsqueda</button>
+            <button id="buscarCerrar" type="button">Cerrar</button>
         </div>
         <div id="buscarEstado" role="status" aria-live="polite"></div>
-        <p id="buscarDetalle" role="status" hidden></p>
     </div>
 </div>
 
@@ -631,19 +607,6 @@ setTimeout(__comprobarMotor, 9000);
         <div class="inv-punta inv-punta-2"></div>
         <div class="inv-punta inv-punta-3"></div>
     </div>
-</div>
-
-<div id="offlineDialog" class="offline-dialog" role="dialog" aria-modal="true" aria-labelledby="offlineTitulo" hidden>
-    <section>
-        <div class="dialog-cab">
-            <h2 id="offlineTitulo">Sin conexión</h2>
-            <button id="offlineCerrar" type="button" aria-label="Cerrar descarga">×</button>
-        </div>
-        <p>Guarda los pueblos, las cumbres y el relieve de España antes de salir. La descarga ocupa unos 6–10 MB.</p>
-        <progress id="offlineProgreso" max="3" value="0" aria-label="Archivos guardados"></progress>
-        <p id="offlineEstado" role="status" aria-live="polite">Comprobando los datos guardados…</p>
-        <button id="offlineDescargar" class="btn-primary" type="button">Descargar datos</button>
-    </section>
 </div>
 
 <!-- Aviso para añadir la web a la pantalla de inicio -->

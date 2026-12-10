@@ -16,52 +16,35 @@ var P=BASE.slice();
 // Une una lista detallada (OSM o base local) con la lista básica. Una ciudad básica solo se descarta
 // si ya hay una localidad con el mismo nombre a menos de ~5 km (así no se pierden pueblos homónimos lejanos).
 function fusionar(det,base){
-  var idx=Object.create(null);det.forEach(function(p){(idx[p[0]]=idx[p[0]]||[]).push(p)});
+  var idx={};det.forEach(function(p){(idx[p[0]]=idx[p[0]]||[]).push(p)});
   return det.concat(base.filter(function(b){return !(idx[b[0]]||[]).some(function(o){return Math.abs(o[1]-b[1])<0.045&&Math.abs(o[2]-b[2])<0.06})}));
 }
 var TOL=3,pos=null,ultimaPos=null,hd=0,sm=null;
 // Posición elegida a mano en la lista (salida cuando el GPS está bloqueado) y
 // aviso de que la posición actual es aproximada.
-var posElegida=null,posAprox=false,posFuente="",posFecha=0,oriUltima=0;
+var posElegida=null,posAprox=false;
 // Margen angular de la mira. Si la brujula declara su error (webkitCompassAccuracy,
 // en grados) se ajusta a el; si no, se queda en 3°, el margen de siempre.
 function tolMira(){
   if(typeof prec!=="number"||!isFinite(prec)||prec<0||prec>25)return TOL;
   return Math.max(1.5,Math.min(TOL,1+0.25*prec));
 }
-// La puntuación combina centrado y distancia. A igual puntuación gana el más cercano.
-function cmpMira(a,b){return (a.sc-b.sc)||(a.k-b.k)}
+// Orden de los candidatos de la mira: manda la distancia (el lugar mas cercano que
+// este en la mira y visible se considera el que se esta apuntando). El angulo solo
+// desempata cuando la distancia es igual.
+function cmpMira(a,b){return (a.k-b.k)||(a.d-b.d)}
 // Índice espacial: cuadrícula de 0,1° que se recalcula solo cuando P cambia de lista
 var GRID=0.1,gridP=null,gridM=null;
 function gridKey(i,j){return i*4000+j}
-function crearCuadricula(lista){
-  var grid=new Map();
-  lista.forEach(function(q){
-    var k=gridKey(Math.floor(q[1]/GRID),Math.floor(q[2]/GRID));
-    var celda=grid.get(k);
-    if(celda)celda.push(q);else grid.set(k,[q]);
-  });
-  return grid;
-}
-function consultarCuadricula(grid,la,lo,dLa,dLo){
-  var out=[],i0=Math.floor((la-dLa)/GRID),i1=Math.floor((la+dLa)/GRID);
-  var j0=Math.floor((lo-dLo)/GRID),j1=Math.floor((lo+dLo)/GRID);
-  for(var i=i0;i<=i1;i++)for(var j=j0;j<=j1;j++){
-    var celda=grid.get(gridKey(i,j));
-    if(celda)for(var n=0;n<celda.length;n++)out.push(celda[n]);
-  }
-  return out;
-}
-var ventanaVista=null;
 function enRecuadro(la,lo,dLa,dLo){
-  if(gridP!==P){gridM=crearCuadricula(P);gridP=P;ventanaVista=null}
-  var a=Math.floor((la-dLa)/GRID),b=Math.floor((la+dLa)/GRID);
-  var c=Math.floor((lo-dLo)/GRID),d=Math.floor((lo+dLo)/GRID);
-  var id=[a,b,c,d].join("/");
-  if(!ventanaVista||ventanaVista.id!==id){
-    ventanaVista={id:id,candidatos:consultarCuadricula(gridM,la,lo,dLa,dLo)};
+  if(gridP!==P){
+    gridM=new Map();
+    for(var n=0;n<P.length;n++){var q=P[n],k=gridKey(Math.floor(q[1]/GRID),Math.floor(q[2]/GRID)),c=gridM.get(k);if(c)c.push(q);else gridM.set(k,[q])}
+    gridP=P;
   }
-  return ventanaVista.candidatos;
+  var out=[],i0=Math.floor((la-dLa)/GRID),i1=Math.floor((la+dLa)/GRID),j0=Math.floor((lo-dLo)/GRID),j1=Math.floor((lo+dLo)/GRID),i,j,c,n;
+  for(i=i0;i<=i1;i++)for(j=j0;j<=j1;j++){c=gridM.get(gridKey(i,j));if(c)for(n=0;n<c.length;n++)out.push(c[n])}
+  return out; // candidatos de las celdas tocadas: quien llama aplica su filtro exacto
 }
 // Acceso seguro por id: si un elemento no existe (por ejemplo, index.html viejo en la caché con un
 // app.js nuevo) se devuelve un <div> suelto en vez de null, así "$(id).onclick=..." no rompe la app.
@@ -99,6 +82,12 @@ var SZ={city:40,town:36,village:32,hamlet:28,isolated_dwelling:24},SZL={city:19,
 function clave(p){var g=modoCoche?0.03:0.01;return p.n+p.la.toFixed(3)+p.lo.toFixed(3)+"|"+Math.round(pos.latitude/g)+","+Math.round(pos.longitude/g)+"|"+Math.round((pos.altitude||0)/300)}
 // Altitudes del terreno: Open-Meteo. Guarda el motivo si no hay datos.
 var errRel="";
+// fetch con tiempo máximo: si la red se cuelga, no se bloquean la cola ni el panorama
+function fetchT(u,o,ms){
+  o=o||{};var c=typeof AbortController!=="undefined"?new AbortController():null;if(c)o.signal=c.signal;
+  var t=setTimeout(function(){if(c)c.abort()},ms||15000);
+  return fetch(u,o).finally(function(){clearTimeout(t)});
+}
 function valida(h,n){return h&&h.length===n&&h.every(function(x){return typeof x==="number"&&isFinite(x)})}
 var bloqRel=0;
 var omUso=[];
@@ -108,9 +97,10 @@ function omLibres(){var t=Date.now();omUso=omUso.filter(function(e){return t-e[0
 var RESERVA_ELEV=100;
 function omCupo(n){return omLibres()>=n}
 async function viaOM(lats,lons){
-  var j=await fetchT("https://api.open-meteo.com/v1/elevation?latitude="+lats.join(",")+"&longitude="+lons.join(","),null,15000,function(r){return r.json()});
+  var r=await fetchT("https://api.open-meteo.com/v1/elevation?latitude="+lats.join(",")+"&longitude="+lons.join(","));
+  var j=await r.json();
   if(valida(j.elevation,lats.length))return{h:j.elevation,f:"Open-Meteo"};
-  throw new Error(j.reason||"respuesta de elevación inválida");
+  throw new Error(j.reason||("error "+r.status));
 }
 // Nota: OpenTopoData se quito como respaldo porque su API no envia cabeceras CORS
 // y el navegador bloquea la peticion. Open-Meteo es el unico proveedor remoto.
@@ -119,27 +109,29 @@ async function viaOM(lats,lons){
 // que se descarga una vez y se queda en el móvil (caché del service worker).
 // Formato: zlib( [4 bytes: largo de cabecera][cabecera JSON][bytes bajos][bytes altos] ),
 // alturas en int16 con diferencias por filas. Lo genera tools/generar-relieve.py.
-var DEMLOC=null,demLocalP=null,panGen=0;
-function descomprimirRelieve(buf){
-  if(typeof Worker==="undefined")return decodificarRelieve(buf);
-  return new Promise(function(resolve,reject){
-    var w;
-    try{w=new Worker("scripts/relieve-worker.js?v=74")}catch(error){resolve(decodificarRelieve(buf));return}
-    var timer=setTimeout(function(){w.terminate();reject(new Error("Tiempo de preparación agotado"))},20000);
-    function fin(){clearTimeout(timer);w.terminate()}
-    w.onmessage=function(e){fin();if(e.data.error)reject(new Error(e.data.error));else resolve(e.data.relieve)};
-    w.onerror=function(){fin();resolve(decodificarRelieve(buf))};
-    w.postMessage(buf); // la copia local permite continuar si el trabajador no se inicia
-  });
-}
+var DEMLOC=null,demLocalP=null,relievePedido=false,panGen=0;
 function cargarRelieve(){
-  if(DEMLOC||demLocalP)return demLocalP;
-  if(typeof DecompressionStream==="undefined")return null;
-  demLocalP=leerDatos("data/relieve.bin",function(r){return r.arrayBuffer()})
-    .then(descomprimirRelieve)
-    .then(function(datos){DEMLOC=datos;relieveListo();return true})
-    .catch(function(){return false})
-    .finally(function(){demLocalP=null});
+  if(demLocalP||relievePedido)return demLocalP;
+  if(typeof DecompressionStream==="undefined")return null; // navegador viejo: se sigue con Open-Meteo
+  relievePedido=true;
+  demLocalP=fetch("data/relieve.bin",{cache:recargarDatos?"reload":"default"}).then(function(r){
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    return r.arrayBuffer();
+  }).then(async function(buf){
+    var r=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer();
+    var hl=new DataView(r).getUint32(0,true),hdr=JSON.parse(new TextDecoder().decode(new Uint8Array(r,4,hl)));
+    var base=4+hl,total=0;hdr.b.forEach(function(k){total+=k.r*k.c});
+    var lo=new Uint8Array(r,base,total),hi=new Uint8Array(r,base+total,total),off=0,bl=[];
+    hdr.b.forEach(function(k){
+      var d=new Int16Array(k.r*k.c),y,x,p,o;
+      for(y=0;y<k.r;y++){p=0;o=off+y*k.c;for(x=0;x<k.c;x++){p=(p+((hi[o+x]<<8)|lo[o+x]))<<16>>16;d[y*k.c+x]=p}}
+      off+=k.r*k.c;bl.push({n:k.n,w:k.w,r:k.r,c:k.c,d:d});
+    });
+    DEMLOC={s:hdr.s,b:bl};
+    relieveListo();
+  }).catch(function(){
+    demLocalP=null;relievePedido=false; // sin archivo: se sigue con Open-Meteo
+  });
   return demLocalP;
 }
 // Al llegar el archivo se tira lo calculado con la red y se rehace el panorama con
@@ -186,24 +178,27 @@ function elevLocal(la,lo){
   }
   return null;
 }
+// Se pide en segundo plano al arrancar, sin competir con la base de pueblos
+setTimeout(function(){try{cargarRelieve()}catch(e){}},1200);
 // Todos los pedidos van a Open-Meteo; omLibres() reparte el cupo por minuto.
 async function altitudes(lats,lons){
-  var alturas=new Array(lats.length),faltan=[];
-  for(var i=0;i<lats.length;i++){
-    var h=elevLocal(Number(lats[i]),Number(lons[i]));
-    if(h===null)faltan.push(i);else alturas[i]=h;
+  if(DEMLOC){
+    var hl=[],okl=true;
+    for(var il=0;il<lats.length;il++){var vl=elevLocal(parseFloat(lats[il]),parseFloat(lons[il]));if(vl===null){okl=false;break}hl.push(vl)}
+    if(okl){errRel="";return{h:hl,f:"relieve incluido"}}
   }
-  if(!faltan.length){errRel="";return{h:alturas,f:"relieve incluido"}}
   if(Date.now()<bloqRel)return null;
+  var n=lats.length;
   try{
-    if(!omCupo(faltan.length))throw new Error("cupo por minuto agotado");
-    omUso.push([Date.now(),faltan.length]);
-    var a=await viaOM(faltan.map(function(k){return lats[k]}),faltan.map(function(k){return lons[k]}));
-    faltan.forEach(function(k,j){alturas[k]=a.h[j]});
-    errRel="";return{h:alturas,f:a.f};
+    if(!omCupo(n))throw new Error("cupo por minuto agotado");
+    omUso.push([Date.now(),n]);
+    var a=await viaOM(lats,lons);
+    errRel="";return a;
   }catch(e){
+    var m=e&&e.message||"";
     errRel="Open-Meteo: "+motivoErr(e);
-    bloqRel=Date.now()+(/hourly/i.test(e.message)?600000:25000);
+    // El límite por hora (5000) no se recupera en segundos: no insistas cada medio minuto
+    bloqRel=Date.now()+(/hourly/i.test(m)?600000:25000);
     return null;
   }
 }
@@ -225,14 +220,14 @@ function sigueCola(){
   }
 }
 async function verificarReal(p,k){
-  if(!pos||clave(p)!==k){delete enCurso[k];return}
+  if(!pos){delete enCurso[k];return}
   enCurso[k]=1;
   var la=pos.latitude,lo=pos.longitude,D=p.k*1000;
   var n=Math.max(6,Math.min(60,Math.ceil(p.k/1.5)));
   var lats=[],lons=[],ds=[],i;
   for(i=0;i<=n;i++){var f=i/n;lats.push((la+(p.la-la)*f).toFixed(5));lons.push((lo+(p.lo-lo)*f).toFixed(5));ds.push(D*f)}
   var al=await altitudes(lats,lons);
-  if(!pos||clave(p)!==k){delete enCurso[k];return}
+  if(!pos){delete enCurso[k];return}
   var rel=!!al,h,H0,H1,gps=pos.altitude;
   if(rel){
     h=al.h;fuenteRel=al.f;
@@ -311,13 +306,9 @@ function sinPueblos(pe,hdc,r){
 var estC="";
 function actualizarEstado(){
   var g,b,c,a;
-  if(posFuente==="manual")g=["av","Origen elegido"];
-  else if(posFuente==="guardada")g=["av","GPS guardado"];
-  else if(pos&&Date.now()-posFecha>30000)g=["av","GPS sin actualizar"];
-  else if(pos&&typeof pos.accuracy==="number"){a=pos.accuracy;g=a<=30?["ok","GPS ✓"]:a<=100?["av","GPS ⚠ ±"+Math.round(a)+" m"]:["mal","GPS ✕ ±"+Math.round(a)+" m"]}
+  if(pos&&typeof pos.accuracy==="number"){a=pos.accuracy;g=a<=30?["ok","GPS ✓"]:a<=100?["av","GPS ⚠ ±"+Math.round(a)+" m"]:["mal","GPS ✕ ±"+Math.round(a)+" m"]}
   else g=["n","GPS …"];
   if(oriN>20&&!oriNorte)b=["mal","Brújula ✕ no fiable"];
-  else if(oriNorte&&Date.now()-oriUltima>=8000)b=["mal","Brújula sin actualizar"];
   else if(oriN===0)b=(oriT0&&Date.now()-oriT0>4000)?["mal","Brújula ✕ sin datos"]:["n","Brújula …"];
   else if(prec!==null&&prec<0)b=["mal","Brújula ✕ haz el 8"];
   else if(prec!==null&&prec>20)b=["av","Brújula ⚠ ±"+Math.round(prec)+"°"];
@@ -357,33 +348,11 @@ function pintar(){
   if(rafP)return;
   rafP=requestAnimationFrame(function(){rafP=0;pintarYa()});
 }
-function rumboConfiable(){
-  return oriNorte&&oriUltima>0&&Date.now()-oriUltima<8000&&(prec===null||(prec>=0&&prec<=25));
-}
 function pintarYa(){
   // La vista de cámara es la única que pinta mira, rumbo y avisos. En la portada
   // (antes de iniciar) no se escribe nada en #msg: los mensajes de "no veo
   // pueblos en esa dirección" no tienen sentido allí y tapaban los contadores.
   if(!pos||!document.body.classList.contains("on"))return;
-  var fiable=rumboConfiable();
-  document.body.classList.toggle("rumbo-listo",fiable);
-  actualizarEstado();
-  if(!fiable){
-    textoSiCambio("rumbo","Sin rumbo");
-    $("cintaRumbo").replaceChildren();
-    cintaC="";
-    $("mejor").textContent="Esperando brújula";
-    $("mejor").style.color="";
-    $("lista").replaceChildren();
-    $("msg").textContent=oriN?"El rumbo aún no es fiable. Mantén el móvil en vertical y calibra la brújula.":"Puedes buscar lugares por nombre mientras esperamos un rumbo.";
-    $("brj").textContent=camErr;
-    $("camReintentar").hidden=!camErr;
-    $("camAbrirChrome").hidden=!(camErr&&entornoCamara()==="instalada");
-    limpiarEtq();
-    $("sil").style.display="none";
-    pintarInv();
-    return;
-  }
   var pe=posEfectiva();
   var hdc=rumboC();
   if(!panEnCurso&&Date.now()>=panBloq&&(!pan||pan.alc!==alcance||Math.abs(envolver(hdc-pan.c))>25||dst(pan.la,pan.lo,pos.latitude,pos.longitude)>1.5||(pan.paso>1&&Date.now()-pan.t>8000&&omLibres()>120)))construirPano();
@@ -422,7 +391,7 @@ function pintarYa(){
       return{t:t,n:p[0],la:p[1],lo:p[2],d:d,k:k,dv:dv,sc:sc,inV:inV};
     })
       .filter(function(p){return p.inV&&p.d<=tol&&p.k>0.5&&p.k<=alcance&&(verAldeas||(p.t!=="hamlet"&&p.t!=="isolated_dwelling"))&&!((p.t==="hamlet"||p.t==="isolated_dwelling")&&p.k>12)})
-      .sort(cmpMira).slice(0,modoCoche?4:8);
+      .sort(function(a,b){return (a.sc-b.sc)||(a.k-b.k)}).slice(0,modoCoche?4:8);
     var prevVis=null;
     for(i=0;i<r.length;i++){
       var v=estadoVis(r[i]);
@@ -535,23 +504,16 @@ function setPit(v){
   pit=v;
 }
 var oriAbs=false,oriN=0,oriNorte=false,oriT0=0;
-var oriVence=0;
 function onOri(e){
   // Hay navegadores sin sensor que disparan los eventos con valores vacíos: esos no cuentan
-  var hayDatos=Number.isFinite(e.webkitCompassHeading)||(Number.isFinite(e.alpha)&&Number.isFinite(e.beta)&&Number.isFinite(e.gamma));
+  var hayDatos=typeof e.webkitCompassHeading==="number"||(typeof e.alpha==="number"&&typeof e.beta==="number"&&typeof e.gamma==="number");
   if(!hayDatos)return;
   oriN++;
   var abs=e.type==="deviceorientationabsolute"||e.absolute===true;
-  if(Number.isFinite(e.webkitCompassHeading)||abs){
-    if(!oriNorte){sm=null;smRaw=null;smPend=null}
-    oriNorte=true;
-    oriUltima=Date.now();
-    clearTimeout(oriVence);
-    oriVence=setTimeout(pintar,8050);
-  }
+  if(typeof e.webkitCompassHeading==="number"||abs)oriNorte=true;
   if(typeof e.beta==="number")setPit(e.beta-90);
   if(typeof e.webkitCompassAccuracy==="number")prec=e.webkitCompassAccuracy;
-  if(Number.isFinite(e.webkitCompassHeading)){setH(e.webkitCompassHeading);return}
+  if(typeof e.webkitCompassHeading==="number"){setH(e.webkitCompassHeading);return}
   // Android: si hay evento absoluto con datos, ignoro el relativo (su alpha no apunta al norte y mezclarlos hace saltar el rumbo)
   if(abs)oriAbs=true;
   else if(oriAbs)return;
@@ -578,14 +540,13 @@ async function masPueblos(){
   // Prueba varios servidores y radios hasta que uno responda
   var intentos=[["https://overpass.private.coffee/api/interpreter",80000,"city|town|village|hamlet"],["https://overpass-api.de/api/interpreter",30000,"city|town|village"]];
   var ok=false;
-  var consulta={la:pos.latitude,lo:pos.longitude};
   for(var t=0;t<intentos.length&&!ok;t++){
     try{
-      var q='[out:json][timeout:30];(node["place"~"'+intentos[t][2]+'"]["name"](around:'+intentos[t][1]+','+consulta.la+','+consulta.lo+');'+(t<2?'node["place"="isolated_dwelling"]["name"](around:20000,'+consulta.la+','+consulta.lo+');':'')+');out;';
-      var j=await fetchT(intentos[t][0],{method:"POST",body:new URLSearchParams({data:q})},40000,function(r){return r.json()});
-      if(!pos||dst(consulta.la,consulta.lo,pos.latitude,pos.longitude)>30)break;
-      if(!Array.isArray(j.elements)||!j.elements.length||j.remark)throw new Error("Overpass no devolvió localidades válidas");
-      ultimo=consulta;
+      var q='[out:json][timeout:30];(node["place"~"'+intentos[t][2]+'"]["name"](around:'+intentos[t][1]+','+pos.latitude+','+pos.longitude+');'+(t<2?'node["place"="isolated_dwelling"]["name"](around:20000,'+pos.latitude+','+pos.longitude+');':'')+');out;';
+      var resp=await fetchT(intentos[t][0],{method:"POST",body:"data="+encodeURIComponent(q)},40000);
+      var j=await resp.json();
+      if(!j.elements)throw 0;
+      ultimo={la:pos.latitude,lo:pos.longitude};
       P=fusionar(j.elements.filter(function(e){return e.tags&&e.tags.name}).map(function(e){return[e.tags.name,e.lat,e.lon,e.tags.place]}),unir());
       ok=true;
     }catch(e){}
@@ -665,9 +626,7 @@ async function camara(keep){
     catch(e1){st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false})}
     // Si se pulsó «Terminar» mientras se abría la cámara, la apago en vez de dejarla encendida
     if(ses!==camSes||!document.body.classList.contains("on")){st.getTracks().forEach(function(t){t.stop()});if(ses===camSes)camBusy=false;return}
-    stream=st;var v=$("cam");v.srcObject=st;
-    await v.play();
-    if(ses!==camSes||!document.body.classList.contains("on"))return;
+    stream=st;var v=$("cam");v.srcObject=st;v.play();
     pista=st.getVideoTracks()[0];
     var cp={};
     try{cp=pista.getCapabilities?pista.getCapabilities():{};capZoom=cp.zoom||null}catch(e){capZoom=null}
@@ -679,7 +638,6 @@ async function camara(keep){
     try{pintar()}catch(e2){}
   }catch(e){
     if(ses!==camSes)return;
-    if(st){st.getTracks().forEach(function(t){t.stop()});stream=null;pista=null;$("cam").srcObject=null}
     var est="";try{est=await estadoPermisoCamara()}catch(e3){}
     if(ses!==camSes)return;
     camBusy=false;camErr=mensajeCamara(e,est);
@@ -729,56 +687,77 @@ function parseLineas(txt,all){
 }
 // ---- Lugares añadidos a mano o desde OpenStreetMap (se guardan en el móvil) ----
 
-// ---- Dirección al destino. La flecha se dibuja en el repintado general ----
-var invActivo=false,invDest=null,invPendiente=false;
-function mostrarInvFlecha(visible){
-  $("invFlecha").style.display=visible?"flex":"none";
+// ---- Modo inverso: buscar pueblo/pico con flechas direccionales ----
+var invActivo=false, invDest=null, invTmr=null, invPendiente=false;
+// Muestra u oculta la pantalla de la flecha. Mientras está visible se marca el
+// cuerpo con «buscando»: la tarjeta del destino se coloca bajo la fila de estado
+// y ocupa el sitio del mensaje largo, que si no quedaría cortado debajo (v56).
+function mostrarInvFlecha(v){
+  $("invFlecha").style.display=v?"flex":"none";
+  try{document.body.classList.toggle("buscando",!!v)}catch(e){}
 }
+// Activa el modo flecha con un destino {n, la, lo, t}
 function activarInv(dest){
   if(!dest)return;
-  invDest=dest;
-  if(!document.body.classList.contains("on")){
+  if(!pos){
+    // Sin GPS todavía: se pide la ubicación y la brújula, y la flecha se activa al tenerlas
     invPendiente=true;
-    cerrarBuscador();
-    $("go").focus();
-    iniciarConAviso();
+    invDest=dest;
+    $("buscarEstado").textContent="Esperando GPS y brújula… (acepta los permisos del móvil)";
+    if(!document.body.classList.contains("on")){
+      var visto=false;try{visto=localStorage.getItem("permisosVistos")==="1"}catch(e){}
+      if(visto||permisosAndroidYa())iniciar();
+      else{$("permisos").style.display="flex";$("permok").focus()}
+    }
+    avisar("📍 Activando GPS y brújula para mostrar la flecha…",4000);
     return;
   }
   invPendiente=false;
+  invDest=dest;
+  $("buscar").style.display="none";
+  mostrarInvFlecha(true);
+  $("invFlecha").classList.remove("alcanzado");
   invActivo=true;
-  document.body.classList.add("buscando");
-  cerrarBuscador();
-  pintar();
+  // Si está muy lejos, se avisa: la app solo muestra lugares hasta 80 km
+  var d=dst(pos.latitude,pos.longitude,dest.la,dest.lo);
+  if(d>BUSCAR_KM)avisar("⚠ "+dest.n+" está a "+Math.round(d)+" km. La app solo muestra lugares hasta "+BUSCAR_KM+" km.",6000);
+  pintarInv();
 }
 function desactivarInv(){
   invActivo=false;invDest=null;invPendiente=false;
-  document.body.classList.remove("buscando");
   mostrarInvFlecha(false);
   $("invFlecha").classList.remove("alcanzado");
   $("invPanel").classList.remove("alcanzado");
-}
-function puntoCardinal(grados){
-  return RUMBO_PUNTOS[Math.round(grados/45)%8][1];
+  if(invTmr){cancelAnimationFrame(invTmr);invTmr=null}
 }
 function pintarInv(){
   if(!invActivo||!invDest||!pos)return;
+  var hdc=rumboC();
   var rumboDest=brg(pos.latitude,pos.longitude,invDest.la,invDest.lo);
-  var distancia=dst(pos.latitude,pos.longitude,invDest.la,invDest.lo);
-  var valido=rumboConfiable();
-  var difAng=envolver(rumboDest-rumboC());
-  var alineado=valido&&Math.abs(difAng)<=(invDest.t==="pico"?2.5:3.5);
-  mostrarInvFlecha(valido);
-  if(valido)$("invFlechaGirador").style.transform="rotate("+difAng+"deg)";
-  textoSiCambio("invDist",fmtKm(distancia));
-  textoSiCambio("invNombre",invDest.n);
-  textoSiCambio("invIndicacion",!valido?"Rumbo "+Math.round(rumboDest)%360+"° "+puntoCardinal(rumboDest)+" · esperando brújula":alineado?"Destino alineado":"Gira "+(difAng<0?"a la izquierda":"a la derecha"));
-  $("invFlecha").classList.toggle("alcanzado",alineado);
-  $("invPanel").classList.toggle("alcanzado",alineado);
+  var difAng=((rumboDest-hdc+540)%360)-180;
+  var girador=$("invFlechaGirador");
+  if(girador)girador.style.transform="rotate("+difAng+"deg)";
+  var dist=dst(pos.latitude,pos.longitude,invDest.la,invDest.lo);
+  $("invDist").textContent=(dist<10?dist.toFixed(1):Math.round(dist))+" km";
+  $("invNombre").textContent=(invDest.t==="pico"?"▲ ":"● ")+invDest.n;
+  // ¿El destino ya está en la mira? Entonces la flecha sobra y el nombre parpadea
+  var alcance=invDest.t==="pico"?2.5:3.5;   // margen en grados según el tamaño del lugar
+  var alcanzado=Math.abs(difAng)<=alcance;
+  var fx=$("invFlecha");
+  if(fx)fx.classList.toggle("alcanzado",alcanzado);
+  // La tarjeta está en el panel superior, fuera de #invFlecha: su estado va aparte
+  var pn=$("invPanel");
+  if(pn)pn.classList.toggle("alcanzado",alcanzado);
+  // Verde cuando está alineado; verde suave cuando ya lo tienes delante
+  if(girador){
+    if(alcanzado)girador.style.filter="drop-shadow(0 0 16px #22c55e)";
+    else if(Math.abs(difAng)<15)girador.style.filter="drop-shadow(0 0 12px #22c55e)";
+    else girador.style.filter="drop-shadow(0 4px 10px rgba(0,0,0,.7))";
+  }
+  invTmr=requestAnimationFrame(pintarInv);
 }
-function textoSiCambio(id,texto){
-  var el=$(id);
-  if(el.textContent!==texto)el.textContent=texto;
-}
+
+// Integrar en pintarYa: buscar la línea que actualiza "mejor" y añadir llamada a pintarInv
 
 var MIS=[],OSMX=[];
 function leerLista(k){
@@ -789,56 +768,18 @@ function leerLista(k){
     }):[];
   }catch(e){return[]}
 }
-// Una transacción protege la colección al escribir desde varias pestañas.
-var claveLugares="lugaresUsuario";
-function lugaresLegados(){
-  return {mis:leerLista("misLugares"),osm:leerLista("osmExtra")};
+function guardarAgregados(){
+  try{
+    localStorage.setItem("misLugares",JSON.stringify(MIS));
+    localStorage.setItem("osmExtra",JSON.stringify(OSMX));
+  }catch(e){}
 }
-function aplicarLugares(datos){
-  MIS=datos.mis;OSMX=datos.osm;
-  BDlisto=true;P=unir();
-  busGridFirma=null;busGridPueblos=null;buscarClave=null;
-  pkCentro=null;pkProx=0;
-  if(verPicos)cargarPicos();
-  if($("anadir").style.display==="flex")pintarLista();
-  pintar();
-}
-async function mutarLugares(cambio){
-  var db=await idb();
-  var nuevos=await new Promise(function(resolve,reject){
-    var t=db.transaction("kv","readwrite"),almacen=t.objectStore("kv");
-    var q=almacen.get(claveLugares),datos,error;
-    q.onsuccess=function(){
-      try{
-        datos=q.result||lugaresLegados();
-        cambio(datos);
-        almacen.put(datos,claveLugares);
-      }catch(e){error=e;t.abort()}
-    };
-    t.oncomplete=function(){resolve(datos)};
-    t.onabort=function(){reject(error||t.error||new Error("No se guardaron los lugares"))};
-  });
-  aplicarLugares(nuevos);
-  try{localStorage.removeItem("misLugares");localStorage.removeItem("osmExtra")}catch(e){}
-}
-function claveLugarUsuario(m){
-  return [normNombre(m.n),m.pk?"pico":m.t,Number(m.la).toFixed(5),Number(m.lo).toFixed(5)].join("|");
-}
-function nuevosLugares(actuales,entrantes){
-  var claves=new Set(actuales.map(claveLugarUsuario));
-  return entrantes.filter(function(m){
-    var k=claveLugarUsuario(m);
-    if(claves.has(k))return false;
-    claves.add(k);return true;
-  });
-}
-var normCache=new Map();
+var normCache={};
 function normNombre(n){
   var k=String(n||"").toLowerCase();
-  if(normCache.has(k))return normCache.get(k);
+  if(normCache[k]!==undefined)return normCache[k];
   var r=k.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
-  if(normCache.size>=180000)normCache.delete(normCache.keys().next().value);
-  normCache.set(k,r);
+  normCache[k]=r;
   return r;
 }
 function agregados(){return MIS.concat(OSMX)}
@@ -849,13 +790,14 @@ function misPicos(){
   return agregados().filter(function(m){return m.pk&&isFinite(m.e)&&m.e>0}).map(function(m){return[m.n,m.la,m.lo,m.e]});
 }
 MIS=leerLista("misLugares");OSMX=leerLista("osmExtra");
-bdGet(claveLugares).then(function(datos){if(datos)aplicarLugares(datos)}).catch(function(){});
 // Une la base local, los lugares añadidos y las ciudades de la lista básica (las que no estén ya)
 function unir(){return fusionar(misPueblos(),fusionar(BD||[],BASE))}
 function aplicarBD(datos){
   BD=datos.length?datos:null;BDlisto=false;
-  if(BD){P=unir();BDlisto=true}
+  if(BD&&pos){P=unir();BDlisto=true}
   actualizarConteos();
+  // Los picos se cargan ya, en segundo plano, para que el contador de la portada no se quede en 0
+  setTimeout(function(){try{cargarPicosBase()}catch(e){}},300);
   // Aviso a quien espere la base (por ejemplo, el buscador)
   if(alTenerBase){var f=alTenerBase;alTenerBase=null;try{f()}catch(e){}}
 }
@@ -875,84 +817,111 @@ function contarPicosBase(){
 function actualizarConteos(){
   var el=$("cnt");
   if(!el)return;
-  if(!baseLista()){el.textContent="Localidades de España";return}
+  if(!baseLista()){el.textContent="Base de datos: cargando…";return}
   var np=contarLocalidades(),nk=contarPicosBase();
   var t="Base de datos: "+np.toLocaleString("es-ES")+" localidades";
-  if(nk===null)t+=pkBaseErr?" · picos no disponibles.":"";
+  if(nk===null)t+=pkBaseErr?" · picos no disponibles.":" · cargando picos…";
   else if(nk>0)t+=" y "+nk.toLocaleString("es-ES")+" picos.";
   else t+=" · picos no disponibles.";
   el.textContent=t;
 }
-// Los catálogos y sus derivados se asocian a los recursos de esta edición.
-var VERSION_DATOS="v71",clavesDatos=["data/pueblos.js","data/picos.js","data/relieve.bin"];
-var nombreCacheDatos="que-pueblo-datos-"+VERSION_DATOS;
-var bdVersion=null,limpiezaP=null,cargaBaseP=null;
-function urlDatos(archivo){return new URL(archivo+"?v="+VERSION_DATOS,document.baseURI).href}
-async function limpiarDatosViejos(){
-  if(bdVersion!==null)return bdVersion;
-  if(!limpiezaP)limpiezaP=(async function(){
-    try{
-      if(await bdGet("catalogoVersion")!==VERSION_DATOS){
-        var antiguas=await bdAll("dem3:");
-        await bdDel(["pueblosParseados","picos","elevP","demIdx3"].concat(Object.keys(antiguas)));
-        await bdSet("catalogoVersion",VERSION_DATOS);
-      }
-      bdVersion=true;
-    }catch(e){bdVersion=false}
-    return bdVersion;
-  })();
+// ---- Versión de los datos guardados ----
+// Al abrir una versión nueva se borran las copias derivadas (base parseada, picos,
+// relieve y cachés del navegador) y se vuelven a descargar. Se conservan los pueblos
+// añadidos a mano, los ajustes y la última ubicación, que son datos del usuario.
+var VERSION_DATOS="1.6.3-v28";
+var recargarDatos=false;
+var limpiezaP=null;
+function limpiarDatosViejos(){
+  var ya=false;
+  try{ya=localStorage.getItem("versionDatos")===VERSION_DATOS}catch(e){}
+  if(ya)return Promise.resolve(false);
+  var tareas=[];
+  // Cachés del navegador y service worker de versiones anteriores
+  try{
+    if(window.caches&&caches.keys)tareas.push(caches.keys().then(function(ks){
+      return Promise.all(ks.map(function(k){return caches.delete(k).catch(function(){})}));
+    }).catch(function(){}));
+  }catch(e){}
+  try{
+    if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)tareas.push(navigator.serviceWorker.getRegistrations().then(function(rs){
+      return Promise.all(rs.map(function(r){return r.unregister().catch(function(){})}));
+    }).catch(function(){}));
+  }catch(e){}
+  // Relieve guardado en el móvil (localStorage) y copias derivadas (IndexedDB)
+  try{
+    Object.keys(localStorage).forEach(function(k){if(k.indexOf("dem:")===0)localStorage.removeItem(k)});
+  }catch(e){}
+  try{
+    tareas.push(bdAll("dem3:").then(function(todo){
+      var ks=Object.keys(todo||{});
+      return ks.length?bdDel(ks):null;
+    }));
+    tareas.push(bdDel(["pueblosParseados","picos","elevP","demIdx3"]));
+  }catch(e){}
+  limpiezaP=Promise.all(tareas).catch(function(){}).then(function(){
+    try{localStorage.setItem("versionDatos",VERSION_DATOS)}catch(e){}
+    return true;
+  });
   return limpiezaP;
 }
-async function leerDatos(archivo,lector){
-  var url=urlDatos(archivo);
-  if(window.caches){
-    try{
-      var cache=await caches.open(nombreCacheDatos),guardado=await cache.match(url);
-      if(guardado)return await lector(guardado);
-    }catch(e){}
+// La base de pueblos (data/pueblos.js) se guarda en el móvil (IndexedDB) la primera vez.
+// A partir de ahí se lee del propio teléfono: no hay que descargarla ni esperar.
+(function cargarBase(){
+  var aplicado=false;
+  function aplicar(datos){
+    if(aplicado||!datos||!datos.length)return;
+    aplicado=true;
+    try{aplicarBD(datos)}catch(e){}
   }
-  return fetchT(url,null,20000,lector);
-}
-function leerCatalogo(archivo,nombre){
-  return leerDatos(archivo,function(r){return r.text()}).then(function(texto){
-    var inicio=texto.indexOf("window."+nombre+"=");
-    if(inicio<0)throw new Error("Formato de catálogo desconocido");
-    return JSON.parse(texto.slice(texto.indexOf("=",inicio)+1).trim().replace(/;$/,""));
-  });
-}
-function cargarCatalogoPueblos(){
-  if(BD)return Promise.resolve(true);
-  if(!cargaBaseP)cargaBaseP=(async function(){
-    var persistente=await limpiarDatosViejos();
-    if(persistente){
-      try{
-        var guardados=await bdGet("pueblosParseados");
-        if(guardados&&guardados.version===VERSION_DATOS&&guardados.d.length){aplicarBD(guardados.d);return true}
-      }catch(e){}
+  function parsear(txt){
+    var all={};
+    try{parseLineas(txt,all)}catch(e){}
+    return Object.keys(all).map(function(k){return all[k]});
+  }
+  // Descarga el archivo y saca el texto de datos que lleva dentro
+  // (es un script que asigna window.DATOS_PUEBLOS="...")
+  function descargar(){
+    return fetch("data/pueblos.js",{cache:recargarDatos?"reload":"default"}).then(function(r){
+      if(!r.ok)throw new Error("HTTP "+r.status);
+      return r.text();
+    }).then(function(crudo){
+      var m=/window\.DATOS_PUEBLOS\s*=\s*"([\s\S]*)"\s*;?\s*$/.exec(crudo);
+      if(!m)throw new Error("formato desconocido");
+      // Se deshacen los escapes del literal de JavaScript
+      return m[1].replace(/\\([nrt"\\])/g,function(_,c){return c==="n"?"\n":c==="r"?"\r":c==="t"?"\t":c});
+    });
+  }
+  (async function(){
+    // 0) Si la versión es nueva, se borran las copias derivadas de la anterior
+    try{recargarDatos=await limpiarDatosViejos()||recargarDatos}catch(e){}
+    // 1) Datos ya guardados en el móvil: instantáneo y sin red
+    try{
+      var kv=await bdGet("pueblosParseados");
+      if(kv&&kv.d)kv=kv.d;
+      if(kv&&kv.length){aplicar(kv);return}
+    }catch(e){}
+    // 2) Primera apertura: se descarga en segundo plano (la interfaz nunca se bloquea)
+    var intentos=0;
+    while(intentos<3){
+      intentos++;
+      var txt="";
+      try{txt=await descargar()}catch(e){txt=""}
+      if(txt){
+        var arr=parsear(txt);
+        if(arr.length){
+          aplicar(arr);
+          try{await bdSet("pueblosParseados",arr)}catch(e2){}
+          return;
+        }
+      }
+      // Reintento con espera creciente (red lenta o servidor ocupado)
+      if(intentos<3)await new Promise(function(r){setTimeout(r,intentos*3000)});
     }
-    for(var i=0;i<2;i++){
-      try{
-        var datos=Object.create(null);
-        parseLineas(await leerCatalogo("data/pueblos.js","DATOS_PUEBLOS"),datos);
-        var arr=Object.values(datos);
-        if(!arr.length)throw new Error("Catálogo vacío");
-        aplicarBD(arr);
-        if(persistente)bdSet("pueblosParseados",{version:VERSION_DATOS,d:arr}).catch(function(){});
-        return true;
-      }catch(e){if(i===0&&navigator.onLine!==false)await espera(2500);else break}
-    }
-    textoSiCambio("cnt","Catálogo completo no disponible. Puedes reintentar desde Buscar.");
-    if($("buscar").style.display==="flex"){
-      buscarClave=null;
-      llenarBuscarLista($("buscarTexto").value);
-      textoSiCambio("buscarEstado","Catálogo completo no disponible. Mostramos los lugares de reserva.");
-    }
-    return false;
-  })().finally(function(){cargaBaseP=null});
-  return cargaBaseP;
-}
+  })().catch(function(){});
+})();
 function espera(ms){return new Promise(function(r){setTimeout(r,ms)})}
-function salir(){cancelarInicio();clearTimeout(oriVence);clearTimeout(gpsVence);oriUltima=0;document.body.classList.remove("rumbo-listo");try{clearTimeout(tTap);tapSel=null;$("toque").style.display="none"}catch(e){}camErr="";camBusy=false;camSes++;iniciando=false;$("go").disabled=false;
+function salir(){try{clearTimeout(tTap);tapSel=null;$("toque").style.display="none"}catch(e){}camErr="";camBusy=false;camSes++;iniciando=false;$("go").disabled=false;
   if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}
   window.removeEventListener("deviceorientationabsolute",onOri,true);
   window.removeEventListener("deviceorientation",onOri,true);
@@ -969,9 +938,7 @@ function salir(){cancelarInicio();clearTimeout(oriVence);clearTimeout(gpsVence);
   limpiarEtq();pan=null;selVis=null;selVisT=0;hzOff=0;hzPrev=null;hzDet=null;dibujarSilueta(0);
   verPicos=false;actAldeasBtn();document.body.classList.remove("picos");$("picosb").classList.remove("act");$("picosb").setAttribute("aria-pressed","false");
   zoom=1;pista=null;capZoom=null;modosFoco=[];capDist=null;clearTimeout(tFoco);$("fdw").className="";stabX=0;stabY=0;stabEsc=1;aplicarTransformCam();$("zval").textContent=fmtZoom(1);clearTimeout(tToast);clearTimeout(tCons);$("toast").className="";$("calbtn").classList.remove("pista");$("conf").style.display="none";
-  panGen++;panEnCurso=false;
   pos=null;sm=null;smRaw=null;smDx=0;smPend=null;hdRaw=null;pitF=0;pitV=0;pitT=0;oriN=0;oriNorte=false;oriAbs=false;oriT0=0;modoCoche=false;velAlta=0;velBaja=0;rumboGPS=null;pantallaEncendida(false);
-  posFuente="";posFecha=0;
   cintaC="";if($("cintaRumbo"))$("cintaRumbo").innerHTML="";
   $("rumbo").textContent="";$("mejor").textContent="";$("mejor").style.color="";$("lista").innerHTML="";
   $("msg").textContent="Has terminado: cámara, GPS y brújula apagados. Pulsa «Apuntar al horizonte» para empezar de nuevo.";
@@ -983,6 +950,14 @@ function pedirTerminar(){$("conf").style.display="flex";$("confno").focus()}
 $("salir").onclick=pedirTerminar;
 $("confno").onclick=function(){$("conf").style.display="none"};
 $("confsi").onclick=function(){$("conf").style.display="none";salir()};
+document.addEventListener("keydown",function(e){
+  if(e.key!=="Escape")return;
+  cerrarMas();
+  $("conf").style.display="none";$("permisos").style.display="none";$("guia").style.display="none";
+  if($("buscar").style.display==="flex")$("buscarCerrar").onclick();
+  if($("anadir").style.display==="flex")cerrarAnadir();
+  if($("cal").style.display==="block")$("calcerrar").onclick();
+});
 function cerrar(){
   if(document.body.classList.contains("on"))salir();
   if(window.AndroidApp&&AndroidApp.cerrar){guardarVis(true);AndroidApp.cerrar();return} // app Android: cierra de verdad
@@ -1091,7 +1066,7 @@ if($("ajustarRapido"))$("ajustarRapido").onclick=abrirCalibracion;
 if($("eCal"))$("eCal").onclick=abrirCalibracion;
 if($("eBrj"))$("eBrj").onclick=function(){
   if(prec!==null&&(prec<0||prec>20)){abrirCalibracion();calVista(3);return}
-  avisar(!rumboConfiable()?"No hay un rumbo fiable. Mantén el móvil en vertical.":prec!==null?"Brújula con precisión ±"+Math.round(prec)+"°":"Brújula activa",3000);
+  avisar(prec!==null?"🧭 Brújula con precisión ±"+Math.round(prec)+"°":"🧭 Brújula activa",3000);
 };
 if($("eGps"))$("eGps").onclick=function(){
   avisar(pos&&typeof pos.accuracy==="number"?"📍 Ubicación activa (±"+Math.round(pos.accuracy)+" m)":"📍 Buscando señal de ubicación…",3000);
@@ -1531,7 +1506,7 @@ function identificarToque(x,y){
     var pe2=posEfectiva(),hd2=rumboC(),bs2=1e9;
     for(i=0;i<PK.length;i++){
       var k=PK[i];
-      if(Math.abs(k.la-pe2.latitude)>alcance/110||Math.abs(k.lo-pe2.longitude)>alcance/(110*Math.max(0.01,Math.cos(pe2.latitude*R))))continue;
+      if(Math.abs(k.la-pe2.latitude)>0.75||Math.abs(k.lo-pe2.longitude)>0.95)continue;
       var a2=envolver(brg(pe2.latitude,pe2.longitude,k.la,k.lo)-hd2);
       if(Math.abs(a2)>60)continue;
       var dx2=Math.abs(W/2+f*Math.tan(a2*R)-x);if(dx2>45)continue;
@@ -1592,6 +1567,7 @@ function finToque(){tapSel=null;tapPico=null;$("toque").style.display="none";pin
 var tToast=null,tCons=null;
 function avisar(txt,ms){var t=$("toast");t.textContent=txt;t.className="";void t.offsetWidth;t.className="v";clearTimeout(tToast);tToast=setTimeout(function(){t.className=""},ms||6200)}
 // Consejos de primera vez: cada uno sale una sola vez y no vuelve (se recuerdan en localStorage)
+var CONSEJOS=[["consejoApuntar","👆 Apunta a un pueblo lejano",""],["consejoCalibrar","🎯 Si el nombre no coincide, calibra","calbtn"],["consejoEnfoque","Toca la pantalla para enfocar",""]];
 function mostrarGuia(conPermisos){
   $("guiaPerm").style.display=conPermisos?"block":"none";
   $("guia").style.display="flex";$("guia").scrollTop=0;$("guiaok").focus();
@@ -1644,8 +1620,8 @@ if($("masCerrar"))$("masCerrar").onclick=cerrarMas;
 if($("masBackdrop"))$("masBackdrop").onclick=cerrarMas;
 if($("masAnadir"))$("masAnadir").onclick=function(){cerrarMas();abrirAnadir()};
 if($("masGuia"))$("masGuia").onclick=function(){cerrarMas();abrirAyuda()};
-window.addEventListener("message",function(e){if(e.origin===location.origin&&e.source===$("ayudaMarco").contentWindow&&e.data&&e.data.tipo==="cerrar-ayuda")cerrarAyuda()});
-
+window.addEventListener("message",function(e){if(e&&e.data&&e.data.tipo==="cerrar-ayuda")cerrarAyuda()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){cerrarAyuda();cerrarMas()}});
 ["gesturestart","gesturechange","gestureend"].forEach(function(n){document.addEventListener(n,function(e){if(document.body.classList.contains("on"))e.preventDefault()},{passive:false})});
 // ---- Panorama del terreno: relieve en abanico de ±45° y hasta 80 km ----
 var pan=null,panEnCurso=false,panBloq=0,elevC={},colaE={},pidiendoE=false,FOVL=69.4,FOVDEF=69.4;
@@ -1726,16 +1702,9 @@ async function demGuardarReal(c,obj){
     });
   }catch(e){}
 })();
-var relieveIntentado=false;
 async function construirPano(){
   if(!usarRelieve||panEnCurso||Date.now()<panBloq||!pos)return;
-  panEnCurso=true;
-  if(!DEMLOC&&!relieveIntentado){
-    relieveIntentado=true;
-    await cargarRelieve();
-    if(!pos||!usarRelieve){panEnCurso=false;return}
-    if(DEMLOC)return; // relieveListo arranca el cálculo con el nuevo archivo
-  }panProg="0%";
+  panEnCurso=true;panProg="0%";
   var gen=++panGen;
   var q=0.005,la=Math.round(pos.latitude/q)*q,lo=Math.round(pos.longitude/q)*q,cel=Math.round(pos.latitude/q)+","+Math.round(pos.longitude/q);
   var k0=Math.round(rumboC()/2.5)-18,ks=[],dem=await demGet(cel),falta=[],i,j;
@@ -1805,7 +1774,7 @@ function panVis(p){
 // Las altitudes de los pueblos no cambian: se guardan en IndexedDB y se reutilizan entre sesiones (tope 30000)
 var elevS={},elevTim=0;
 (async function elevCargar(){
-  try{await limpiarDatosViejos();var o=await bdGet("elevP");if(o&&o.d){for(var k in o.d){if(elevC[k]===undefined)elevC[k]=o.d[k];elevS[k]=o.d[k]}}}catch(e){}
+  try{var o=await bdGet("elevP");if(o&&o.d){for(var k in o.d){if(elevC[k]===undefined)elevC[k]=o.d[k];elevS[k]=o.d[k]}}}catch(e){}
 })();
 function elevGuardar(){
   clearTimeout(elevTim);
@@ -1900,40 +1869,31 @@ function parsePicos(t){
 // y solo europeos: así no se saturan los servidores ni se envían coordenadas
 // fuera de la UE. Si uno falla se pasa al siguiente.
 var OVERPASS_SV=[
-  "https://overpass.kumi.systems/api/interpreter",
-  "https://overpass-api.de/api/interpreter"
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter"
 ];
 function pedirOverpass(q,parsear,ms){
   var fallos=[],consultaVacia=false;
-  async function intentar(i){
+  function intentar(i){
     if(i>=OVERPASS_SV.length){
-      if(consultaVacia)return [];
-      // Los detalles técnicos quedan en la consola; al usuario se le da un mensaje claro
+      if(consultaVacia)return Promise.resolve([]);
       try{console.info("[Overpass] "+fallos.join(" · "))}catch(e){}
-      throw new Error("los servidores públicos no responden ahora mismo; inténtalo de nuevo en unos minutos");
+      return Promise.reject(new Error("los servidores públicos no responden ahora mismo; inténtalo de nuevo en unos minutos"));
     }
     var u=OVERPASS_SV[i];
-    try{
-      var t=await fetchT(u,{method:"POST",body:new URLSearchParams({data:q})},ms,async function(r){
-        var cuerpo=await r.text();
-        var ini=cuerpo.trimStart();
-        // Algunos espejos devuelven una página HTML o un JSON de error con estado 200
-        if((r.headers.get("content-type")||"").includes("text/html")||ini.startsWith("<")||/^\{\s*"error"/i.test(ini)){
-          throw new Error("el servidor devolvió una página en lugar del catálogo");
-        }
-        return cuerpo;
-      });
-      var datos=parsear(t);
-      if(datos.length)return datos;
-      if(t.trim())throw new Error("formato de catálogo desconocido");
-      consultaVacia=true;
-    }catch(e){fallos.push(new URL(u).host+": "+motivoErr(e))}
-    return intentar(i+1);
+    return fetchT(u,{method:"POST",body:"data="+encodeURIComponent(q)},ms)
+      .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text().then(function(c){
+        var ini=c.trimStart();
+        if((r.headers.get("content-type")||"").includes("text/html")||ini.startsWith("<")||/^\{\s*"error"/i.test(ini))throw new Error("página de error del servidor");
+        return c;
+      })})
+      .then(function(t){var o=parsear(t);if(o.length)return o;if(t.trim())throw new Error("formato desconocido");consultaVacia=true;return intentar(i+1)})
+      .catch(function(e){fallos.push(u.split("/")[2]+": "+motivoErr(e));return intentar(i+1)});
   }
   return intentar(0);
 }
 function pedirPicos(q){
-  return pedirOverpass(q,parsePicos,25000);
+  return pedirOverpass(q,parsePicos,20000);
 }
 // Picos incluidos en la página: se leen una sola vez, la primera vez que se necesitan
 var PKALL=null,pkBaseErr=false;
@@ -1942,15 +1902,21 @@ function cargarPicosBase(){
   if(PKALL)return Promise.resolve();
   if(pkBaseP)return pkBaseP;
   pkBaseErr=false;
-  pkBaseP=leerCatalogo("data/picos.js","DATOS_PICOS").then(function(txt){
-    var datos=parsePicos(txt);
-    if(!datos.length)throw new Error("Catálogo de cumbres vacío");
-    PKALL=datos;
+  pkBaseP=fetch("data/picos.js",{cache:recargarDatos?"reload":"default"}).then(function(r){
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    return r.text();
+  }).then(function(crudo){
+    var m=/window\.DATOS_PICOS\s*=\s*"([\s\S]*)"\s*;?\s*$/.exec(crudo);
+    if(!m)throw new Error("formato desconocido");
+    PKALL=parsePicos(m[1].replace(/\\([nrt"\\])/g,function(_,c){return c==="n"?"\n":c==="r"?"\r":c==="t"?"\t":c}));
+    pkBaseErr=false;
+    // Los picos ya están: actualiza el conteo de la pantalla principal
     actualizarConteos();
-  }).catch(function(){
+  }).catch(function(e){
+    pkBaseP=null;
     pkBaseErr=true;
     actualizarConteos();
-  }).finally(function(){pkBaseP=null});
+  });
   return pkBaseP;
 }
 // Todos los picos de la base local (para la búsqueda por nombre)
@@ -1983,26 +1949,23 @@ async function cargarPicos(){
   // Primero la base incluida (data/picos.js, sin red); si no hay picos cerca (fuera de España) se pide a OpenStreetMap
   if(!PKALL&&!window.DATOS_PICOS)await cargarPicosBase();
   var locales=picosCerca(la,lo,80);
-  var hayMios=misPicos().some(function(d){return dst(la,lo,d[1],d[2])<=80});
-  if(locales.length||hayMios){usarPicos({la:la,lo:lo,datos:locales});pkCargando=false;return}
+  var mios=misPicos().filter(function(d){return dst(la,lo,d[1],d[2])<=80});
+  if(mios.length)locales=locales.concat(mios);
+  if(locales.length){usarPicos({la:la,lo:lo,datos:locales});pkCargando=false;return}
   var c=null;
   try{c=await bdGet("picos")}catch(e){}
   if(c&&c.datos&&c.datos.length&&dst(la,lo,c.la,c.lo)<20){usarPicos(c);pkCargando=false;return}
-  var q='[out:csv(::lat,::lon,name,ele;false;"|")][timeout:18];node["natural"="peak"]["name"]["ele"](around:80000,'+la.toFixed(4)+','+lo.toFixed(4)+');out;';
+  var q='[out:csv(::lat,::lon,name,ele;false;"|")][timeout:25];node["natural"="peak"]["name"]["ele"](around:80000,'+la.toFixed(4)+','+lo.toFixed(4)+');out;';
   var datos=null,motivosPk=[];
   // Se prueban los espejos de uno en uno (sin paralelo). Si los dos fallan,
   // se reintenta al moverte o al volver a activar los picos.
   try{datos=await pedirPicos(q)}catch(m){motivosPk=m||[]}
-  if(datos&&datos.length){
+  if(datos){
     c={la:la,lo:lo,datos:datos,fecha:new Date().toLocaleDateString("es-ES")};
     try{await bdSet("picos",c)}catch(e){}
     usarPicos(c);
   }else if(c&&c.datos&&c.datos.length&&dst(la,lo,c.la,c.lo)<60){
     usarPicos(c," (guardados, sin conexión)");
-  }else if(datos){
-    PK=[];pkCentro=null;pkEstado="sin datos";pkProx=Date.now()+60000;
-    infoCam("OpenStreetMap no devolvió cumbres en esta zona.");
-    pintar();
   }else{
     pkEstado="error";pkProx=Date.now()+20000;
     infoCam("No pude descargar los picos ("+(motivosPk.slice(0,2).join("; ")||"sin respuesta")+"). Reintentando…");
@@ -2224,7 +2187,7 @@ function picoMira(pe,hdc){
   var h0=pan?pan.H0:(pos&&typeof pos.altitude==="number"&&isFinite(pos.altitude)?pos.altitude+2:null);
   for(i=0;i<PK.length;i++){
     k=PK[i];
-    if(Math.abs(k.la-pe.latitude)>alcance/110||Math.abs(k.lo-pe.longitude)>alcance/(110*Math.max(0.01,Math.cos(pe.latitude*R))))continue;
+    if(Math.abs(k.la-pe.latitude)>0.75||Math.abs(k.lo-pe.longitude)>0.95)continue;
     dd=Math.abs(envolver(brg(pe.latitude,pe.longitude,k.la,k.lo)-hdc));
     if(dd>tol)continue;
     dk=dst(pe.latitude,pe.longitude,k.la,k.lo);
@@ -2259,12 +2222,12 @@ function etiquetas(pe,hdc,pm){
   // Nivel de apilado de cada etiqueta en el fotograma anterior: así un nombre no salta
   // de altura cuando entran o salen otros al girar el móvil.
   var nivel={};
-  var dLa=alcance/110,dLo=alcance/(110*Math.max(0.01,Math.cos(pe.latitude*R)));
-  var cand=verPicos?[]:enRecuadro(pe.latitude,pe.longitude,dLa,dLo);
+  var cand=enRecuadro(pe.latitude,pe.longitude,0.75,0.95);
   for(i=0;i<cand.length;i++){
     var p=cand[i],t=p[3]||"city",corto=(t==="hamlet"||t==="isolated_dwelling");
+    if(verPicos)continue; // con picos activados solo se dibujan picos
     if(corto&&!verAldeas)continue;
-    if(Math.abs(p[1]-pe.latitude)>dLa||Math.abs(p[2]-pe.longitude)>dLo)continue;
+    if(Math.abs(p[1]-pe.latitude)>0.75||Math.abs(p[2]-pe.longitude)>0.95)continue;
     var d=envolver(brg(pe.latitude,pe.longitude,p[1],p[2])-hdc);
     var dk=dst(pe.latitude,pe.longitude,p[1],p[2]);
     if(dk<0.4||dk>alcance||(corto&&dk>12))continue;
@@ -2340,7 +2303,7 @@ function etiquetas(pe,hdc,pm){
     var cp=[];
     for(i=0;i<PK.length;i++){
       var k=PK[i];
-      if(Math.abs(k.la-pe.latitude)>dLa||Math.abs(k.lo-pe.longitude)>dLo)continue;
+      if(Math.abs(k.la-pe.latitude)>0.75||Math.abs(k.lo-pe.longitude)>0.95)continue;
       var dd=envolver(brg(pe.latitude,pe.longitude,k.la,k.lo)-hdc);
       if(Math.abs(dd)>med)continue;
       var dkk=dst(pe.latitude,pe.longitude,k.la,k.lo);
@@ -2582,7 +2545,7 @@ function fmtKm(d){return d<1?Math.round(d*1000)+" m":d.toFixed(d<10?1:0)+" km"}
 function plural(n,s,p){return n+" "+(n===1?s:p)}
 // Índice rápido para no repetir lugares que ya están en la base
 function indexarPuntos(lista,kmNom){
-  var nom=Object.create(null),g=new Map(),G=0.1;
+  var nom={},g=new Map(),G=0.1;
   function key(i,j){return i*4000+j}
   function add(q){
     var k=normNombre(q[0]);(nom[k]=nom[k]||[]).push(q);
@@ -2624,21 +2587,19 @@ function parseOSM(t){
   return out;
 }
 function pedirOSM(q){
-  return pedirOverpass(q,parseOSM,35000);
+  return pedirOverpass(q,parseOSM,30000);
 }
 function consultaOSM(la,lo){
   var p=la.toFixed(5)+","+lo.toFixed(5);
-  return '[out:csv(::lat,::lon,name,place,natural,ele;false;"|")][timeout:25];(node["place"~"^(city|town|village|hamlet|isolated_dwelling|locality)$"]["name"](around:15000,'+p+');node["natural"="peak"]["name"](around:50000,'+p+'););out;';
+  return '[out:csv(::lat,::lon,name,place,natural,ele;false;"|")][timeout:50];(node["place"~"^(city|town|village|hamlet|isolated_dwelling|locality)$"]["name"](around:15000,'+p+');node["natural"="peak"]["name"](around:50000,'+p+'););out;';
 }
 function osmEstado(t){
   try{$("osmres").textContent=t}catch(e){}
   try{$("aosmres").textContent=t}catch(e){}
 }
-var osmActualizando=false;
 async function actualizarOSM(btnId){
-  var B=$(btnId||"osmact"),P0=pos||(posGuardada()||{}).coords;
-  if(osmActualizando)return;
-  osmActualizando=true;
+  var B=$(btnId||"osmact"),P0=pos||ultimaPos;
+  if(B&&B.disabled)return;
   if(B)B.disabled=true;
   // Como la app antigua: los permisos se piden al actualizar desde OpenStreetMap
   await pedirPermisosAndroid();
@@ -2657,21 +2618,19 @@ async function actualizarOSM(btnId){
     if(!P0){
       osmEstado("No se pudo obtener la ubicación. Activa el GPS del móvil y vuelve a intentarlo.");
       if(B)B.disabled=false;
-      osmActualizando=false;
       liberarPermisosAndroid();
       return;
     }
   }
   osmEstado("Consultando OpenStreetMap (15 km alrededor y picos hasta 50 km)…");
   try{
-    await cargarCatalogoPueblos();
     var els=await pedirOSM(consultaOSM(P0.latitude,P0.longitude));
     // La base de picos incluida sirve para no volver a añadir los que ya están
     if(!PKALL&&!window.DATOS_PICOS)await cargarPicosBase();
     var basePk=picosCerca(P0.latitude,P0.longitude,80);
     var existentes=(BD||[]).concat(BASE).concat(MIS.filter(function(m){return !m.pk}).map(function(m){return[m.n,m.la,m.lo,m.t||"hamlet"]})).concat(OSMX.filter(function(m){return !m.pk}).map(function(m){return[m.n,m.la,m.lo,m.t||"hamlet"]}));
     var ix=indexarPuntos(existentes,2);
-    var picosYa=basePk.concat(misPicos());
+    var picosYa=basePk.concat(misPicos()).concat(OSMX.filter(function(m){return m.pk}).map(function(m){return[m.n,m.la,m.lo,m.e]}));
     var ixPk=indexarPuntos(picosYa,3);
     var nuevos=[],picos=[],sinAlt=0;
     els.forEach(function(q){
@@ -2692,13 +2651,12 @@ async function actualizarOSM(btnId){
       lote.forEach(function(q,j){var v=al.h&&al.h[j];if(isFinite(v)&&v>0)q.e=Math.round(v)});
     }
     picos=picos.filter(function(q){if(q.e>0)return true;sinAlt++;return false});
-    var nN=0,nP=0;
-    await mutarLugares(function(datos){
-      var juntar=nuevosLugares(datos.mis.concat(datos.osm),nuevos.concat(picos));
-      nP=juntar.filter(function(m){return m.pk}).length;
-      nN=juntar.length-nP;
-      datos.osm=datos.osm.concat(juntar).slice(-4000);
-    });
+    var nN=nuevos.length,nP=picos.length;
+    OSMX=OSMX.concat(nuevos).concat(picos);
+    if(OSMX.length>4000)OSMX=OSMX.slice(-4000);
+    guardarAgregados();
+    BDlisto=true;P=unir();
+    if(nP){pkCentro=null;pkProx=0;pkCargando=false;if(verPicos)cargarPicos()}
     // En la portada no hay cámara: no se pinta la mira ni se escribe en #msg
     if(document.body.classList.contains("on"))pintar();
     pintarLista();
@@ -2712,13 +2670,12 @@ async function actualizarOSM(btnId){
     osmEstado("No se pudo consultar OpenStreetMap: "+m+".");
   }finally{
     if(B)B.disabled=false;
-    osmActualizando=false;
-    // Terminada la actualización: se deja de usar la ubicación y se avisa solo con cámara
+    // Terminada la actualización: se deja de usar la ubicación y se avisa solo si el visor está abierto
     if(liberarPermisosAndroid()&&document.body.classList.contains("on"))avisar("📍 OpenStreetMap terminado: la app ha dejado de usar la ubicación.",5000);
   }
 }
 // ---- Ventana «Añadir un lugar» ----
-var aTimer=null,origenAnadir=null;
+var aModo="desde",aTimer=null;
 function aEstado(t){try{$("aest").textContent=t}catch(e){}}
 function tipoSel(){return $("atipo").value}
 function actTipo(){
@@ -2726,13 +2683,17 @@ function actTipo(){
   $("aaltc").classList.toggle("oculto",!pk);
   if(!pk)$("aalt").value="";
 }
+function ponerModo(m){
+  // Solo existe el modo «desde aquí» (rumbo + distancia)
+  aModo="desde";
+  var d=$("adesde");if(d)d.classList.remove("oculto");
+}
 function actCursor(){
   var c=$("acur");if(!c)return;
-  var P0=pos||origenAnadir||(posGuardada()||{}).coords;
-  if(!P0){c.textContent="Activa el GPS para fijar el origen del rumbo y la distancia.";$("ausar").disabled=true;return}
-  var pre=(P0.accuracy?"GPS ±"+Math.round(P0.accuracy)+" m":"Origen disponible")+(pos||origenAnadir?"":" · ubicación guardada");
-  textoSiCambio("acur",rumboConfiable()?"Rumbo actual "+Math.round(rumboC())+"° · "+pre:pre+". Introduce el rumbo manualmente.");
-  $("ausar").disabled=!pos||!rumboConfiable();
+  var P0=pos||ultimaPos;
+  if(!P0){c.textContent="Sin ubicación: activa «Iniciar identificación» para usar el rumbo y la distancia.";return}
+  var pre=(P0.accuracy?"GPS ±"+Math.round(P0.accuracy)+" m":"GPS")+(pos?"":" · última posición conocida");
+  c.textContent="Ahora apuntas a "+Math.round(rumboC())+"° · "+pre+".";
 }
 function pintarLista(){
   var L=$("alista");if(!L)return;
@@ -2754,22 +2715,20 @@ function pintarLista(){
     fila.appendChild(s);fila.appendChild(b);L.appendChild(fila);
   });
 }
-async function quitarMio(i){
+function quitarMio(i){
   var m=MIS[i];if(!m)return;
-  var clave=claveLugarUsuario(m);
-  try{
-    await mutarLugares(function(datos){
-      datos.mis=datos.mis.filter(function(lugar){return claveLugarUsuario(lugar)!==clave});
-    });
-    aEstado("Quitado: "+m.n+".");
-  }catch(e){aEstado("No se pudo quitar el lugar. Comprueba el almacenamiento del navegador.")}
+  MIS.splice(i,1);guardarAgregados();
+  BDlisto=true;P=unir();
+  if(m.pk){pkCentro=null;pkProx=0;pkCargando=false;if(verPicos)cargarPicos()}
+  pintar();pintarLista();aEstado("Quitado: "+m.n+".");
 }
 function abrirAnadir(){
   $("anadir").style.display="flex";
   $("aest").textContent="";$("aosmres").textContent="";
   actTipo();
+  ponerModo("desde");
   var P0=pos||ultimaPos;
-  if(P0&&rumboConfiable())$("arumbo").value=Math.round(rumboC())%360;
+  if(P0)$("arumbo").value=Math.round(rumboC())%360;
   actCursor();pintarLista();
   clearInterval(aTimer);aTimer=setInterval(actCursor,800);
 }
@@ -2778,163 +2737,63 @@ function cerrarAnadir(){
   $("anadir").style.display="none";
 }
 
-$("anadirb").onclick=$("misTarjeta").onclick=abrirAnadir;
-$("ayudaTarjeta").onclick=abrirAyuda;
-$("anadirOrigen").onclick=async function(){
-  var boton=this;
-  boton.disabled=true;
-  aEstado("Buscando tu ubicación…");
-  try{
-    var p=await pedirPos({enableHighAccuracy:true,timeout:12000,maximumAge:30000},13000);
-    if(p.error){aEstado("Ubicación no disponible. Revisa los permisos del navegador.");return}
-    origenAnadir=p.coords;
-    guardarPosUbic(p.coords,p.timestamp);
-    aEstado("Origen actualizado.");
-    actCursor();
-  }finally{boton.disabled=false}
-};
-var lugaresImportacion=[];
-var tiposImportacion=new Set(["city","town","village","hamlet","isolated_dwelling"]);
-function normalizarImportacion(datos){
-  if(!datos||datos.formato!=="pueblos-v2"||!Array.isArray(datos.lugares)||datos.lugares.length>10000){
-    throw new Error("El archivo no tiene el formato de Pueblos‑V2 o excede 10.000 lugares.");
-  }
-  return datos.lugares.map(function(m){
-    if(!m||typeof m.n!=="string"||!m.n.trim()||m.n.trim().length>80||
-      !Number.isFinite(m.la)||Math.abs(m.la)>90||!Number.isFinite(m.lo)||Math.abs(m.lo)>180){
-      throw new Error("El archivo contiene un nombre o coordenadas inválidas.");
-    }
-    var lugar={n:m.n.trim(),la:m.la,lo:m.lo};
-    if(m.pk===1){
-      if(!Number.isFinite(m.e)||m.e<=0||m.e>9000)throw new Error("El archivo contiene un pico con altura inválida.");
-      lugar.pk=1;lugar.e=Math.round(m.e);
-    }else{
-      if(!tiposImportacion.has(m.t))throw new Error("El archivo contiene un tipo de lugar desconocido.");
-      lugar.t=m.t;
-    }
-    return lugar;
-  });
-}
-$("exportarLugares").onclick=function(){
-  var lugares=nuevosLugares([],agregados());
-  if(!lugares.length){aEstado("Aún no tienes lugares para exportar.");return}
-  var a=document.createElement("a");
-  var url=URL.createObjectURL(new Blob([JSON.stringify({formato:"pueblos-v2",lugares:lugares},null,2)],{type:"application/json"}));
-  a.href=url;
-  a.download="mis-lugares-pueblos.json";
-  document.body.appendChild(a);a.click();a.remove();
-  setTimeout(function(){URL.revokeObjectURL(url)},2000);
-};
-$("importarLugares").onclick=function(){$("archivoLugares").click()};
-$("archivoLugares").onchange=async function(){
-  var archivo=this.files[0];this.value="";
-  if(!archivo)return;
-  $("confirmarImportacion").hidden=true;
-  try{
-    if(archivo.size>3000000)throw new Error("El archivo supera 3 MB.");
-    lugaresImportacion=normalizarImportacion(JSON.parse(await archivo.text()));
-    var nuevos=nuevosLugares(agregados(),lugaresImportacion).length;
-    textoSiCambio("resumenImportacion",nuevos+" lugares nuevos de "+lugaresImportacion.length+". Los duplicados se omitirán.");
-    $("confirmarLugares").disabled=!nuevos;
-    $("confirmarImportacion").hidden=false;
-  }catch(e){aEstado("No se puede importar ese archivo. "+e.message)}
-};
-$("cancelarLugares").onclick=function(){lugaresImportacion=[];$("confirmarImportacion").hidden=true};
-$("confirmarLugares").onclick=async function(){
-  var boton=this,cuantos=0;
-  boton.disabled=true;
-  try{
-    await mutarLugares(function(datos){
-      var nuevos=nuevosLugares(datos.mis.concat(datos.osm),lugaresImportacion);
-      cuantos=nuevos.length;
-      datos.mis=datos.mis.concat(nuevos);
-    });
-    $("cancelarLugares").onclick();
-    aEstado("Importados "+cuantos+" lugares.");
-  }catch(e){aEstado("El almacenamiento no permitió importar los lugares.")}
-  finally{boton.disabled=false}
-};
+$("anadirb").onclick=abrirAnadir;
 
 // Botón Buscar (portada y barra de la cámara): abre el diálogo de búsqueda por nombre
-var buscarOrigen=null,buscarModoOrigen=false,buscarAntesOrigen="";
-var buscarPeticion=0;
-function referenciaBuscar(){
-  if(buscarModoUbic||buscarModoOrigen)return null;
-  if(buscarOrigen)return buscarOrigen;
-  if(document.body.classList.contains("on")&&pos)return pos;
-  return null;
-}
-function actualizarReferencia(){
-  var ref=referenciaBuscar(),especial=buscarModoUbic||buscarModoOrigen;
-  $("buscarReferencia").hidden=especial;
-  $("buscarTipoFila").hidden=especial;
-  $("buscarIr").hidden=especial;
-  $("buscarVisor").hidden=especial;
-  $("buscarOrigenQuitar").hidden=!buscarOrigen;
-  $("buscarOrigen").textContent=ref?(ref.nombre||"Ubicación del visor"):"Toda España";
-  $("buscarT").textContent=buscarModoUbic?"Elige tu ubicación":buscarModoOrigen?"Elige el pueblo de origen":"Buscar pueblo o pico";
-  $("buscarIntro").textContent=especial?"Escribe el nombre del pueblo y selecciona su centro como referencia.":ref?"Pueblos y cumbres hasta 80 km del origen.":"Busca en el catálogo o elige un origen para calcular la distancia.";
-}
 function abrirBuscar(){
-  if(!pkBaseP)pkBaseErr=false;
-  $("buscar").style.display="flex";
-  $("buscarTexto").value="";
-  $("buscarTipo").value=(buscarModoUbic||buscarModoOrigen)?"pueblo":"todos";
-  buscarClave=null;buscarTapPend=null;buscarSel=null;
-  actualizarReferencia();
+  $("buscar").style.display = "flex";
+  $("buscarTexto").value = "";
+  buscarClave=null;buscarTapPend=null;
+  // Elegir el pueblo para la ubicación: se busca entre todos los lugares, sin
+  // filtro de tipo ni de distancia.
+  if(buscarModoUbic)$("buscarTipo").value="pueblo";
+  var filaTipo=$("buscarTipoFila");
+  if(filaTipo)filaTipo.style.display=buscarModoUbic?"none":"";
+  var intro=$("buscarIntro");
+  if(intro)intro.textContent=buscarModoUbic
+    ? "Busca el pueblo donde estás y tócalo: se usará su centro como ubicación aproximada para entrar sin GPS."
+    : "Escribe parte del nombre y elige uno de la lista. Solo se muestran los lugares a menos de 80 km de ti (para eso te pido la ubicación). Con «Relieve» activado no salen los que una montaña tapa desde donde estás. La flecha te dirá hacia dónde está.";
+  $("buscarT").textContent=buscarModoUbic?"Elige tu pueblo":"Buscar pueblo o pico";
+  $("buscarEstado").textContent = buscarModoUbic
+    ? "Escribe el nombre de tu pueblo y tócalo en la lista."
+    : "Cargando la base de pueblos y picos…";
+  try{cargarRelieve()}catch(e){}
   llenarBuscarLista("");
-  $("buscarTexto").focus();
+  setTimeout(function(){try{$("buscarTexto").focus()}catch(e){}},50);
+  // La base de pueblos puede tardar unos segundos la primera vez: se espera y se rellena sola
   if(!baseLista()){
     alTenerBase=function(){
       if($("buscar").style.display==="flex")llenarBuscarLista($("buscarTexto").value);
     };
-    cargarCatalogoPueblos();
   }
-}
-function cerrarBuscador(){
-  buscarPeticion++;
-  clearTimeout(buscarTecla);
-  $("buscarLocalizar").disabled=false;
-  $("buscar").style.display="none";
-  buscarSel=null;
-  $("buscarDetalle").hidden=true;
-}
-async function pedirUbicacionParaBuscar(){
-  var pet=++buscarPeticion;
-  $("buscarLocalizar").disabled=true;
-  textoSiCambio("buscarEstado","Buscando tu ubicación…");
-  var p=await pedirPos({enableHighAccuracy:false,timeout:10000,maximumAge:60000},11000);
-  if(pet!==buscarPeticion)return;
-  $("buscarLocalizar").disabled=false;
-  if(!p||p.error){
-    textoSiCambio("buscarEstado","Ubicación no disponible. Puedes buscar en toda España o elegir un pueblo de origen.");
-    return;
+  // Sin ubicación no se puede filtrar por distancia: se pide. Al elegir el pueblo
+  // para la ubicación no hace falta: se busca en toda la base.
+  if(!buscarModoUbic&&!pos&&!ultimaPos){
+    $("buscarEstado").textContent="Pido tu ubicación para buscar solo lo que tienes cerca…";
+    pedirUbicacionParaBuscar();
   }
-  buscarOrigen={latitude:p.coords.latitude,longitude:p.coords.longitude,altitude:p.coords.altitude,nombre:"Mi ubicación",fuente:"gps"};
-  guardarPosUbic(p.coords,p.timestamp);
-  actualizarReferencia();
-  buscarClave=null;
-  llenarBuscarLista($("buscarTexto").value);
+  // Los picos de España están en un archivo aparte: se carga en segundo plano
+  precargarPicosBase().then(function(){
+    if($("buscar").style.display==="flex")llenarBuscarLista($("buscarTexto").value);
+  });
 }
-$("buscarLocalizar").onclick=pedirUbicacionParaBuscar;
-$("buscarOrigenCambiar").onclick=function(){
-  buscarAntesOrigen=$("buscarTexto").value;
-  buscarModoOrigen=true;
-  abrirBuscar();
-};
-$("buscarOrigenQuitar").onclick=function(){
-  buscarOrigen=null;buscarClave=null;
-  actualizarReferencia();
-  llenarBuscarLista($("buscarTexto").value);
-};
-function volverDelOrigen(){
-  buscarModoOrigen=false;
-  $("buscarTipo").value="todos";
-  $("buscarTexto").value=buscarAntesOrigen;
-  buscarClave=null;
-  actualizarReferencia();
-  llenarBuscarLista(buscarAntesOrigen);
-  $("buscarTexto").focus();
+// Pide la ubicación (sin abrir la cámara) para poder filtrar la búsqueda por distancia
+function pedirUbicacionParaBuscar(){
+  if(buscarModoUbic)return;
+  if(pos||ultimaPos)return;
+  if(typeof navigator.geolocation==="undefined"||!navigator.geolocation.getCurrentPosition)return;
+  try{
+    navigator.geolocation.getCurrentPosition(function(p){
+      pos=p.coords;ultimaPos=pos;posT=Date.now();guardarPosUbic(pos);migrarDecl();
+      if($("buscar").style.display==="flex"){
+        llenarBuscarLista($("buscarTexto").value);
+        avisar("📍 Búsqueda filtrada a "+BUSCAR_KM+" km a tu alrededor.",3500);
+      }
+    },function(e){
+      var est=$("buscarEstado");
+      if(est)est.textContent="Sin ubicación: se buscan todos los pueblos. Activa el GPS para filtrar por distancia.";
+    },{enableHighAccuracy:false,timeout:12000,maximumAge:300000});
+  }catch(e){}
 }
 $("buscar2").onclick = abrirBuscar;
 if($("buscarPortada"))$("buscarPortada").onclick = abrirBuscar;
@@ -2960,31 +2819,74 @@ var BUSCAR_KM=80;
 // Índice espacial de búsqueda: cuadrícula de 0,1° sobre todos los pueblos.
 // Así el filtro de 80 km y el de nombre solo miran las celdas cercanas, en vez
 // de recorrer las 86.000 localidades en cada pulsación.
-var busGrid=null,busGridFirma=null,busGridPueblos=null;
+var busGrid=null, busGridFirma=null, busGridPueblos=null;
+var BGRID=0.1;
 function indiceBusqueda(){
-  if(busGrid&&busGridFirma===P&&busGridBD===BD)return busGrid;
-  busGridFirma=P;busGridBD=BD;
-  busGridPueblos=todasLasPueblos().filter(function(p){return p[3]&&p[3]!=="peak"});
-  busGrid=crearCuadricula(busGridPueblos);
-  return busGrid;
+  var firma=(BD?BD.length+"/"+BD[0][0]:"0")+"/"+(P?P.length:0)+"/"+MIS.length+"/"+OSMX.length;
+  if(busGrid&&busGridFirma===firma)return busGrid;
+  busGridFirma=firma;
+  var todos=todasLasPueblos();
+  var grid=new Map();
+  for(var i=0;i<todos.length;i++){
+    var p=todos[i];
+    if(!p[3]||p[3]==="peak")continue;
+    var k=Math.floor(p[1]/BGRID)*4000+Math.floor(p[2]/BGRID);
+    var c=grid.get(k);
+    if(c)c.push(p);else grid.set(k,[p]);
+  }
+  busGrid=grid;
+  busGridPueblos=todos;
+  return grid;
 }
-var busGridBD=null;
+
+// Pueblos dentro de un radio (en km) alrededor de un punto
 function pueblosCerca(la,lo,km){
-  return consultarCuadricula(indiceBusqueda(),la,lo,km/110,km/(110*Math.max(0.01,Math.cos(la*R))));
+  var grid=indiceBusqueda();
+  var dLa=km/111,dLo=km/(111*Math.max(0.2,Math.cos(la*R)));
+  var i0=Math.floor((la-dLa)/BGRID),i1=Math.floor((la+dLa)/BGRID);
+  var j0=Math.floor((lo-dLo)/BGRID),j1=Math.floor((lo+dLo)/BGRID);
+  var out=[],i,j,c,n;
+  for(i=i0;i<=i1;i++)for(j=j0;j<=j1;j++){
+    c=grid.get(i*4000+j);
+    if(c)for(n=0;n<c.length;n++)out.push(c[n]);
+  }
+  return out;
 }
-var pkGrid=null,pkGridDatos=null;
+
+// Grid de picos de la base local, para filtrar por distancia sin recorrerlos todos
+var pkGrid=null, pkGridFirma=null;
 function indicePicos(){
-  var datos=basePicosTodos();
-  if(pkGridDatos!==datos){pkGridDatos=datos;pkGrid=crearCuadricula(datos)}
-  return pkGrid;
+  var todos=basePicosTodos();
+  var firma=todos.length+"/"+(todos[0]?todos[0][0]:"");
+  if(pkGrid&&pkGridFirma===firma)return pkGrid;
+  pkGridFirma=firma;
+  var grid=new Map();
+  for(var i=0;i<todos.length;i++){
+    var p=todos[i];
+    var k=Math.floor(p[1]/BGRID)*4000+Math.floor(p[2]/BGRID);
+    var c=grid.get(k);
+    if(c)c.push(p);else grid.set(k,[p]);
+  }
+  pkGrid=grid;
+  return grid;
 }
+// Picos de la base local dentro de un radio (km)
 function picosBaseCerca(la,lo,km){
-  return consultarCuadricula(indicePicos(),la,lo,km/110,km/(110*Math.max(0.01,Math.cos(la*R))));
+  var grid=indicePicos();
+  var dLa=km/111,dLo=km/(111*Math.max(0.2,Math.cos(la*R)));
+  var i0=Math.floor((la-dLa)/BGRID),i1=Math.floor((la+dLa)/BGRID);
+  var j0=Math.floor((lo-dLo)/BGRID),j1=Math.floor((lo+dLo)/BGRID);
+  var out=[],i,j,c,n;
+  for(i=i0;i<=i1;i++)for(j=j0;j<=j1;j++){
+    c=grid.get(i*4000+j);
+    if(c)for(n=0;n<c.length;n++)out.push(c[n]);
+  }
+  return out;
 }
 
 // Rellena la lista de resultados: solo lugares a menos de BUSCAR_KM de la ubicación.
 // Con el filtro por nombre se acota mucho la lista y la búsqueda va rápida.
-var buscarClave=null,buscarParametros=null;
+var buscarClave=null;
 // ¿Se ve el lugar p desde la ubicación P0? Misma comprobación que la cámara (relieve + curvatura
 // de la Tierra), pero en todas las direcciones y con el relieve incluido en el móvil, así que
 // es instantánea. Solo devuelve false cuando una montaña lo tapa claramente: si no hay datos
@@ -3044,47 +2946,29 @@ function buscarVisible(P0,p){
   visBusc[kc]=r;
   return r;
 }
-var busquedasPorNombre={};
-function filtrarNombres(datos,filtro,catalogo){
-  if(!filtro)return datos;
-  var anterior=busquedasPorNombre[catalogo];
-  var candidatos=anterior&&anterior.datos===datos&&filtro.startsWith(anterior.filtro)?anterior.resultados:datos;
-  var resultados=candidatos.filter(function(p){return normNombre(p[0]).includes(filtro)});
-  busquedasPorNombre[catalogo]={datos:datos,filtro:filtro,resultados:resultados};
-  return resultados;
-}
 function llenarBuscarLista(filtro){
   var sel=$("buscarLista");
   if(!sel)return;
   var tipos=document.getElementById("buscarTipo").value;
   // Al elegir el pueblo que se usará como ubicación solo interesan pueblos y
   // aldeas: los picos no sirven como posición y no se filtra por distancia.
-  if(buscarModoUbic||buscarModoOrigen)tipos="pueblo";
+  if(buscarModoUbic)tipos="pueblo";
   var f=normNombre(filtro);
-  var P0=referenciaBuscar();
+  var P0=buscarModoUbic?null:(pos||ultimaPos);
   // Si nada ha cambiado no se repinta. Al tocar un resultado el teclado manda
   // «compositionend» y el repintado se llevaba por delante el toque.
-  var parametros=[f,tipos,buscarModoUbic||buscarModoOrigen?"ubic":"",P0?P0.latitude.toFixed(4)+","+P0.longitude.toFixed(4):""].join("|");
-  var clave=[parametros,baseLista()?"1":"0",PKALL?PKALL.length:0,(usarRelieve&&!buscarModoUbic)?(DEMLOC?"R2":"R1"):"R0"].join("|");
+  var clave=[f,tipos,buscarModoUbic?"ubic":"",P0?P0.latitude.toFixed(4)+","+P0.longitude.toFixed(4):"",baseLista()?"1":"0",PKALL?PKALL.length:0,(usarRelieve&&!buscarModoUbic)?(DEMLOC?"R2":"R1"):"R0"].join("|");
   if(clave===buscarClave)return;
-  var mismaBusqueda=parametros===buscarParametros;
-  var seleccion=mismaBusqueda&&buscarSel?JSON.stringify(buscarSel):null;
-  var foco=document.activeElement,referenciaFoco=mismaBusqueda&&foco&&sel.contains(foco)?foco.getAttribute("data-v"):null;
-  var detalleAbierto=seleccion&&!$("buscarDetalle").hidden;
   buscarClave=clave;
-  buscarParametros=parametros;
-  if(!seleccion){
-    $("buscarIr").disabled=true;
-    $("buscarVisor").disabled=true;
-    $("buscarDetalle").hidden=true;
-  }
-  if(!f&&!P0){
+  // En modo ubicación, sin nombre no hay nada que enseñar: no se recorre toda la
+  // base (son decenas de miles de lugares) en un móvil.
+  if(buscarModoUbic&&!f){
     sel.innerHTML="";buscarSel=null;
     var vacio=document.createElement("p");
     vacio.className="nada";
-    vacio.textContent=buscarModoUbic||buscarModoOrigen?"Escribe el nombre del pueblo.":"Escribe un nombre para buscar en toda España.";
+    vacio.textContent="Escribe el nombre de tu pueblo para buscarlo.";
     sel.appendChild(vacio);
-    $("buscarEstado").textContent="";
+    $("buscarEstado").textContent="Escribe el nombre de tu pueblo y tócalo en la lista.";
     return;
   }
   sel.innerHTML="";
@@ -3093,10 +2977,10 @@ function llenarBuscarLista(filtro){
   // Pueblos: si hay ubicación, solo los del radio; si no, todos
   var candidatos;
   if(P0)candidatos=pueblosCerca(P0.latitude,P0.longitude,BUSCAR_KM);
-  else {indiceBusqueda();candidatos=busGridPueblos}
-  candidatos=filtrarNombres(candidatos,f,"pueblos");
+  else candidatos=(busGridPueblos||todasLasPueblos()).filter(function(p){return p[3]&&p[3]!=="peak"});
   for(var i=0;i<candidatos.length;i++){
     var p=candidatos[i];
+    if(f&&normNombre(p[0]).indexOf(f)<0)continue;
     lista.push({n:p[0],la:p[1],lo:p[2],t:p[3],k:P0?dst(P0.latitude,P0.longitude,p[1],p[2]):0});
   }
   (MIS||[]).forEach(function(p){
@@ -3112,16 +2996,13 @@ function llenarBuscarLista(filtro){
     }
   });
   // Picos: los cargados + los de la base local + los añadidos a mano
-  if((tipos==="todos"||tipos==="pico")&&!buscarModoUbic&&!buscarModoOrigen){
-    if(f&&!PKALL&&!pkBaseP&&!pkBaseErr)cargarPicosBase().then(function(){
-      if(PKALL&&$("buscar").style.display==="flex")llenarBuscarLista($("buscarTexto").value);
-    });
+  if(tipos==="todos"||tipos==="pico"){
     (PK||[]).forEach(function(p){if(p){if(!f||normNombre(p.n).indexOf(f)>=0)lista.push({n:p.n,la:p.la,lo:p.lo,t:"pico",k:P0?dst(P0.latitude,P0.longitude,p.la,p.lo):0,e:p.e});}});
     // Base local de picos de España (archivo aparte): solo los del radio
     var pkC=P0?picosBaseCerca(P0.latitude,P0.longitude,BUSCAR_KM):basePicosTodos();
-    pkC=filtrarNombres(pkC,f,"picos");
     for(var pi=0;pi<pkC.length;pi++){
       var pp=pkC[pi];
+      if(f&&normNombre(pp[0]).indexOf(f)<0)continue;
       lista.push({n:pp[0],la:pp[1],lo:pp[2],t:"pico",k:P0?dst(P0.latitude,P0.longitude,pp[1],pp[2]):0,e:pp[3]});
     }
     (BASE||[]).forEach(function(p){if(p[3]==="peak"){if(!f||normNombre(p[0]).indexOf(f)>=0)lista.push({n:p[0],la:p[1],lo:p[2],t:"pico",k:P0?dst(P0.latitude,P0.longitude,p[1],p[2]):0,e:p[4]||0});}});
@@ -3136,14 +3017,11 @@ function llenarBuscarLista(filtro){
   lista=limpio;
   // Filtro por distancia (los picos también) y orden
   if(P0)lista=lista.filter(function(p){return p.k<=BUSCAR_KM});
-  if(f)lista.forEach(function(p){
-    var nombre=normNombre(p.n);
-    p.orden=nombre===f?0:nombre.startsWith(f)?1:2;
-  });
-  lista.sort(function(a,b){return ((a.orden||0)-(b.orden||0))||(P0?a.k-b.k:a.n.localeCompare(b.n,"es"))});
+  if(buscarModoUbic)lista.sort(function(a,b){return String(a.n).localeCompare(String(b.n),"es")});
+  else lista.sort(function(a,b){return a.k-b.k});
   // En el móvil, miles de botones congelan la lista: se muestran solo los más cercanos
   var totalRes=lista.length,MAXRES=buscarModoUbic?200:40,ocultos=0,hayMas=false;
-  if(P0&&usarRelieve&&document.body.classList.contains("on")&&!buscarModoUbic&&!buscarModoOrigen){
+  if(P0&&usarRelieve&&!buscarModoUbic){
     // Relieve activado: fuera de la lista los lugares que una montaña tapa desde aquí
     // (se recorren de más cerca a más lejos hasta llenar la lista)
     var visibles=[];
@@ -3154,26 +3032,17 @@ function llenarBuscarLista(filtro){
     }
     lista=visibles;totalRes=hayMas?lista.length+1:lista.length;
   }else if(lista.length>MAXRES)lista=lista.slice(0,MAXRES);
-  var mostrados=0,seleccionNueva=null,focoNuevo=null;
+  var mostrados=0;
   lista.forEach(function(p){
     // Lista en vivo: cada coincidencia es un botón (los <select> nativos no se
     // actualizan bien en el móvil mientras se escribe, sobre todo con size=5)
     var o=document.createElement("button");
     o.type="button";
     o.className="irb";
-    o.setAttribute("aria-pressed","false");
-    var datos=JSON.stringify({n:p.n,la:p.la,lo:p.lo,t:p.t});
-    o.setAttribute("data-v",datos);
-    if(datos===seleccion)seleccionNueva=o;
-    if(datos===referenciaFoco)focoNuevo=o;
+    o.setAttribute("data-v",JSON.stringify({n:p.n,la:p.la,lo:p.lo,t:p.t}));
     var lbl=(p.t==="pico"?"▲ ":"● ")+p.n;
     if(p.k>0)lbl+=" · "+(p.k<10?p.k.toFixed(1):Math.round(p.k))+" km";
     o.textContent=lbl;
-    if(!buscarModoUbic&&!buscarModoOrigen){
-      var tipo=document.createElement("small");
-      tipo.textContent=p.t==="pico"?"Cumbre":TIPO_ETQ[p.t]||"Localidad";
-      o.appendChild(tipo);
-    }
     sel.appendChild(o);
     mostrados++;
   });
@@ -3185,36 +3054,22 @@ function llenarBuscarLista(filtro){
   }
   var est=$("buscarEstado");
   if(est){
-    if(buscarModoUbic||buscarModoOrigen)est.textContent=f?(mostrados+" resultado"+(mostrados!==1?"s":"")+" · toca el tuyo para entrar"):"Escribe el nombre de tu pueblo y tócalo en la lista.";
+    if(buscarModoUbic)est.textContent=f?(mostrados+" resultado"+(mostrados!==1?"s":"")+" · toca el tuyo para entrar"):"Escribe el nombre de tu pueblo y tócalo en la lista.";
     else if(!baseLista())est.textContent="Cargando la base de pueblos… (la primera vez tarda unos segundos)";
     else if(P0){
-      var relTxt=usarRelieve&&document.body.classList.contains("on")?(ocultos?" · "+ocultos+" tapado"+(ocultos!==1?"s":"")+" por montañas, no se muestran"+(DEMLOC?"":" (aún sin el relieve completo)"):(DEMLOC?" · relieve comprobado":" · cargando el relieve…")):"";
+      var relTxt=usarRelieve?(ocultos?" · "+ocultos+" tapado"+(ocultos!==1?"s":"")+" por montañas, no se muestran"+(DEMLOC?"":" (aún sin el relieve completo)"):(DEMLOC?" · relieve comprobado":" · cargando el relieve…")):"";
       est.textContent=(hayMas?"Los "+mostrados+" más cercanos que se ven · escribe para afinar":(!usarRelieve&&totalRes>mostrados)?"Los "+mostrados+" más cercanos de "+totalRes+" · escribe para afinar":mostrados+" resultado"+(mostrados!==1?"s":""))+" (a menos de "+BUSCAR_KM+" km)"+relTxt;
     }
     else est.textContent=(totalRes>mostrados?"Los "+mostrados+" primeros de "+totalRes+" · escribe para afinar":mostrados+" resultado"+(mostrados!==1?"s":""))+" (sin ubicación: no se filtra por distancia)";
   }
-  if(seleccionNueva){
-    elegirBotonBuscar(seleccionNueva);
-    if(detalleAbierto)$("buscarIr").onclick();
-  }else if(seleccion){
-    $("buscarIr").disabled=true;
-    $("buscarVisor").disabled=true;
-    $("buscarDetalle").hidden=true;
-  }
-  if(focoNuevo)focoNuevo.focus({preventScroll:true});
-  else if($("buscar").style.display==="flex"&&!$("buscar").contains(document.activeElement))$("buscarTexto").focus({preventScroll:true});
-
 }
 
-var buscarTecla=0;
-$("buscarTexto").oninput=function(evento){
-  if(evento.isComposing)return;
-  clearTimeout(buscarTecla);
-  buscarTecla=setTimeout(function(){llenarBuscarLista($("buscarTexto").value)},100);
+$("buscarTexto").oninput=function(){
+  llenarBuscarLista(this.value);
 };
 // Algunos teclados de Android componen el texto y no siempre lanzan "input" en cada letra
 // (solo compositionend: "change" o "keyup" repintarían la lista al tocar un resultado y perderían el toque)
-$("buscarTexto").addEventListener("compositionend",function(){clearTimeout(buscarTecla);llenarBuscarLista(this.value)});
+$("buscarTexto").addEventListener("compositionend",function(){llenarBuscarLista(this.value)});
 $("buscarTipo").onchange=function(){
   llenarBuscarLista($("buscarTexto").value);
 };
@@ -3235,16 +3090,9 @@ function elegirBotonBuscar(b){
     usarPuebloComoUbic(buscarSel);
     return;
   }
-  if(!buscarSel)return;
-  if(buscarModoOrigen){
-    buscarOrigen={latitude:buscarSel.la,longitude:buscarSel.lo,altitude:null,nombre:buscarSel.n,fuente:"manual"};
-    volverDelOrigen();return;
-  }
-  $("buscarLista").querySelectorAll(".irb").forEach(function(item){item.setAttribute("aria-pressed",String(item===b))});
-  $("buscarIr").disabled=false;
-  $("buscarVisor").disabled=false;
-  textoSiCambio("buscarEstado","Seleccionado: "+buscarSel.n);
-  $("buscarDetalle").hidden=true;
+  $("buscarEstado").textContent="Seleccionado: "+(buscarSel?buscarSel.n:"");
+  // En cuanto se toca un resultado, la barra de filtros se pone como ese lugar
+  if(buscarSel)filtroSegunTipo(buscarSel.t);
 }
 function apuntarToqueBuscar(ev){
   var b=buscarBotonDe(ev);
@@ -3259,25 +3107,14 @@ $("buscarLista").onclick=function(ev){
   if(b)elegirBotonBuscar(b);
 };
 $("buscarIr").onclick=function(){
-  if(!buscarSel)return;
-  var ref=referenciaBuscar();
-  if(!ref){
-    $("buscarDetalle").textContent="Para calcular la distancia y el rumbo, elige un origen o usa el GPS.";
-  }else{
-    var km=dst(ref.latitude,ref.longitude,buscarSel.la,buscarSel.lo);
-    var grados=brg(ref.latitude,ref.longitude,buscarSel.la,buscarSel.lo);
-    $("buscarDetalle").textContent=km<0.03?buscarSel.n+" · estás en el destino":buscarSel.n+" · "+fmtKm(km)+" · "+Math.round(grados)%360+"° "+puntoCardinal(grados);
-  }
-  $("buscarDetalle").hidden=false;
-};
-$("buscarVisor").onclick=function(){
-  if(!buscarSel)return;
+  if(buscarModoUbic){$("buscarEstado").textContent="Toca tu pueblo en la lista para usarlo como ubicación.";return}
+  if(!buscarSel){$("buscarEstado").textContent="Selecciona un pueblo o pico de la lista.";return}
   filtroSegunTipo(buscarSel.t);
   activarInv(buscarSel);
 };
 $("buscarCerrar").onclick=function(){
-  if(buscarModoOrigen){volverDelOrigen();return}
-  cerrarBuscador();
+  $("buscar").style.display="none";
+  buscarSel=null;
   if(buscarModoUbic){
     buscarModoUbic=false;
     if(ubiEspera)$("ubica").style.display="flex";
@@ -3292,7 +3129,7 @@ $("anadircam").onclick=abrirAnadir;
 $("acerra").onclick=cerrarAnadir;
 $("atipo").onchange=actTipo;
 $("ausar").onclick=function(){
-  if(!pos||!rumboConfiable()){aEstado("El visor necesita una brújula fiable para tomar el rumbo.");return}
+  if(!pos){aEstado("La brújula está apagada o no hay GPS. Activa la identificación para usar el rumbo actual.");return}
   $("arumbo").value=Math.round(rumboC())%360;actCursor();
   aEstado("Rumbo puesto: "+Math.round(rumboC())+"°.");
 };
@@ -3301,7 +3138,7 @@ $("aosm").onclick=function(){actualizarOSM("aosm")};
 // Borra SOLO lo añadido por el usuario (sus pueblos, picos y lugares de OSM).
 // La base inicial de pueblos y picos, los relieves y los ajustes no se tocan.
 var tBorrarMis=null;
-$("aborrarmis").onclick=async function(){
+$("aborrarmis").onclick=function(){
   var B=this;
   var textoNormal="🗑️ Borrar todos mis datos añadidos";
   if(B.getAttribute("data-conf")!=="1"){
@@ -3316,29 +3153,29 @@ $("aborrarmis").onclick=async function(){
   }
   clearTimeout(tBorrarMis);
   B.setAttribute("data-conf","0");B.textContent=textoNormal;
-  B.disabled=true;
-  try{
-    await mutarLugares(function(datos){datos.mis=[];datos.osm=[]});
-    aEstado("Se borraron los pueblos, picos y lugares añadidos.");
-  }catch(e){aEstado("El almacenamiento no permitió borrar tus lugares.")}
-  finally{B.disabled=false}
+  MIS=[];OSMX=[];guardarAgregados();
+  BDlisto=true;P=unir();pkCentro=null;pkProx=0;pkCargando=false;
+  if(verPicos)cargarPicos();
+  try{pintar()}catch(e){}
+  pintarLista();actualizarConteos();
+  aEstado("Borrados todos tus pueblos, picos y lugares añadidos. La base de pueblos y picos y el relieve no se tocan.");
+  avisar("🗑️ Datos añadidos borrados. La base de la app sigue intacta.",6000);
 };
 $("aadd").onclick=async function(){
   var B=this;
   if(B.disabled)return;
   var n=$("anom").value.trim(),tipo=tipoSel(),pk=tipo==="peak";
   if(!n){aEstado("Escribe un nombre.");$("anom").focus();return}
-  var P0=pos||origenAnadir||(posGuardada()||{}).coords,la,lo;
-  if(!P0){aEstado("Usa el GPS para indicar desde dónde mides el rumbo o abre el visor.");return}
+  var P0=pos||ultimaPos,la,lo;
+  if(!P0){aEstado("Sin ubicación no puedo calcular el sitio. Activa «Iniciar identificación» para usar el GPS.");return}
   var az=parseFloat($("arumbo").value),km=parseFloat(String($("adist").value).replace(",","."));
   if(!isFinite(az)||az<0||az>360){aEstado("El rumbo tiene que estar entre 0 y 360 grados.");return}
-  if(!isFinite(km)||km<0.05){aEstado("Introduce una distancia de al menos 50 m (0,05 km).");return}
+  if(!isFinite(km)||km<=0){aEstado("Pon una distancia en km mayor que 0.");return}
   if(km>80){aEstado("La app solo muestra lugares hasta 80 km. Pon una distancia menor.");return}
   var q=lugarDesde(P0.latitude,P0.longitude,az,km);la=q[0];lo=q[1];
   B.disabled=true;
   var alt=parseFloat(String($("aalt").value).replace(",","."));
   if(pk){
-    if(alt>9000){B.disabled=false;aEstado("La altura máxima admitida es 9.000 m.");return}
     if(!isFinite(alt)||alt<=0){
       aEstado("No has puesto altura: la busco…");
       try{var al=await altitudes([la.toFixed(5)],[lo.toFixed(5)]);if(al&&al.h&&isFinite(al.h[0])&&al.h[0]>0)alt=Math.round(al.h[0])}catch(e){}
@@ -3347,20 +3184,17 @@ $("aadd").onclick=async function(){
   }
   var m={n:n,la:+la.toFixed(6),lo:+lo.toFixed(6)};
   if(pk){m.pk=1;m.e=Math.round(alt)}else m.t=tipo;
-  try{
-    await mutarLugares(function(datos){
-      var unicos=nuevosLugares(datos.mis,[m]);
-      if(!unicos.length)throw new Error("Ese lugar ya está guardado.");
-      datos.mis=datos.mis.concat(unicos);
-    });
-    aEstado("Añadido: "+m.n+".");
-    $("anom").value="";$("aalt").value="";
-    infoCam("Añadido: "+m.n);
-  }catch(e){
-    aEstado(e.message==="Ese lugar ya está guardado."?e.message:"No se pudo guardar. Comprueba el almacenamiento del navegador.");
-  }finally{B.disabled=false}
+  MIS.push(m);guardarAgregados();
+  BDlisto=true;P=unir();
+  if(pk){pkCentro=null;pkProx=0;pkCargando=false;if(verPicos)cargarPicos()}
+  pintar();pintarLista();
+  var P1=pos||ultimaPos,dP=P1?dst(P1.latitude,P1.longitude,m.la,m.lo):null;
+  aEstado("✓ Añadido: "+m.n+(dP!==null?" ("+fmtKm(dP)+")":"")+".");
+  $("anom").value="";$("aalt").value="";
+  B.disabled=false;
+  infoCam("➕ Añadido: "+m.n);
 };
-var iniciando=false,iniciarTimer=null,inicioSesion=null;
+var iniciando=false,iniciarTimer=null;
 // En la app Android los permisos se piden al empezar a usar la cámara/GPS,
 // no al abrir la app (igual que la versión antigua). Devuelve una promesa que
 // se resuelve cuando el usuario responde al diálogo de Android.
@@ -3395,37 +3229,47 @@ function liberarPermisosAndroid(){
   if(window.AndroidApp&&AndroidApp.liberar){try{AndroidApp.liberar()}catch(e){}}
   return true;
 }
-function cancelarInicio(){
-  if(inicioSesion)inicioSesion.abort();
-  inicioSesion=null;
-  iniciando=false;
-  clearTimeout(iniciarTimer);
-  $("go").disabled=false;
-  $("go").removeAttribute("aria-busy");
-  textoSiCambio("inicioEstado","");
-}
 async function iniciar(){
-  if(iniciando||watchId!==null||document.body.classList.contains("on"))return;
-  var sesion=new AbortController();
-  inicioSesion=sesion;
-  iniciando=true;
-  $("go").disabled=true;
-  $("go").setAttribute("aria-busy","true");
-  textoSiCambio("inicioEstado","Comprobando permisos y ubicación…");
+  if(iniciando||watchId!==null)return;
+  iniciando=true;$("go").disabled=true;$("go").style.opacity=".7";
+  clearTimeout(iniciarTimer);
   iniciarTimer=setTimeout(function(){
-    textoSiCambio("inicioEstado","La ubicación está tardando. Puedes cancelar o esperar.");
-  },16000);
-  try{
-    if(window.AndroidApp)await pedirPermisosAndroid();
-    if(!sesion.signal.aborted)await iniciar2(sesion.signal);
-  }catch(e){
-    if(!sesion.signal.aborted)textoSiCambio("inicioError","No se pudo abrir el visor. Comprueba los permisos y vuelve a intentarlo.");
-  }finally{
-    if(inicioSesion===sesion){
-      cancelarInicio();
-      if(!document.body.classList.contains("on"))desactivarInv();
+    if(!watchId&&!document.body.classList.contains("on")){
+      iniciando=false;$("go").disabled=false;$("go").style.opacity="";
+      $("msg").textContent="Está tardando mucho en conseguir los permisos o la ubicación. Comprueba que el GPS y los permisos estén activados y vuelve a intentarlo.";
     }
+  },45000);
+  try{
+    // Primero responde el diálogo de permisos del móvil; después se busca la ubicación
+    await pedirPermisosAndroid();
+    await iniciar2();
+  }finally{
+    clearTimeout(iniciarTimer);
+    if(watchId===null){iniciando=false;$("go").disabled=false;$("go").style.opacity=""}
   }
+}
+function pedirPos(opts,ms){
+  return new Promise(function(res){
+    var hecho=false;
+    var fin=function(v){if(hecho)return;hecho=true;res(v)};
+    var t=setTimeout(function(){fin({error:{code:3,message:"tiempo agotado"}})},ms||15000);
+    try{
+      if(!navigator.geolocation||!navigator.geolocation.getCurrentPosition){clearTimeout(t);fin({error:{code:2,message:"sin geolocalización"}});return}
+      navigator.geolocation.getCurrentPosition(function(p){clearTimeout(t);fin(p)},function(e){clearTimeout(t);fin({error:e||{code:2,message:"error"}})},opts||{});
+    }catch(e){clearTimeout(t);fin({error:{code:2,message:e&&e.message||"error"}})}
+  });
+}
+// Alternativa: algunas WebView/navegadores en Android dan la primera posición por watchPosition
+function pedirPosWatch(opts,ms){
+  return new Promise(function(res){
+    var hecho=false,id=null;
+    var fin=function(v){if(hecho)return;hecho=true;try{if(id!==null)navigator.geolocation.clearWatch(id)}catch(e){}res(v)};
+    var t=setTimeout(function(){fin({error:{code:3,message:"tiempo agotado"}})},ms||15000);
+    try{
+      if(!navigator.geolocation||!navigator.geolocation.watchPosition){clearTimeout(t);fin({error:{code:2,message:"sin geolocalización"}});return}
+      id=navigator.geolocation.watchPosition(function(p){clearTimeout(t);fin(p)},function(e){clearTimeout(t);fin({error:e||{code:2,message:"error"}})},opts||{});
+    }catch(e){clearTimeout(t);fin({error:{code:2,message:e&&e.message||"error"}})}
+  });
 }
 function msgSinPermisoUbic(){
   return window.AndroidApp
@@ -3444,67 +3288,6 @@ function msgSinUbic(e){
 // ajustes del sistema en Android y un reintento automático cada pocos segundos.
 // Así, en cuanto el usuario activa la ubicación, la app se reanuda sola.
 var ubiEspera=null;
-var dialogos=[
-  ["conf","confno"],["offlineDialog","offlineCerrar"],["ayuda","ayudaCerrar"],
-  ["permisos","permno"],["buscar","buscarCerrar"],["ubica","ubicaCerrar"],
-  ["guia","guiaok"],["adios","volver"],["anadir","acerra"],["masSheet","masCerrar"]
-];
-var focoAnterior=null,dialogoActual=null,inactivos=[];
-function modalActivo(){
-  return dialogos.find(function(par){
-    var nodo=$(par[0]);
-    return !nodo.hidden&&getComputedStyle(nodo).display!=="none"&&nodo.getClientRects().length;
-  });
-}
-function sincronizarModal(){
-  var activo=modalActivo(),modal=activo?$(activo[0]):null;
-  if(modal!==dialogoActual){
-    inactivos.forEach(function(nodo){nodo.inert=false});
-    inactivos=[];
-    dialogoActual=modal;
-    if(modal){
-      for(var nodo=modal;nodo&&nodo!==document.body;nodo=nodo.parentElement){
-        Array.from(nodo.parentElement.children).forEach(function(hermano){
-          if(hermano!==nodo&&!hermano.inert&&hermano instanceof HTMLElement){
-            hermano.inert=true;inactivos.push(hermano);
-          }
-        });
-      }
-    }else if(focoAnterior&&focoAnterior.getClientRects().length){
-      focoAnterior.focus();focoAnterior=null;
-    }
-  }
-  if(modal&&!modal.contains(document.activeElement))$(activo[1]).focus();
-}
-document.addEventListener("focusin",function(e){
-  var activo=modalActivo();
-  if(!activo){if(e.target instanceof HTMLElement)focoAnterior=e.target;return}
-  if(!$(activo[0]).contains(e.target))$(activo[1]).focus();
-});
-document.addEventListener("keydown",function(e){
-  var activo=modalActivo();
-  if(!activo){
-    if(e.key==="Escape"&&$("cal").style.display==="block")$("calcerrar").onclick();
-    return;
-  }
-  if(e.key==="Escape"){
-    e.preventDefault();$(activo[1]).click();return;
-  }
-  if(e.key!=="Tab")return;
-  var modal=$(activo[0]);
-  var controles=Array.from(modal.querySelectorAll("button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], iframe"))
-    .filter(function(n){return n.tabIndex>=0&&n.getClientRects().length});
-  if(!controles.length)return;
-  var indice=controles.indexOf(document.activeElement);
-  if(activo[0]==="ayuda"&&indice>=0&&indice<controles.length-1&&!e.shiftKey)return;
-  e.preventDefault();
-  var siguiente=indice<0?(e.shiftKey?controles.length-1:0):(indice+(e.shiftKey?-1:1)+controles.length)%controles.length;
-  controles[siguiente].focus();
-},true);
-var cambiosModal=new MutationObserver(sincronizarModal);
-dialogos.forEach(function(par){cambiosModal.observe($(par[0]),{attributes:true,attributeFilter:["style","hidden","class"]})});
-cambiosModal.observe($("buscarLista"),{childList:true});
-
 function ubiPlataforma(){
   var ua=navigator.userAgent||"";
   if(/iPhone|iPad|iPod/i.test(ua))return "ios";
@@ -3514,14 +3297,14 @@ function ubiPlataforma(){
 // ---- Última ubicación conocida ----
 // Se guarda en el móvil para que la app pueda entrar (y actualizar la base) aunque
 // el GPS o el permiso fallen después: mejor una posición de hace un rato que nada.
-function guardarPosUbic(p,fecha){
+function guardarPosUbic(p){
   try{
     if(!p||!isFinite(p.latitude)||!isFinite(p.longitude))return;
     localStorage.setItem("ubiUltima",JSON.stringify({
       la:p.latitude,lo:p.longitude,
       al:(typeof p.altitude==="number"&&isFinite(p.altitude))?p.altitude:null,
       ac:(typeof p.accuracy==="number"&&isFinite(p.accuracy))?p.accuracy:null,
-      t:fecha||Date.now()
+      t:Date.now()
     }));
   }catch(e){}
 }
@@ -3529,22 +3312,10 @@ function posGuardada(){
   try{
     var o=JSON.parse(localStorage.getItem("ubiUltima")||"null");
     if(!o||!isFinite(o.la)||!isFinite(o.lo))return null;
-    if(!Number.isFinite(o.t)||Date.now()-o.t>90*86400000){localStorage.removeItem("ubiUltima");return null}
+    if(Date.now()-o.t>90*86400000)return null;
     return {coords:{latitude:o.la,longitude:o.lo,accuracy:o.ac||500,altitude:o.al,altitudeAccuracy:null,heading:null,speed:null},t:o.t,guardada:true};
   }catch(e){return null}
 }
-$("borrarUbicacion").onclick=function(){
-  try{
-    localStorage.removeItem("ubiUltima");
-    if(!document.body.classList.contains("on")){
-      pos=null;ultimaPos=null;posElegida=null;origenAnadir=null;posFuente="";posFecha=0;
-      if(buscarOrigen&&buscarOrigen.fuente!=="manual")buscarOrigen=null;
-    }
-    $("ubicaUltima").style.display="none";
-    textoSiCambio("ubicPrivEstado","Ubicación guardada eliminada.");
-  }catch(e){textoSiCambio("ubicPrivEstado","El navegador no permitió borrar la ubicación.")}
-};
-posGuardada();
 function haceCuanto(t){
   var m=Math.round((Date.now()-t)/60000);
   if(m<60)return m+(m===1?" minuto":" minutos");
@@ -3622,7 +3393,7 @@ function esperarUbicacion(e){
   vigilarPermisoUbic();
   var obj={};
   obj.p=new Promise(function(res){
-    var hecho=false,timer=null,ciclo=null,consultando=false;
+    var hecho=false,timer=null,ciclo=null;
     var fin=function(v){
       if(hecho)return;
       hecho=true;clearTimeout(timer);
@@ -3637,11 +3408,9 @@ function esperarUbicacion(e){
       if(document.visibilityState==="visible"){clearTimeout(timer);ciclo()}
     };
     ciclo=function(){
-      if(hecho||consultando)return;
-      consultando=true;
+      if(hecho)return;
       $("ubicaEstado").textContent="Buscando la ubicación…";
       pedirPos({enableHighAccuracy:true,timeout:11000,maximumAge:0},12000).then(function(p){
-        consultando=false;
         if(hecho)return;
         if(p&&!p.error){fin(p);return}
         var err=(p&&p.error)||{code:2};
@@ -3682,6 +3451,7 @@ function usarPuebloComoUbic(o){
   if(!isFinite(la)||!isFinite(lo))return;
   var c={latitude:la,longitude:lo,accuracy:3000,altitude:null,altitudeAccuracy:null,heading:null,speed:null};
   pos=c;ultimaPos=c;posT=Date.now();
+  guardarPosUbic(c);
   buscarModoUbic=false;buscarSel=null;buscarClave=null;buscarTapPend=null;
   $("buscar").style.display="none";$("buscarTexto").value="";
   var r={coords:c,t:Date.now(),aproximada:true,nombre:o.n};
@@ -3732,7 +3502,7 @@ if(window.AndroidApp){
     if(bAjustes)bAjustes.textContent="Permitir ubicación y cámara";
   }catch(e){}
 }
-async function iniciar2(signal){
+async function iniciar2(){
   $("msg").textContent="Comprobando permisos…";
   // La petición de permiso de brújula es exclusiva de iOS/Safari. Chrome para
   // Android ya trae esa función y puede devolver "denied" si se llama fuera de
@@ -3744,12 +3514,10 @@ async function iniciar2(signal){
   try{
     if(esIOS&&typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function"){
       var s=await DeviceOrientationEvent.requestPermission();
-      if(signal.aborted)return;
-      if(s!=="granted")textoSiCambio("inicioEstado","Sin permiso de brújula. Puedes usar el catálogo o abrir el visor sin identificación.");
+      if(s!=="granted"){$("msg").textContent="El iPhone ha denegado el acceso a la brújula (estado: "+s+"). Abre esta página en Safari, no dentro de otra app.";return}
     }
-  }catch(e){textoSiCambio("inicioEstado","Sin acceso a brújula en este navegador.");}
-  if(signal.aborted)return;
-  if(!navigator.geolocation&&!posElegida){textoSiCambio("inicioError","Ubicación no disponible. Elige un origen en Buscar un lugar.");return}
+  }catch(e){$("msg").textContent="Error de brújula: "+(e&&e.message?e.message:e)+". Abre esta página directamente en Safari.";return}
+  if(!navigator.geolocation){$("msg").textContent="Este navegador no tiene GPS.";return}
   $("msg").textContent="Obteniendo tu ubicación… (acepta el permiso si te lo pide)";
   // Varios intentos: rápido (red/caché) → alta precisión → watchPosition → permisivo
   var intentos=[
@@ -3765,10 +3533,10 @@ async function iniciar2(signal){
       var k=s.split(","); var la=+k[0],lo=+k[1],ac=+k[2],al=+k[3];
       if(!isFinite(la)||!isFinite(lo)||Math.abs(la)>90||Math.abs(lo)>180)return null;
       if(la===0&&lo===0)return null;
-      return {coords:{latitude:la,longitude:lo,accuracy:isFinite(ac)?ac:200,altitude:isFinite(al)?al:null,altitudeAccuracy:null,heading:null,speed:null},guardada:true};
+      return {coords:{latitude:la,longitude:lo,accuracy:isFinite(ac)?ac:200,altitude:isFinite(al)?al:null,altitudeAccuracy:null,heading:null,speed:null}};
     }catch(e){return null}
   }
-  var p0=null,aproximada=false;
+  var p0=null,denegado=false,aproximada=false;
   // Elegir el pueblo en la lista es una salida garantizada: se usa esa posición y
   // no se vuelve a pedir el GPS, que puede seguir bloqueado.
   if(posElegida&&Date.now()-posElegida.t<120000){
@@ -3779,10 +3547,9 @@ async function iniciar2(signal){
   if(!aproximada&&window.AndroidApp){ p0=posDesdeAndroid(); }
   for(var i=0;!aproximada&&(!p0||p0.error)&&i<intentos.length;i++){
     $("msg").textContent=intentos[i].txt+" (acepta el permiso si te lo pide)";
-    p0=intentos[i].watch?await pedirPosWatch(intentos[i].opts,intentos[i].ms,signal):await pedirPos(intentos[i].opts,intentos[i].ms,signal);
-    if(signal.aborted)return;
+    p0=intentos[i].watch?await pedirPosWatch(intentos[i].opts,intentos[i].ms):await pedirPos(intentos[i].opts,intentos[i].ms);
     if(p0&&!p0.error)break;
-    if(p0&&p0.error&&p0.error.code===1)break;
+    if(p0&&p0.error&&p0.error.code===1){denegado=true;break}
     // reintento con ubicación del sistema en Android
     if(window.AndroidApp){ var pa=posDesdeAndroid(); if(pa){p0=pa;break} }
   }
@@ -3792,83 +3559,82 @@ async function iniciar2(signal){
     // No se abandona: se abre el aviso de ubicación y se reanuda en cuanto llegue
     clearTimeout(iniciarTimer);
     var pu=await esperarUbicacion(p0&&p0.error);
-    if(signal.aborted)return;
     if(!pu||pu.error){$("msg").textContent=msgSinUbic(pu&&pu.error);return}
     p0=pu;
     if(p0.aproximada)aproximada=true;
   }
   (function(p){
-    if(signal.aborted)return;
-    pos=p.coords;ultimaPos=pos;posT=Date.now();
-    posFecha=p.timestamp||p.t||posT;
-    posAprox=aproximada||Boolean(p.guardada);
-    posFuente=aproximada?"manual":p.guardada?"guardada":"gps";
-    if(posFuente==="gps")guardarPosUbic(pos,posFecha);
-    migrarDecl();$("go").style.display="none";$("msg").textContent="Ubicación obtenida.";
+    pos=p.coords;ultimaPos=pos;posT=Date.now();guardarPosUbic(pos);migrarDecl();posAprox=aproximada;$("go").style.display="none";$("msg").textContent="Ubicación obtenida.";
     // Al iniciar la localización, la corrección con el horizonte y el afinar sola
     // arrancan siempre desde cero (ya no dependen de ajustes opcionales).
     hzAuto=true;hzOff=0;hzPrev=null;
-    cargarCatalogoPueblos().then(function(){if(pos)masPueblos()});
-    document.body.classList.add("on");camara();pantallaEncendida(true);consejosPrimeraVez();actualizarConteos();
+    masPueblos();document.body.classList.add("on");camara();pantallaEncendida(true);consejosPrimeraVez();actualizarConteos();
     // Si el usuario pidió una búsqueda direccional antes de tener GPS, se activa ahora
     if(invPendiente&&invDest){
       invPendiente=false;
-      document.body.classList.add("buscando");
+      mostrarInvFlecha(true);
       invActivo=true;
       pintarInv();
     }
     // Sigue tu posición y recarga los pueblos al alejarte 30 km de la última descarga
-    if(navigator.geolocation)watchId=navigator.geolocation.watchPosition(function(q){
-      if(!document.body.classList.contains("on"))return;
-      pos=q.coords;ultimaPos=pos;posT=Date.now();posFecha=q.timestamp||posT;
-      posFuente="gps";posAprox=false;
-      guardarPosUbic(pos,posFecha);migrarDecl();actualizarMarcha(q.coords);calAndar(q.coords);
-      clearTimeout(gpsVence);
-      gpsVence=setTimeout(pintar,30100);
-      pintar();
+    watchId=navigator.geolocation.watchPosition(function(q){
+      pos=q.coords;ultimaPos=pos;posT=Date.now();guardarPosUbic(pos);migrarDecl();actualizarMarcha(q.coords);calAndar(q.coords);
       if(!ultimo||dst(pos.latitude,pos.longitude,ultimo.la,ultimo.lo)>30)masPueblos();
       if(verPicos)cargarPicos();
     },function(e){
       // Con una posición elegida a mano el GPS puede seguir bloqueado: no se avisa
       // en bucle de algo que el usuario ya sabe y que no impide usar la app.
       if(posAprox&&(!e||e.code===1))return;
-      if(posFuente==="gps"){posFuente="guardada";pintar()}
       // Antes se ignoraba: ahora se avisa (como mucho cada 20 s) para que no se use una posición vieja sin saberlo
       if(Date.now()-gpsAvT<20000)return;gpsAvT=Date.now();
       avisar(e.code===1?"📍 Se ha retirado el permiso de ubicación: los resultados no se actualizarán.":"📍 Señal GPS perdida: uso la última posición conocida.",6000);
     },{enableHighAccuracy:true,maximumAge:5000});
-    oriT0=Date.now();pintar();setTimeout(pintar,4500);
+    oriT0=Date.now();setTimeout(pintar,4500);
     window.addEventListener("deviceorientationabsolute",onOri,true);
     window.addEventListener("deviceorientation",onOri,true);
   })(p0);
 }
-var gpsAvT=0,gpsVence=0;
-// Los permisos solo se solicitan desde una acción explícita.
-function iniciarConAviso(){
+var gpsAvT=0;
+// Antes de pedir permisos, la primera vez se explica para qué sirve cada uno
+$("go").onclick=function(){
   if(iniciando||watchId!==null)return;
-  textoSiCambio("inicioError","");
+  // Feedback inmediato: el botón responde al instante aunque tarden los permisos
+  var g1=$("go").querySelector(".go1"),g2=$("go").querySelector(".go2");
+  if(g1)g1.textContent="Activando…";
+  if(g2)g2.textContent="Acepta los permisos del móvil";
+  var restore=function(){
+    if(g1)g1.textContent="Apuntar al horizonte";
+    if(g2)g2.textContent="Activa cámara, GPS y brújula mientras la usas";
+  };
+  // Se restaura el texto en cuanto la cámara arranca (o a los 2 s si tarda)
+  setTimeout(restore,2000);
+  var ivRestore=0;
+  var restoreAlArrancar=function(){if(document.body.classList.contains("on")){clearInterval(ivRestore);restore()}};
+  ivRestore=setInterval(restoreAlArrancar,500);
+  setTimeout(function(){clearInterval(ivRestore)},30000);
   var visto=false;try{visto=localStorage.getItem("permisosVistos")==="1"}catch(e){}
   if(visto||permisosAndroidYa()){iniciar();return}
-  $("permisos").style.display="flex";
-  $("permok").focus();
-}
-$("go").onclick=iniciarConAviso;
-$("cancelarInicio").onclick=function(){
-  if(ubiEspera)ubiEspera.fin(null);
-  cancelarInicio();
-  desactivarInv();
-  $("go").focus();
+  // Si el aviso ya está en pantalla, seguir con los permisos
+  if($("permisos").style.display==="flex"){$("permok").onclick();return}
+  $("permisos").style.display="flex";$("permok").focus();
 };
+var permInicio=false;
 $("permok").onclick=function(){
   $("permisos").style.display="none";
   try{localStorage.setItem("permisosVistos","1")}catch(e){}
+  // Si se mostró al abrir la app, los permisos se piden después al pulsar «Iniciar identificación»
+  if(permInicio){permInicio=false;return}
   iniciar();
 };
-$("permno").onclick=function(){
-  $("permisos").style.display="none";
-  desactivarInv();
-  $("go").focus();
-};
+$("permno").onclick=function(){$("permisos").style.display="none";permInicio=false};
+// Primera vez que se abre la app: lo primero que se ve es qué permisos hacen falta y por qué
+(function(){
+  var visto=false;try{visto=localStorage.getItem("permisosVistos")==="1"}catch(e){}
+  if(visto)return;
+  // Si la app Android ya tiene los permisos, no se muestra este aviso.
+  if(permisosAndroidYa()){try{localStorage.setItem("permisosVistos","1")}catch(e){};return}
+  permInicio=true;$("permisos").style.display="flex";$("permok").focus();
+})();
 // ---- Añadir a la pantalla de inicio ----
 // Ningún navegador crea el icono solo: en Android se ofrece el diálogo nativo
 // con un toque y en iPhone se explican los tres pasos de Safari.
@@ -3945,9 +3711,8 @@ a2hsBoton();
 function apaisado(){
   try{
     var o=screen.orientation;
-    if(o&&o.type)return o.type.indexOf("landscape")===0;
-    if(typeof window.orientation==="number")return Math.abs(window.orientation%180)===90;
     if(o&&typeof o.angle==="number")return Math.abs(o.angle%180)===90;
+    if(o&&o.type)return o.type.indexOf("landscape")===0;
   }catch(e){}
   return innerWidth>innerHeight;
 }
@@ -3983,62 +3748,21 @@ mostrarVersion();
     g.style.opacity="";
   }
   // En la primera apertura se muestra la guía de uso una sola vez
-  actualizarConteos();
-  if("requestIdleCallback" in window)requestIdleCallback(cargarCatalogoPueblos,{timeout:2500});
-  else setTimeout(cargarCatalogoPueblos,1000);
+  consejosPrimeraVez();
 })();
-// ---- Preparar el dispositivo para una salida sin conexión ----
-var offlineEnCurso=false;
-async function actualizarOffline(){
-  if(offlineEnCurso)return;
-  try{
-    if(!window.caches)throw new Error("sin caché");
-    var cache=await caches.open(nombreCacheDatos),total=0;
-    for(var archivo of clavesDatos){if(await cache.match(urlDatos(archivo)))total++}
-    $("offlineProgreso").value=total;
-    $("offlineDescargar").disabled=total===clavesDatos.length;
-    textoSiCambio("offlineEstado",total===clavesDatos.length?"Catálogos y relieve guardados en este dispositivo.":total+" de "+clavesDatos.length+" archivos guardados.");
-  }catch(e){
-    $("offlineDescargar").disabled=true;
-    textoSiCambio("offlineEstado","Este navegador no permite guardar los archivos. Prueba en un navegador compatible con HTTPS.");
-  }
-}
-function abrirOffline(){
-  $("offlineDialog").hidden=false;
-  $("offlineCerrar").focus();
-  actualizarOffline();
-}
-$("offlinePortada").onclick=$("offlineTarjeta").onclick=abrirOffline;
-$("offlineVisor").onclick=function(){cerrarMas();abrirOffline()};
-$("offlineCerrar").onclick=function(){$("offlineDialog").hidden=true};
-$("offlineDescargar").onclick=async function(){
-  if(offlineEnCurso)return;
-  offlineEnCurso=true;
-  var boton=this;
-  boton.disabled=true;
-  try{
-    var cache=await caches.open(nombreCacheDatos),total=0;
-    for(var archivo of clavesDatos){
-      var url=urlDatos(archivo);
-      textoSiCambio("offlineEstado","Guardando "+["las localidades","las cumbres","el relieve"][total]+"…");
-      if(!await cache.match(url)){
-        await fetchT(url,null,90000,async function(r){if(!await cache.match(url))await cache.put(url,r)});
-      }
-      $("offlineProgreso").value=++total;
-    }
-  }catch(e){
-    offlineEnCurso=false;
-    boton.disabled=false;
-    textoSiCambio("offlineEstado","La descarga se interrumpió. Puedes continuar cuando vuelva la conexión o haya espacio libre.");
-    return;
-  }
-  offlineEnCurso=false;
-  cargarCatalogoPueblos();
-  actualizarOffline();
-};
-if("serviceWorker" in navigator&&location.protocol!=="file:"&&!window.AndroidApp){
-  window.addEventListener("load",function(){
-    navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(function(){});
-  });
-}
+// ---- App instalable: guarda la página para abrirla sin conexión ----
+if("serviceWorker" in navigator&&location.protocol!=="file:"&&!window.AndroidApp)window.addEventListener("load",function(){
+  (limpiezaP||Promise.resolve()).then(function(){
+    return navigator.serviceWorker.register("sw.js");
+  }).then(function(reg){
+    // Se pide al service worker que guarde los datos pesados en el móvil.
+    // En la primera visita el SW aún se está instalando: se repite en cuanto activa,
+    // así el relieve (3,6 MB) también queda guardado para usarlo sin conexión.
+    function pedirGuardar(){try{if(reg.active)reg.active.postMessage("guardar-datos")}catch(e){}}
+    pedirGuardar();
+    if(reg.installing)reg.installing.addEventListener("statechange",function(){if(this.state==="activated")pedirGuardar()});
+    else if(reg.waiting)reg.waiting.addEventListener("statechange",function(){if(this.state==="activated")pedirGuardar()});
+    navigator.serviceWorker.ready.then(pedirGuardar).catch(function(){});
+  }).catch(function(){});
+});
 })();

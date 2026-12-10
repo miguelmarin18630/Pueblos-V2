@@ -1,112 +1,153 @@
-/* El código se instala como una unidad. Los datos se guardan por revisión. */
-const VERSION = 'v74';
-const VERSION_DATOS = 'v71';
-const PREFIJO = 'que-pueblo-';
-const CACHE_CODIGO = PREFIJO + 'cod-' + VERSION;
-const CACHE_DATOS = PREFIJO + 'datos-' + VERSION_DATOS;
+/* Service worker de ¿Qué pueblo es?
+   Guarda la app y los datos para que funcione sin conexión después de la primera visita.
+
+   Dos cachés:
+   - CACHE_CODIGO: html, js, css. Se borra en cada versión, pero se sirve "red primero",
+     así que una versión nueva llega siempre aunque el móvil tenga una copia vieja.
+   - CACHE_DATOS: los archivos pesados (pueblos.js, picos.js, relieve.bin) y los iconos. NO se borra
+     nunca: al cambiar de versión no hay que volver a bajar los 8,9 MB de datos.
+
+   Si cambias archivos del motor, sube VERSION (y el ?v=... del index.html). */
+const VERSION = 'v71';
+const CACHE_CODIGO = 'que-pueblo-cod-' + VERSION;
+const CACHE_DATOS = 'que-pueblo-datos';   // permanente
+
 const CODIGO = [
     './',
     './index.html',
     './manifest.json',
-    './styles/base.css?v=74',
-    './styles/portada.css?v=74',
-    './styles/layout.css?v=74',
-    './styles/camera.css?v=74',
-    './styles/ayuda.css?v=74',
-    './styles/interfaz.css?v=74',
-    './scripts/app.js?v=74',
-    './scripts/ubicacion.js?v=74',
-    './scripts/red.js?v=74',
-    './scripts/relieve.js?v=74',
-    './scripts/relieve-worker.js?v=74',
-    './assets/horizonte.webp',
+    './styles/base.css?v=71',
+    './styles/portada.css?v=71',
+    './styles/layout.css?v=71',
+    './styles/camera.css?v=71',
+    './styles/ayuda.css?v=71',
     './docs/guia.html',
-    './docs/guia.html?embed=1',
-    './privacidad.html'
-];
-const OPCIONALES = [
     './docs/guia-pueblos.pdf',
+    './scripts/app.js?v=71'
+];
+
+const DATOS = [
+    './data/pueblos.js',
+    './data/picos.js',
+    './data/relieve.bin',
     './icons/icon-180.png',
     './icons/icon-192.png',
     './icons/icon-512.png',
     './icons/icon-maskable-512.png'
 ];
-const DATOS = [
-    './data/pueblos.js',
-    './data/picos.js',
-    './data/relieve.bin'
-].map(archivo => archivo + '?v=' + VERSION_DATOS);
 
-const urlDe = (archivo) => new URL(archivo, self.registration.scope).href;
-const urlsCodigo = new Set(CODIGO.map(urlDe));
-const urlsDatos = new Set(DATOS.map(urlDe));
-const urlsOpcionales = new Set(OPCIONALES.map(urlDe));
+// Recursos pesados: se sirven de la caché (rápido y sin conexión)
+function esPesado(url) {
+    return /\/data\//.test(url.pathname) ||
+        /\.(png|jpe?g|svg|ico|webmanifest|woff2?)$/i.test(url.pathname);
+}
 
 self.addEventListener('install', (event) => {
     event.waitUntil((async () => {
         const cache = await caches.open(CACHE_CODIGO);
-        await cache.addAll(CODIGO.map((archivo) => new Request(urlDe(archivo), { cache: 'reload' })));
-        await Promise.allSettled(OPCIONALES.filter(archivo => !archivo.endsWith(".pdf")).map(archivo => cache.add(urlDe(archivo))));
+        // addAll falla entero si un recurso no está; los guardamos uno a uno.
+        await Promise.all(CODIGO.map((url) =>
+            cache.add(new Request(url, { cache: 'reload' })).catch(() => {})
+        ));
+        await self.skipWaiting();
     })());
 });
 
 self.addEventListener('activate', (event) => {
     event.waitUntil((async () => {
-        const nombres = await caches.keys();
-        const propias = nombres.filter((nombre) =>
-            /^que-pueblo-(?:cod-|datos-v|datos$)/.test(nombre)
-            && nombre !== CACHE_CODIGO && nombre !== CACHE_DATOS
-        );
-        await Promise.all(propias.map((nombre) => caches.delete(nombre)));
+        const keys = await caches.keys();
+        const datos = await caches.open(CACHE_DATOS);
+        // Se aprovechan los datos que ya estaban guardados en versiones anteriores
+        for (const k of keys) {
+            if (k === CACHE_DATOS) continue;
+            const vieja = await caches.open(k);
+            for (const url of DATOS) {
+                if (await datos.match(url)) continue;
+                const r = await vieja.match(url);
+                if (r) await datos.put(url, r).catch(() => {});
+            }
+        }
+        // Se borran las cachés antiguas de código; la de datos se conserva
+        await Promise.all(keys
+            .filter((k) => k !== CACHE_DATOS && k !== CACHE_CODIGO)
+            .map((k) => caches.delete(k)));
         await self.clients.claim();
     })());
 });
 
-async function guardarSiDisponible(cache, request, response) {
-    if (response.ok && response.type !== 'opaque') {
-        try { await cache.put(request, response.clone()); }
-        catch (error) { /* La aplicación informa si el almacenamiento queda incompleto. */ }
-    }
-    return response;
+// Los datos pesados se descargan una vez y se quedan en el móvil
+function guardarDatos() {
+    return caches.open(CACHE_DATOS).then(async (cache) => {
+        for (const url of DATOS) {
+            const ya = await cache.match(url);
+            if (ya) continue;
+            try {
+                const res = await fetch(url);
+                if (res && res.ok) await cache.put(url, res);
+            } catch (e) { /* sin conexión: se descargará luego */ }
+        }
+    });
 }
+self.addEventListener('message', (event) => {
+    if (event.data === 'guardar-datos') event.waitUntil(guardarDatos());
+});
 
 self.addEventListener('fetch', (event) => {
     const req = event.request;
-    if (req.method !== 'GET' || !req.url.startsWith(self.registration.scope)) return;
+    if (req.method !== 'GET') return;
 
-    if (urlsDatos.has(req.url)) {
+    const url = new URL(req.url);
+    if (url.origin !== self.location.origin) return; // APIs externas: siempre a la red
+
+    // Navegación: red primero, y si no hay conexión, la copia guardada.
+    if (req.mode === 'navigate') {
+        const esInicio = url.pathname === '/' || url.pathname.endsWith('/index.html');
         event.respondWith((async () => {
-            const cache = await caches.open(CACHE_DATOS);
-            const guardado = await cache.match(req);
-            if (guardado && req.cache !== 'reload') return guardado;
-            try { return await guardarSiDisponible(cache, req, await fetch(req)); }
-            catch (error) { if (guardado) return guardado; throw error; }
+            try {
+                const res = await fetch(req);
+                if (res && res.ok) {
+                    const cache = await caches.open(CACHE_CODIGO);
+                    cache.put(esInicio ? './index.html' : req, res.clone()).catch(() => {});
+                }
+                return res;
+            } catch (e) {
+                return (await caches.match(esInicio ? './index.html' : req)) ||
+                       (await caches.match('./index.html')) ||
+                       (await caches.match('./')) || Response.error();
+            }
         })());
         return;
     }
 
-    if (req.mode === 'navigate' || urlsCodigo.has(req.url) || urlsOpcionales.has(req.url)) {
+    // Datos pesados e iconos: caché primero y actualización en segundo plano.
+    if (esPesado(url)) {
         event.respondWith((async () => {
-            const cache = await caches.open(CACHE_CODIGO);
-            const url = new URL(req.url);
-            const inicio = url.pathname === new URL(self.registration.scope).pathname;
-            const key = inicio ? urlDe('./index.html') : req;
-            const guardado = await cache.match(key);
-            // Mantiene HTML, CSS y motor de la misma versión mientras haya pestañas abiertas.
-            if (guardado) return guardado;
-            try {
-                const respuesta = await fetch(req);
-                if (urlsCodigo.has(req.url) || urlsOpcionales.has(req.url)) return guardarSiDisponible(cache, key, respuesta);
-                return respuesta;
-            } catch (error) {
-                if (req.mode === 'navigate') {
-                    return new Response('Esta página todavía no está disponible sin conexión.', {
-                        status: 503,
-                        headers: { 'Content-Type': 'text/plain; charset=utf-8' }
-                    });
-                }
-                throw error;
+            const cache = await caches.open(CACHE_DATOS);
+            const guardado = await cache.match(req);
+            const red = fetch(req).then((res) => {
+                if (res && res.ok) return cache.put(req, res.clone()).then(() => res).catch(() => res);
+                return res;
+            }).catch(() => null);
+            if (guardado) {
+                event.waitUntil(red);
+                return guardado;
             }
+            return (await red) || Response.error();
         })());
+        return;
     }
+
+    // Código (js, css, json): red primero para que una versión nueva llegue siempre.
+    event.respondWith((async () => {
+        const cache = await caches.open(CACHE_CODIGO);
+        try {
+            const res = await fetch(req);
+            if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
+            return res;
+        } catch (e) {
+            const guardado = await cache.match(req);
+            if (guardado) return guardado;
+            throw e;
+        }
+    })());
 });
