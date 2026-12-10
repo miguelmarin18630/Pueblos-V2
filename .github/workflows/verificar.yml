@@ -1,0 +1,27 @@
+name: Verificar la web
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:navegador
+      - run: npm run preparar:publicacion
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pueblos-web
+          path: dist/
+          include-hidden-files: true
