@@ -52,7 +52,7 @@ export function descomprimirRelieve(buf) {
   if (typeof Worker === 'undefined') return decodificarRelieve(buf);
   return new Promise((resolve, reject) => {
     let w;
-    try { w = new Worker('scripts/relieve-worker.js?v=74'); }
+    try { w = new Worker('scripts/relieve-worker.js?v=75'); }
     catch (error) { resolve(decodificarRelieve(buf)); return }
     const timer = setTimeout(() => { w.terminate(); reject(new Error('Tiempo de preparación agotado')); }, 20000);
     function fin() { clearTimeout(timer); w.terminate(); }
