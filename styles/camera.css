@@ -251,7 +251,7 @@ body.on #rumbo {
     display: none;
 }
 
-@media (min-width: 420px) {
+@media (min-width: 380px) {
     body.on #cintaRumbo {
         display: inline-flex;
         align-items: center;

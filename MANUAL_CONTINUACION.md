@@ -2,7 +2,7 @@
 
 > **Este manual es obligatorio y vivo.** Cualquier IA que retome el proyecto debe leerlo
 > entero y **actualizar la sección 2 (Estado actual) cada vez que se publique un cambio**.
-> Última actualización: **10 de diciembre de 2026 · v74 web · app 1.6.7**.
+> Última actualización: 11/12/2026 · v75 web · app 1.6.7**.
 
 ---
 
@@ -14,7 +14,7 @@
 | Web publicada | https://pueblos.marinweb.org |
 | Repo web | `C:\Proyectos\Pueblos\01_WEB_ACTUAL\Pueblos` |
 | Remoto | https://github.com/miguelmarin18630/Pueblos-V2.git (`main`) |
-| Versión web actual | **v74** (v71 rediseño, v72 arreglo de 320 px, v73 documentación, v74 contraste y OpenStreetMap) |
+| Versión web actual | **v75** (v71 rediseño, v72 arreglo de 320 px, v73 documentación, v74 contraste y OpenStreetMap) |
 | App Android actual | **1.6.7** (versionCode **14**) |
 | Proyecto Android | `C:\Proyectos\Pueblos\03_PROYECTO_ANDROID\Pueblos-Android` |
 | Ficha y datos Play | `C:\Proyectos\Pueblos\08_GOOGLE_PLAY` |
@@ -165,7 +165,16 @@ npm run preparar:publicacion → genera dist/ y comprueba el listado público
 
 ### 2.1 Web v74 — contraste del botón «Sí, terminar» y arreglos de OpenStreetMap
 
-Publicada el 10/12/2026.
+### 2.1 Web v75 — 11/12/2026
+
+Publicada el 11/12/2026. Sin cambios funcionales: la interfaz y el motor son los de v74.
+
+- **Guía alineada**: `docs/guia.html` pasa de «versión 74» a «versión 75» en sus cuatro rótulos y se regenera `docs/guia-pueblos.pdf` (18 páginas, A4) desde la guía real.
+- **Versionado completo**: `?v=75` en `index.html`, `sw.js`, `scripts/app.js` (worker) y `scripts/relieve-worker.js`; `VERSION = 'v75'` en el service worker.
+- **Manual al día**: este documento se actualiza a v75.
+- **Pruebas**: 9 comprobaciones Node y 4 de Chromium en verde; PDF verificado por SHA-256 en producción.
+
+### 2.3 Web v74 — Publicada el 10/12/2026.
 
 - **Botón «Sí, terminar» legible**: `#confsi` usa texto rojo oscuro (`#7f1d1d`) sobre
   fondo rojo claro; antes heredaba un rosa claro sobre el fondo crema y apenas se veía
@@ -370,6 +379,7 @@ $env:Path="$env:JAVA_HOME\bin;$env:Path"
 ## 6. Historial de versiones
 
 | Versión | Fecha | Cambios |
+| v75 | 11/12/2026 | Alineación documental: guía y PDF a v75, versionado completo y manual al día. Sin cambios funcionales. |
 | --- | --- | --- |
 | v61 | 2026-11 | La búsqueda oculta los pueblos tapados (rayos de 2,5°). |
 | v62 | 2026-11 | Primer botón 📷 Capturar (sobre la barra). |

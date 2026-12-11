@@ -149,4 +149,8 @@ noscript p {
     button {
         transition: none;
     }
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+    }
 }
