@@ -158,6 +158,8 @@ window.desactivarInv = Navigation.desactivarInv;
 window.pintarInv = Navigation.pintarInv;
 window.actualizarMarcha = Navigation.actualizarMarcha;
 window.salir = Navigation.salir;
+window.iniciar = Navigation.iniciar;
+window.cancelarInicio = Navigation.cancelarInicio;
 
 // Camera
 window.camara = Camera.camara;
@@ -373,5 +375,6 @@ window.leerLista = Places.leerLista;
 Camera.setupZoomTouch();
 Calibration.cargarCalibracion();
 Search.initBuscarHandlers();
+Navigation.initMainHandlers();
 Places.mutarLugares; // trigger initial load
 State; // trigger state initialization

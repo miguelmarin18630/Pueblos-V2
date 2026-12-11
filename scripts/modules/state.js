@@ -357,3 +357,26 @@ export function getPanBloq() { return panBloq; }
 export function getPanEnCurso() { return panEnCurso; }
 export function getUltimoPintado() { return ultimoPintado; }
 export function setUltimoPintado(v) { ultimoPintado = v; }
+
+// GPS state getters/setters
+export let gpsT = 0;
+export function getGpsT() { return gpsT; }
+export function setGpsT(v) { gpsT = v; }
+export function getGpsAvT() { return gpsAvT; }
+export function setGpsAvT(v) { gpsAvT = v; }
+export function getGpsVence() { return gpsVence; }
+export function setGpsVence(v) { gpsVence = v; }
+
+// App state getters/setters
+export function getIniciando() { return iniciando; }
+export function setIniciando(v) { iniciando = v; }
+export function getInicioSesion() { return inicioSesion; }
+export function setInicioSesion(v) { inicioSesion = v; }
+export function getIniciarTimer() { return iniciarTimer; }
+export function setIniciarTimer(v) { iniciarTimer = v; }
+export function getUbiEspera() { return ubiEspera; }
+export function setUbiEspera(v) { ubiEspera = v; }
+export function getOriT0() { return oriT0; }
+export function setOriT0(v) { oriT0 = v; }
+export function getUltimo() { return ultimo; }
+export function setUltimo(v) { ultimo = v; }
