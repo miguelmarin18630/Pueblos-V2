@@ -373,11 +373,18 @@ body.on.calibrando #bar {
 }
 
 .res-cab #mejor {
-    flex: 1;
-    min-width: 0;
+    flex: 1 1 auto;
+    min-width: 80px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.res-acciones {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
 }
 
 #cerrarVisor {
