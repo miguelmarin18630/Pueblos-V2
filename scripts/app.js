@@ -131,7 +131,7 @@ function descomprimirRelieve(buf){
   if(typeof Worker==="undefined")return decodificarRelieve(buf);
   return new Promise(function(resolve,reject){
     var w;
-    try{w=new Worker("scripts/relieve-worker.js?v=74")}catch(error){resolve(decodificarRelieve(buf));return}
+    try{w=new Worker("scripts/relieve-worker.js?v=75")}catch(error){resolve(decodificarRelieve(buf));return}
     var timer=setTimeout(function(){w.terminate();reject(new Error("Tiempo de preparación agotado"))},20000);
     function fin(){clearTimeout(timer);w.terminate()}
     w.onmessage=function(e){fin();if(e.data.error)reject(new Error(e.data.error));else resolve(e.data.relieve)};
@@ -1492,6 +1492,7 @@ function abrirCalibracion(){
 }
 $("calbtn").onclick=abrirCalibracion;
 if($("ajustarRapido"))$("ajustarRapido").onclick=abrirCalibracion;
+if($("cerrarVisor"))$("cerrarVisor").onclick=function(){selVis=null;selVisT=0;tapSel=null;tapPico=null;$("toque").style.display="none";actualizarBotonesDestino();pintar()};
 if($("eCal"))$("eCal").onclick=abrirCalibracion;
 if($("eBrj"))$("eBrj").onclick=function(){
   if(prec!==null&&(prec<0||prec>20)){abrirCalibracion();calVista(3);return}
