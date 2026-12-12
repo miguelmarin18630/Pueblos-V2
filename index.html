@@ -443,19 +443,43 @@
         <div id="aosmres" role="status" aria-live="polite"></div>
 
         <div id="alistac">
-            <h3>Mis lugares añadidos</h3>
-            <div class="portable-actions">
-                <button id="exportarLugares" type="button">Exportar</button>
-                <button id="importarLugares" type="button">Importar</button>
-                <input id="archivoLugares" type="file" accept=".json,application/json" hidden>
+            <div class="tabs" role="tablist">
+                <button role="tab" id="tabMis" aria-selected="true" aria-controls="panelMis">Mis lugares</button>
+                <button role="tab" id="tabHist" aria-selected="false" aria-controls="panelHist">Historial</button>
+                <button role="tab" id="tabCarp" aria-selected="false" aria-controls="panelCarp">Carpetas</button>
             </div>
-            <div id="confirmarImportacion" hidden>
-                <p id="resumenImportacion" role="status"></p>
-                <button id="confirmarLugares" type="button">Añadir a mis lugares</button>
-                <button id="cancelarLugares" type="button">Cancelar</button>
+            <div role="tabpanel" id="panelMis">
+                <h3>Mis lugares añadidos</h3>
+                <div class="portable-actions">
+                    <button id="exportarLugares" type="button">Exportar</button>
+                    <button id="importarLugares" type="button">Importar</button>
+                    <input id="archivoLugares" type="file" accept=".json,application/json" hidden>
+                </div>
+                <div id="confirmarImportacion" hidden>
+                    <p id="resumenImportacion" role="status"></p>
+                    <button id="confirmarLugares" type="button">Añadir a mis lugares</button>
+                    <button id="cancelarLugares" type="button">Cancelar</button>
+                </div>
+                <div id="alista" class="lista"></div>
+                <button id="aborrarmis" type="button" hidden>🗑️ Borrar todos mis datos añadidos</button>
             </div>
-            <div id="alista" class="lista"></div>
-            <button id="aborrarmis" type="button" hidden>🗑️ Borrar todos mis datos añadidos</button>
+            <div role="tabpanel" id="panelHist" hidden>
+                <h3>Historial de lugares visitados</h3>
+                <p class="nota">Los últimos lugares que has identificado o visitado. Se guardan automáticamente.</p>
+                <div id="hlista" class="lista"></div>
+                <div class="portable-actions">
+                    <button id="histLimpiar" type="button">🗑️ Limpiar historial</button>
+                </div>
+            </div>
+            <div role="tabpanel" id="panelCarp" hidden>
+                <h3>Carpetas / Favoritos</h3>
+                <p class="nota">Organiza tus lugares en carpetas. Arrastra o usa el menú contextual.</p>
+                <div class="fila">
+                    <input type="text" id="carpetaNueva" placeholder="Nombre de carpeta nueva" maxlength="30">
+                    <button id="carpetaCrear" type="button">➕ Crear</button>
+                </div>
+                <div id="clista" class="lista"></div>
+            </div>
         </div>
     </div>
 </div>

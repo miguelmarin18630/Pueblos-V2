@@ -798,3 +798,104 @@ body.on #estado {
 #anadir #aborrarmis[hidden] {
     display: none;
 }
+
+/* Tabs en Añadir */
+#anadir .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 4px;
+}
+#anadir .tabs button[role="tab"] {
+    flex: 1;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+}
+#anadir .tabs button[role="tab"][aria-selected="true"] {
+    color: var(--amber);
+    border-bottom-color: var(--amber);
+}
+
+/* Carpetas */
+#anadir .carpeta {
+    margin-bottom: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+}
+#anadir .carp-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    background: rgba(255,255,255,0.03);
+    border-bottom: 1px solid var(--border);
+}
+#anadir .carp-hdr b {
+    font-size: 14px;
+    color: var(--amber);
+}
+#anadir .carp-hdr small {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+#anadir .carp-hdr button {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: rgba(239,68,68,0.2);
+    border: 1px solid rgba(248,113,113,0.4);
+    color: #fecaca;
+    font-size: 14px;
+}
+#anadir .carp-items {
+    display: grid;
+    gap: 4px;
+    padding: 8px;
+}
+#anadir .carp-items .item {
+    padding: 6px 10px;
+    font-size: 13px;
+}
+#anadir .carp-items .item button {
+    width: 32px;
+    height: 32px;
+    font-size: 14px;
+}
+#anadir #carpetaNueva {
+    flex: 1;
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+}
+
+/* Historial */
+#anadir #hlista .item {
+    padding: 8px 10px;
+}
+#anadir #hlista .item button {
+    width: 36px;
+    height: 36px;
+    font-size: 14px;
+    background: rgba(59,130,246,0.2);
+    border: 1px solid rgba(96,165,250,0.4);
+    color: #bfdbfe;
+    border-radius: 8px;
+}
+#anadir #hlista .item button:nth-child(3) {
+    background: rgba(239,68,68,0.2);
+    border: 1px solid rgba(248,113,113,0.4);
+    color: #fecaca;
+}

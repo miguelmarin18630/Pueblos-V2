@@ -446,7 +446,7 @@ function pintarYa(){
     }
     if(vis&&prevVis&&prevVis!==vis&&prevVis.sc<=vis.sc+0.45&&Date.now()-selVisT<1500)vis=prevVis;
   }
-  if(vis){if(!selVis||selVis.n!==vis.n||Math.abs(selVis.la-vis.la)>1e-6||Math.abs(selVis.lo-vis.lo)>1e-6)selVisT=Date.now()}
+  if(vis){if(!selVis||selVis.n!==vis.n||Math.abs(selVis.la-vis.la)>1e-6||Math.abs(selVis.lo-vis.lo)>1e-6){selVisT=Date.now();historialAgregar({n:vis.n,la:vis.la,lo:vis.lo,t:vis.t})}}
   else selVisT=0;
   selVis=vis;
   if(vis)a2hsTrasIdentificar();
@@ -815,6 +815,59 @@ function leerLista(k){
 }
 // Una transacción protege la colección al escribir desde varias pestañas.
 var claveLugares="lugaresUsuario";
+// Historial de ubicaciones visitadas/identificadas
+var HISTORIAL_KEY="historialUbicaciones";
+var HISTORIAL_MAX=200;
+function historialLeer(){
+  try{
+    var v=JSON.parse(localStorage.getItem(HISTORIAL_KEY)||"[]");
+    return Array.isArray(v)?v.filter(function(h){
+      return h&&typeof h.n==="string"&&h.n&&isFinite(h.la)&&isFinite(h.lo)&&isFinite(h.t);
+    }):[];
+  }catch(e){return[]}
+}
+function historialGuardar(arr){
+  try{localStorage.setItem(HISTORIAL_KEY,JSON.stringify(arr.slice(-HISTORIAL_MAX)))}catch(e){}
+}
+function historialAgregar(lugar){
+  var h=historialLeer();
+  // Evitar duplicados recientes (mismo nombre y coords en 24h)
+  var ahora=Date.now();
+  var filtrados=h.filter(function(x){
+    return !(x.n===lugar.n&&Math.abs(x.la-lugar.la)<1e-5&&Math.abs(x.lo-lugar.lo)<1e-5&&ahora-x.t<86400000);
+  });
+  filtrados.unshift({n:lugar.n,la:lugar.la,lo:lugar.lo,t:lugar.t||"hamlet",pk:!!lugar.pk,e:lugar.e||null,ts:ahora});
+  historialGuardar(filtrados);
+}
+// Carpetas/favoritos
+var CARPETAS_KEY="carpetasLugares";
+function carpetasLeer(){
+  try{
+    var v=JSON.parse(localStorage.getItem(CARPETAS_KEY)||"{}");
+    return v&&typeof v==="object"?v:{};
+  }catch(e){return{}}
+}
+function carpetasGuardar(obj){
+  try{localStorage.setItem(CARPETAS_KEY,JSON.stringify(obj))}catch(e){}
+}
+function carpetaAgregar(nombre,lugar){
+  var c=carpetasLeer();
+  if(!c[nombre])c[nombre]=[];
+  var clave=claveLugarUsuario(lugar);
+  if(!c[nombre].some(function(l){return claveLugarUsuario(l)===clave})){c[nombre].push(lugar);carpetasGuardar(c)}
+}
+function carpetaQuitar(nombre,lugar){
+  var c=carpetasLeer();
+  if(c[nombre]){
+    var clave=claveLugarUsuario(lugar);
+    c[nombre]=c[nombre].filter(function(l){return claveLugarUsuario(l)!==clave});
+    if(!c[nombre].length)delete c[nombre];
+    carpetasGuardar(c);
+  }
+}
+function carpetaEliminar(nombre){
+  var c=carpetasLeer();delete c[nombre];carpetasGuardar(c);
+}
 function lugaresLegados(){
   return {mis:leerLista("misLugares"),osm:leerLista("osmExtra")};
 }
@@ -1617,14 +1670,17 @@ function identificarToque(x,y){
     }
     if(ya){
       tapPico={n:best.n,la:best.la,lo:best.lo};
+      historialAgregar({n:best.n,la:best.la,lo:best.lo,t:"peak",pk:true,e:best.e});
       $("toque").style.display="none";
       tTap=setTimeout(finToque,6000);pintar();return;
     }
     mostrarToque(x,'<span style="color:'+COLPK+'">▲</span> '+esc(best.n)+'<small>'+Math.round(best.e).toLocaleString("es-ES")+' m · a '+distTxt(best.dk)+'</small>');
+    historialAgregar({n:best.n,la:best.la,lo:best.lo,t:"peak",pk:true,e:best.e});
     tTap=setTimeout(finToque,6000);pintar();return;
   }
   tapSel={n:best.n,la:best.la,lo:best.lo};
   mostrarToque(x,'<span style="color:'+colorDe(best)+'">●</span> '+esc(best.n)+'<small>a '+distTxt(best.dk)+'</small>');
+  historialAgregar({n:best.n,la:best.la,lo:best.lo,t:best.t||"hamlet"});
   tTap=setTimeout(finToque,6000);
   pintar();
 }
@@ -2927,6 +2983,100 @@ function abrirAnadir(){
 function cerrarAnadir(){
   clearInterval(aTimer);aTimer=null;
   $("anadir").style.display="none";
+}
+// Tabs en "Añadir": Mis lugares / Historial / Carpetas
+function anadirTab(tab){
+  var tabs={Mis:"panelMis",Hist:"panelHist",Carp:"panelCarp"};
+  Object.keys(tabs).forEach(function(k){
+    var btn=$("tab"+k),pnl=$(tabs[k]);
+    if(btn)btn.setAttribute("aria-selected",k===tab);
+    if(pnl)pnl.hidden=(k!==tab);
+  });
+  if(tab==="Hist")pintarHistorial();
+  if(tab==="Carp")pintarCarpetas();
+}
+if($("tabMis"))$("tabMis").onclick=function(){anadirTab("Mis")};
+if($("tabHist"))$("tabHist").onclick=function(){anadirTab("Hist")};
+if($("tabCarp"))$("tabCarp").onclick=function(){anadirTab("Carp")};
+// Renderizar historial
+function pintarHistorial(){
+  var L=$("hlista");if(!L)return;
+  var h=historialLeer();
+  L.innerHTML="";
+  if(!h.length){L.innerHTML='<p class="nada">Aún no hay historial.</p>';return}
+  h.forEach(function(x,i){
+    var fila=document.createElement("div");fila.className="item";
+    var s=document.createElement("span");
+    var P0=pos||ultimaPos,d=P0?dst(P0.latitude,P0.longitude,x.la,x.lo):null;
+    var fecha=new Date(x.ts).toLocaleString("es-ES",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+    s.innerHTML="<b>"+esc(x.n)+"</b><small>"+esc(TIPO_ETQ[x.pk?"peak":(x.t||"hamlet")]||"Lugar")+(d!==null?" · "+fmtKm(d):"")+" · "+fecha+"</small>";
+    var b=document.createElement("button");
+    b.type="button";b.title="Añadir a carpeta";b.setAttribute("aria-label","Añadir "+x.n+" a carpeta");b.textContent="📁";
+    b.onclick=function(){abrirCarpetaPara(x)};
+    var b2=document.createElement("button");
+    b2.type="button";b2.title="Eliminar del historial";b2.setAttribute("aria-label","Eliminar "+x.n+" del historial");b2.textContent="🗑";
+    b2.onclick=function(){historialBorrar(i);pintarHistorial()};
+    fila.appendChild(s);fila.appendChild(b);fila.appendChild(b2);L.appendChild(fila);
+  });
+  if($("histLimpiar"))$("histLimpiar").onclick=function(){if(confirm("¿Borrar todo el historial?")){historialGuardar([]);pintarHistorial()}};
+}
+function historialBorrar(i){
+  var h=historialLeer();h.splice(i,1);historialGuardar(h);
+}
+// Renderizar carpetas
+function pintarCarpetas(){
+  var L=$("clista");if(!L)return;
+  var c=carpetasLeer();
+  L.innerHTML="";
+  var nombres=Object.keys(c).sort();
+  if(!nombres.length){L.innerHTML='<p class="nada">No hay carpetas. Crea una arriba.</p>';return}
+  nombres.forEach(function(nombre){
+    var items=c[nombre];
+    var carp=document.createElement("div");carp.className="carpeta";
+    var hdr=document.createElement("div");hdr.className="carp-hdr";
+    hdr.innerHTML="<b>📁 "+esc(nombre)+"</b><small>"+items.length+" lugar"+(items.length!==1?"es":"")+"</small>";
+    var bDel=document.createElement("button");
+    bDel.type="button";bDel.title="Eliminar carpeta";bDel.textContent="🗑";
+    bDel.onclick=function(){if(confirm("¿Eliminar la carpeta «"+nombre+"»?")){carpetaEliminar(nombre);pintarCarpetas()}};
+    hdr.appendChild(bDel);
+    carp.appendChild(hdr);
+    var ul=document.createElement("div");ul.className="carp-items";
+    items.forEach(function(m){
+      var fila=document.createElement("div");fila.className="item";
+      var s=document.createElement("span");
+      var P0=pos||ultimaPos,d=P0?dst(P0.latitude,P0.longitude,m.la,m.lo):null;
+      s.innerHTML="<b>"+esc(m.n)+"</b><small>"+esc(TIPO_ETQ[m.pk?"peak":(m.t||"hamlet")]||"Lugar")+(d!==null?" · "+fmtKm(d):"")+"</small>";
+      var bQ=document.createElement("button");
+      bQ.type="button";bQ.title="Quitar de esta carpeta";bQ.textContent="🗑";
+      bQ.onclick=function(){carpetaQuitar(nombre,m);pintarCarpetas()};
+      fila.appendChild(s);fila.appendChild(bQ);ul.appendChild(fila);
+    });
+    carp.appendChild(ul);L.appendChild(carp);
+  });
+  if($("carpetaCrear"))$("carpetaCrear").onclick=function(){
+    var inp=$("carpetaNueva"),nom=inp.value.trim();
+    if(!nom){inp.focus();return}
+    var c=carpetasLeer();
+    if(c[nom]){inp.value="";inp.placeholder="Esa carpeta ya existe";return}
+    c[nom]=[];carpetasGuardar(c);inp.value="";pintarCarpetas();
+  };
+}
+// Abrir selector de carpeta para un lugar del historial
+var carpetaTarget=null;
+function abrirCarpetaPara(lugar){
+  carpetaTarget=lugar;
+  var c=carpetasLeer(),nombres=Object.keys(c).sort();
+  var html='<p class="nota">Añadir <b>'+esc(lugar.n)+'</b> a:</p>';
+  if(!nombres.length){html+='<p class="nada">No hay carpetas. Crea una en la pestaña Carpetas.</p>';}
+  else{nombres.forEach(function(n){html+='<button class="irb" data-carp="'+esc(n)+'">📁 '+esc(n)+' ('+c[n].length+')</button>'})}
+  html+='<button class="irb" id="carpNuevaRapida">➕ Carpeta nueva…</button>';
+  $("aest").innerHTML=html;
+  document.querySelectorAll("#aest button[data-carp]").forEach(function(b){
+    b.onclick=function(){carpetaAgregar(this.dataset.carp,carpetaTarget);carpetaTarget=null;$("aest").textContent="Añadido a "+this.dataset.carp+".";pintarCarpetas()};});
+  if($("carpNuevaRapida"))$("carpNuevaRapida").onclick=function(){
+    var nom=prompt("Nombre de la carpeta nueva:");
+    if(nom){nom=nom.trim();if(nom){carpetaAgregar(nom,carpetaTarget);carpetaTarget=null;$("aest").textContent="Carpeta «"+nom+"» creada y lugar añadido.";pintarCarpetas()}}
+  };
 }
 
 $("anadirb").onclick=$("misTarjeta").onclick=abrirAnadir;
