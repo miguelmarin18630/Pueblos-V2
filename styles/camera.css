@@ -368,23 +368,25 @@ body.on.calibrando #bar {
 .res-cab {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 8px;
+    /* Layout robusto: nombre a la izquierda (trunca), botones a la derecha (fijos) */
 }
 
 .res-cab #mejor {
-    flex: 1 1 auto;
-    min-width: 80px;
+    flex: 1 1 0%;           /* ocupa el espacio restante, trunca si hace falta */
+    min-width: 0;           /* clave: permite que flex encoge el elemento */
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    font-size: 16px;
+    line-height: 1.2;
 }
 
 .res-acciones {
     display: flex;
     align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
+    gap: 4px;
+    flex: 0 0 auto;         /* nunca crece ni se encoge, siempre visible */
 }
 
 #cerrarVisor {
