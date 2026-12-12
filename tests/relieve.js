@@ -7,18 +7,18 @@
    - Comprueba que el motor usa el archivo antes que la red y que el
      service worker lo guarda
    Sale con código 1 si algo falla. */
-import fs from 'node:fs';
-import path from 'node:path';
-import zlib from 'node:zlib';
-import { fileURLToPath } from 'node:url';
-import * as Relief from '../scripts/modules/relief.js';
+'use strict';
 
-const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const fs = require('fs');
+const path = require('path');
+const zlib = require('zlib');
+
+const raiz = path.resolve(__dirname, '..');
 const fallos = [];
 const ok = (m) => console.log('  OK   ' + m);
 const mal = (m) => { console.log('  FALLO ' + m); fallos.push(m); };
 
-const appSrc = fs.readFileSync(path.join(raiz, 'scripts/app.js'), 'utf8');
+const app = fs.readFileSync(path.join(raiz, 'scripts', 'app.js'), 'utf8');
 const sw = fs.readFileSync(path.join(raiz, 'sw.js'), 'utf8');
 const html = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
 
@@ -35,7 +35,7 @@ try {
 }
 try {
   const crudo = zlib.inflateSync(bytes);
-  const hl = crudo.readUInt32LE(0, true);
+  const hl = crudo.readUInt32LE(0);
   cab = JSON.parse(crudo.toString('utf8', 4, 4 + hl));
   const base = 4 + hl;
   const total = cab.b.reduce((s, k) => s + k.r * k.c, 0);
@@ -89,8 +89,7 @@ else mal(sinCobertura + ' puntos de control quedan fuera de la malla');
 console.log('\nalturas conocidas');
 const altura = (la, lo) => {
   for (const k of bloques) {
-    const s = cab.s;
-    const fi = (k.n - la) / s - 0.5, fj = (lo - k.w) / s - 0.5;
+    const fi = (k.n - la) / cab.s - 0.5, fj = (lo - k.w) / cab.s - 0.5;
     if (fi < -0.5 || fj < -0.5 || fi > k.r - 0.5 || fj > k.c - 0.5) continue;
     const i = Math.min(Math.max(Math.floor(fi), 0), k.r - 2);
     const j = Math.min(Math.max(Math.floor(fj), 0), k.c - 2);
@@ -151,42 +150,25 @@ try {
   mal('no se pudo comparar con data/picos.js: ' + e.message);
 }
 
-// ---------- integración en la app (módulos ES) ----------
-console.log('\nintegración en la app (módulos ES)');
-const reliefSrc = fs.readFileSync(path.join(raiz, 'scripts/modules/relief.js'), 'utf8');
-const stateSrc = fs.readFileSync(path.join(raiz, 'scripts/modules/state.js'), 'utf8');
-
-if (/leerDatos\(["']data\/relieve\.bin["']/.test(appSrc) || /cargarRelieve/.test(reliefSrc)) ok('el motor descarga data/relieve.bin');
+// ---------- el motor lo usa ----------
+console.log('\nintegración en la app');
+if (/leerDatos\("data\/relieve\.bin"/.test(app)) ok('el motor descarga data/relieve.bin');
 else mal('el motor no descarga data/relieve.bin');
-if (/async function altitudes\(lats,\s*lons\)[\s\S]{0,400}elevLocal\(/.test(reliefSrc)) ok('las altitudes se leen del archivo antes que de la red');
+if (/async function altitudes\(lats,lons\)\{[\s\S]{0,400}elevLocal\(/.test(app)) ok('las altitudes se leen del archivo antes que de la red');
 else mal('altitudes() no usa el archivo incluido en primer lugar');
-if (/DEMLOC \? 1e9/.test(reliefSrc) || /libre\s*=\s*DEMLOC\s*\?\s*1e9/.test(reliefSrc)) ok('con el archivo no se respeta el cupo de Open-Meteo (panorama completo)');
+if (/libre=DEMLOC\?1e9/.test(app)) ok('con el archivo no se respeta el cupo de Open-Meteo (panorama completo)');
 else mal('el panorama sigue limitado por el cupo aunque haya archivo');
-if (!/await demLocalP/.test(reliefSrc)) ok('el archivo no bloquea el primer dibujo');
+if (!/await demLocalP/.test(app)) ok('el archivo no bloquea el primer dibujo');
 else mal('el arranque se queda esperando al archivo');
-if (/relieveListo/.test(reliefSrc) && /pan\s*=\s*null/.test(reliefSrc)) ok('al llegar el archivo se rehace el panorama');
+if (/relieveListo/.test(app) && /pan=null/.test(app)) ok('al llegar el archivo se rehace el panorama');
 else mal('no se rehace el panorama al llegar el archivo');
-if (/panGen\+\+/.test(reliefSrc) && /gen\s*!==\s*panGen/.test(reliefSrc)) ok('un panorama calculado con la red no pisa al que usa el archivo');
+if (/panGen\+\+/.test(app) && /gen!==panGen/.test(app)) ok('un panorama calculado con la red no pisa al que usa el archivo');
 else mal('el panorama viejo puede pisar al calculado con el archivo');
 if (/data\/relieve\.bin/.test(sw) && /'\.\/data\/relieve\.bin'/.test(sw) && /'\?v=' \+ VERSION_DATOS/.test(sw)) ok('el service worker guarda el archivo');
 else mal('el service worker no guarda data/relieve.bin');
 const vSw = /VERSION = 'v(\d+)'/.exec(sw), vHtml = [...html.matchAll(/\?v=(\d+)/g)].map((m) => m[1]);
 if (vSw && vHtml.length && vHtml.every((v) => v === vSw[1])) ok('versión unificada v' + vSw[1]);
 else mal('la versión del index.html y la del sw.js no coinciden');
-
-// Comprobar funciones exportadas clave
-if (typeof Relief.elevLocal === 'function') ok('elevLocal exportada en relief.js');
-else mal('elevLocal no exportada en relief.js');
-if (typeof Relief.altitudes === 'function') ok('altitudes exportada en relief.js');
-else mal('altitudes no exportada en relief.js');
-if (typeof Relief.cargarRelieve === 'function') ok('cargarRelieve exportada en relief.js');
-else mal('cargarRelieve no exportada en relief.js');
-if (typeof Relief.panVis === 'function') ok('panVis exportada en relief.js');
-else mal('panVis no exportada en relief.js');
-if (typeof Relief.relieveListo === 'function') ok('relieveListo exportada en relief.js');
-else mal('relieveListo no exportada en relief.js');
-if (typeof Relief.limpiarDemRed === 'function') ok('limpiarDemRed exportada en relief.js');
-else mal('limpiarDemRed no exportada en relief.js');
 
 console.log('\nRESULTADO: ' + (fallos.length ? fallos.length + ' fallo(s)' : 'todo bien'));
 process.exit(fallos.length ? 1 : 0);

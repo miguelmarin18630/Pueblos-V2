@@ -1,10 +1,10 @@
 'use strict';
 
-import http from 'node:http';
-import fs from 'node:fs/promises';
-import { createReadStream } from 'node:fs';
-import path from 'node:path';
-import { archivoPublico } from './tools/web-publica.js';
+const http = require('node:http');
+const fs = require('node:fs/promises');
+const { createReadStream } = require('node:fs');
+const path = require('node:path');
+const { archivoPublico } = require('./tools/web-publica');
 
 const tipos = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -23,7 +23,7 @@ const server = http.createServer(async (req, res) => {
     "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:", "worker-src 'self'", "frame-src 'self'", "object-src 'none'",
     "frame-ancestors 'self'", "base-uri 'self'", "form-action 'self'",
-    "connect-src 'self' https://api.open-meteo.com https://overpass.kumi.systems https://overpass-api.de",
+    "connect-src 'self' https://api.open-meteo.com https://overpass.private.coffee https://overpass-api.de",
   ].join('; '));
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405, { Allow: 'GET, HEAD' }).end();
@@ -33,7 +33,7 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     const nombre = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname.slice(1));
     if (!archivoPublico(nombre)) { res.writeHead(404).end(); return; }
-    const archivo = path.join(import.meta.dirname, nombre);
+    const archivo = path.join(__dirname, nombre);
     const stats = await fs.stat(archivo);
     if (!stats.isFile()) { res.writeHead(404).end(); return; }
     res.writeHead(200, {

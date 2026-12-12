@@ -1,14 +1,45 @@
 #!/usr/bin/env node
 /* Prueba del modelo de declinación magnética WMM2025 (sin navegador).
-   Usa el módulo declinacion.js directamente.
+   Extrae los coeficientes y wmmDecl() de scripts/app.js y compara con valores
+   de referencia calculados con la implementación oficial del WMM2025.
    Uso:  node tests/declinacion.js
    Sale con código 1 si alguna comprobación falla. */
+'use strict';
 
-import { wmmDecl } from '../scripts/modules/declination.js';
+const fs = require('fs');
+const path = require('path');
+
+const raiz = path.resolve(__dirname, '..');
+const src = fs.readFileSync(path.join(raiz, 'scripts', 'app.js'), 'utf8');
 
 const fallos = [];
 const ok = (m) => console.log('  OK   ' + m);
 const mal = (m) => { console.log('  FALLO ' + m); fallos.push(m); };
+
+function bloque(desde, hasta) {
+  const i = src.indexOf(desde);
+  if (i < 0) throw new Error('no encuentro "' + desde + '" en scripts/app.js');
+  const j = src.indexOf(hasta, i);
+  if (j < 0) throw new Error('no encuentro el final de "' + desde + '"');
+  return src.slice(i, j + hasta.length);
+}
+
+let codigo;
+try {
+  codigo = [
+    bloque('var WMM_G=[', '\n];'),
+    bloque('var WMM_H=[', '\n];'),
+    bloque('var WMM_DG=[', '\n];'),
+    bloque('var WMM_DH=[', '\n];'),
+    bloque('var wmmP=[]', '})();'),
+    bloque('function wmmDecl(', '\n}'),
+  ].join('\n');
+} catch (e) {
+  console.error(e.message);
+  process.exit(2);
+}
+
+const wmmDecl = new Function(codigo + '\nreturn wmmDecl;')();
 
 // Valores de referencia (NOAA WMM2025, redondeados a 0,01°)
 const casos = [

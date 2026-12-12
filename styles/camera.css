@@ -1139,7 +1139,7 @@ body.buscando #msg { display: none; }
     left: 50%;
     bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
     transform: translateX(-50%);
-    width: min(420px, calc(100% - 20px));
+    width: min(380px, calc(100% - 20px));
     padding: 14px;
     border: 1px solid var(--border-strong);
     border-radius: 16px;

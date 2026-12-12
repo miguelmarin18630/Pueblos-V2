@@ -1,9 +1,11 @@
-import { test, before, after } from 'node:test';
-import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
-import { readFile } from 'node:fs/promises';
-import { chromium } from 'playwright';
+'use strict';
+
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const { once } = require('node:events');
+const { readFile } = require('node:fs/promises');
+const { chromium } = require('playwright');
 
 let servidor, navegador, url;
 before(async () => {
@@ -36,14 +38,7 @@ async function escenario(opciones = {}) {
   });
   const pagina = await contexto.newPage();
   const errores = [];
-  const consola = [];
   pagina.on('pageerror', error => errores.push(error.message));
-  pagina.on('console', msg => {
-    consola.push(`[${msg.type()}] ${msg.text()}`);
-  });
-  pagina.on('requestfailed', req => {
-    consola.push('REQUEST FAILED: ' + req.url() + ' - ' + req.failure().errorText);
-  });
   await pagina.addInitScript(() => {
     const gps = navigator.geolocation;
     const get = gps.getCurrentPosition.bind(gps);
@@ -60,40 +55,17 @@ async function escenario(opciones = {}) {
     };
     localStorage.setItem('guiaVista', '1');
   });
-  await pagina.goto(url + '/', { waitUntil: 'domcontentloaded', timeout: 60000 });
-  try {
-    await pagina.waitForFunction(() => window.__motorListo === true, { timeout: 120000 });
-    console.log('  DEBUG: __motorListo became true!');
-  } catch (e) {
-    const logs = await pagina.evaluate(() => window.__motorListo);
-    console.log('  DEBUG: __motorListo =', logs);
-    const errs = await pagina.evaluate(() => { const e = document.getElementById('__falla'); return e ? e.textContent : 'no fallo'; });
-    console.log('  DEBUG: fallo element =', errs);
-    const scripts = await pagina.evaluate(() => Array.from(document.scripts).map(s => ({ src: s.src, type: s.type, defer: s.defer })));
-    console.log('  DEBUG: scripts =', JSON.stringify(scripts));
-    console.log('  DEBUG: console errors =', consola.join('; '));
-    throw e;
-  }
+  await pagina.goto(url + '/');
+  await pagina.waitForFunction(() => window.__motorListo === true);
   return { contexto, pagina, errores, externos };
 }
 
-test('la portada cabe y el buscador ofrece rumbo sin pedir sensores', { timeout: 120000 }, async () => {
+test('la portada cabe y el buscador ofrece rumbo sin pedir sensores', { timeout: 30000 }, async () => {
   const { contexto, pagina, errores } = await escenario({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
   try {
     assert.equal(await pagina.evaluate(() => document.documentElement.scrollWidth), 320);
     await pagina.locator('#buscarPortada').click();
-    await pagina.locator('#buscar').waitFor({ state: 'visible' });
-    // Wait for catalog to be ready (manual polling)
-    for (let i = 0; i < 60; i++) {
-      const ready = await pagina.evaluate(() => window.P && window.P.length > 1000);
-      if (ready) break;
-      await pagina.waitForTimeout(1000);
-    }
-    const catalogSize = await pagina.evaluate(() => window.P ? window.P.length : 0);
-    console.log('  DEBUG: catalog size =', catalogSize);
-    if (catalogSize === 0) throw new Error('Catálogo no cargó (window.P vacío)');
     await pagina.locator('#buscarOrigenCambiar').click();
-    await pagina.waitForTimeout(500);
     await pagina.locator('#buscarTexto').fill('Granada');
     await pagina.locator('#buscarLista .irb').filter({ hasText: /^● Granada$/ }).first().click();
     await pagina.locator('#buscarTexto').fill('Albolote');
@@ -112,18 +84,10 @@ test('la portada cabe y el buscador ofrece rumbo sin pedir sensores', { timeout:
   } finally { await contexto.close(); }
 });
 
-test('la flecha espera una brújula válida y salir cancela el seguimiento', { timeout: 120000 }, async () => {
+test('la flecha espera una brújula válida y salir cancela el seguimiento', { timeout: 30000 }, async () => {
   const { contexto, pagina, errores } = await escenario();
   try {
     await pagina.locator('#buscarPortada').click();
-    await pagina.locator('#buscar').waitFor({ state: 'visible' });
-    for (let i = 0; i < 60; i++) {
-      const ready = await pagina.evaluate(() => window.P && window.P.length > 1000);
-      if (ready) break;
-      await pagina.waitForTimeout(1000);
-    }
-    const catalogSize = await pagina.evaluate(() => window.P ? window.P.length : 0);
-    if (catalogSize === 0) throw new Error('Catálogo no cargó (window.P vacío)');
     await pagina.locator('#buscarTexto').fill('Albolote');
     await pagina.locator('#buscarLista .irb').filter({ hasText: /Albolote/ }).first().click();
     await pagina.locator('#buscarVisor').click();
@@ -145,20 +109,12 @@ test('la flecha espera una brújula válida y salir cancela el seguimiento', { t
 test('descarga sin conexión y guía incrustada, con caché de otras apps intacta', { timeout: 45000 }, async () => {
   const { contexto, pagina, errores, externos } = await escenario();
   try {
-    for (let i = 0; i < 30; i++) {
-      const sw = await pagina.evaluate(() => !!navigator.serviceWorker.controller);
-      if (sw) break;
-      await pagina.waitForTimeout(1000);
-    }
+    await pagina.waitForFunction(() => !!navigator.serviceWorker.controller);
     assert.equal(await pagina.request.get(url + '/MANUAL_CONTINUACION.md').then(r => r.status()), 404);
     await pagina.evaluate(() => caches.open('otra-aplicacion'));
     await pagina.locator('#offlinePortada').click();
     await pagina.locator('#offlineDescargar').click();
-    for (let i = 0; i < 30; i++) {
-      const done = await pagina.evaluate(() => document.querySelector('#offlineProgreso')?.value === '3');
-      if (done) break;
-      await pagina.waitForTimeout(1000);
-    }
+    await pagina.waitForFunction(() => document.querySelector('#offlineProgreso').value === 3);
     await contexto.setOffline(true);
     await pagina.reload();
     await pagina.locator('#vconsejos').click();
@@ -170,7 +126,7 @@ test('descarga sin conexión y guía incrustada, con caché de otras apps intact
   } finally { await contexto.close(); }
 });
 
-test('los lugares importados se guardan y la última ubicación se puede borrar', { timeout: 120000 }, async () => {
+test('los lugares importados se guardan y la última ubicación se puede borrar', { timeout: 30000 }, async () => {
   const { contexto, pagina, errores } = await escenario();
   try {
     await pagina.locator('#misTarjeta').click();

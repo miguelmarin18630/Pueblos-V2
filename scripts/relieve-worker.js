@@ -1,4 +1,4 @@
-importScripts("relieve.js?v=75");
+importScripts("relieve.js?v=74");
 
 self.onmessage = async ({ data }) => {
     try {

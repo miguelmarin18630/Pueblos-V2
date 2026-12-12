@@ -202,111 +202,49 @@ body:not(.on) main {
     .hero-copy, .explorar-card { overflow-wrap: anywhere; }
 }
 
-/* UX4: Modo oscuro para la portada (prefers-color-scheme: dark) */
+/* UX4: Modo oscuro para la portada */
 @media (prefers-color-scheme: dark) {
     body:not(.on) {
         --pine: #4ade80;
         --olive: #86efac;
-        --paper: #1a1a1a;
+        --paper: #1e1e1e;
         --bg: #0f0f0f;
         --surface: #1a1a1a;
         --surface-glass: #1a1a1a;
         --surface-elevated: #262626;
-        --border: #333333;
-        --border-strong: #525252;
+        --border: #333;
+        --border-strong: #444;
         --text: #fafafa;
         --text-soft: #d4d4d4;
         --text-muted: #a3a3a3;
         --amber: #4ade80;
         --amber-bright: #86efac;
     }
-    .site-header {
-        border-bottom-color: var(--border);
-    }
-    .site-header button:hover,
-    .site-header .nav-offline {
-        background: var(--surface);
-    }
-    .site-header .nav-offline {
-        border-color: var(--border);
-    }
-    .hero-figure {
-        background: #1a2e1f;
-    }
-    .hero-figure::after {
-        background: linear-gradient(0deg, #0f1a12e6, transparent 38%);
-    }
-    .hero-caption {
-        background: #0f1a12e6;
-        border-color: #fff3;
-        color: #fff;
-    }
-    .explorar-card {
-        background: var(--paper);
-    }
-    .explorar-card:hover {
-        border-color: var(--olive);
-        background: #1a2e1f;
-    }
-    .card-symbol {
-        color: var(--pine);
-        background: #1a2e1f;
-    }
-    .card-arrow {
-        color: var(--olive);
-    }
-    #faltan {
-        border-top-color: var(--border);
-    }
-    .site-footer {
-        border-top-color: var(--border);
-    }
-    .site-footer a {
-        color: var(--text-soft);
-    }
-    .btn-primary {
-        color: #000;
-        background: var(--pine);
-        border-color: var(--pine);
-    }
-    .btn-primary:hover {
-        background: #22c55e;
-    }
-    .btn-secondary {
-        color: var(--pine);
-        background: transparent;
-    }
-    .btn-secondary:hover {
-        background: var(--surface);
-    }
-    #hero h1 {
-        color: var(--pine);
-    }
-    #hero h1 em {
-        color: var(--olive);
-    }
-    .hero-kicker {
-        color: var(--olive);
-    }
-    .hero-sub {
-        color: var(--text-soft);
-    }
-    .extras-cab h2 {
-        color: var(--pine);
-    }
-    #cnt {
-        color: var(--text-muted);
-    }
-    .explorar-card strong {
-        color: var(--pine);
-    }
-    .explorar-card small {
-        color: var(--text-muted);
-    }
-    #faltan summary {
-        color: var(--pine);
-    }
-    .faltan-btns button {
-        color: var(--text);
-    }
+    .site-header { border-bottom-color: var(--border); }
+    .site-header button:hover, .site-header .nav-offline { background: var(--surface); }
+    .site-header .nav-offline { border-color: var(--border); }
+    .hero-figure { background: #1a2e1f; }
+    .hero-figure::after { background: linear-gradient(0deg, #0f1a12e6, transparent 38%); }
+    .hero-caption { background: #0f1a12e6; border-color: #fff3; color: #fff; }
+    .explorar-card { background: var(--paper); }
+    .explorar-card:hover { border-color: var(--olive); background: #1a2e1f; }
+    .card-symbol { color: var(--pine); background: #1a2e1f; }
+    .card-arrow { color: var(--olive); }
+    #faltan { border-top-color: var(--border); }
+    .site-footer { border-top-color: var(--border); }
+    .site-footer a { color: var(--text-soft); }
+    .btn-primary { color: #000; background: var(--pine); border-color: var(--pine); }
+    .btn-primary:hover { background: #22c55e; }
+    .btn-secondary { color: var(--pine); background: transparent; }
+    .btn-secondary:hover { background: var(--surface); }
+    #hero h1 { color: var(--pine); }
+    #hero h1 em { color: var(--olive); }
+    .hero-kicker { color: var(--olive); }
+    .hero-sub { color: var(--text-soft); }
+    .extras-cab h2 { color: var(--pine); }
+    #cnt { color: var(--text-muted); }
+    .explorar-card strong { color: var(--pine); }
+    .explorar-card small { color: var(--text-muted); }
+    #faltan summary { color: var(--pine); }
+    .faltan-btns button { color: var(--text); }
 }

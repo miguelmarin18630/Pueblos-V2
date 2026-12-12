@@ -37,12 +37,12 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="¿Qué pueblo?">
 
-<link rel="stylesheet" href="styles/base.css?v=75">
-<link rel="stylesheet" href="styles/portada.css?v=75">
-<link rel="stylesheet" href="styles/layout.css?v=75">
-<link rel="stylesheet" href="styles/camera.css?v=75">
-<link rel="stylesheet" href="styles/ayuda.css?v=75">
-<link rel="stylesheet" href="styles/interfaz.css?v=75">
+<link rel="stylesheet" href="styles/base.css?v=74">
+<link rel="stylesheet" href="styles/portada.css?v=74">
+<link rel="stylesheet" href="styles/layout.css?v=74">
+<link rel="stylesheet" href="styles/camera.css?v=74">
+<link rel="stylesheet" href="styles/ayuda.css?v=74">
+<link rel="stylesheet" href="styles/interfaz.css?v=74">
 </head>
 <body>
 
@@ -544,12 +544,42 @@
     <p>Esta app necesita JavaScript para usar la cámara, el GPS y la brújula.</p>
 </noscript>
 
-<script type="module" src="scripts/arranque.js?v=75"></script>
+<script>
+window.__motorListo = false;
+window.__motorCargado = false;
+window.__errorMotor = [];
+window.addEventListener('error', function (e) {
+  window.__errorMotor.push((e.message || '') + ' @ ' + (e.filename || '') + ':' + (e.lineno || ''));
+});
+window.addEventListener('unhandledrejection', function (e) {
+  window.__errorMotor.push('promesa: ' + ((e.reason && e.reason.message) || e.reason));
+});
+function __comprobarMotor() {
+  if (window.__motorListo) return;
+  var aviso = document.getElementById('__falla');
+  if (!aviso) {
+    aviso = document.createElement('div');
+    aviso.id = '__falla';
+    aviso.setAttribute('role', 'alert');
+    document.body.appendChild(aviso);
+  }
+  var titulo = document.createElement('strong');
+  titulo.textContent = window.__motorCargado ? 'El visor encontró un problema.' : 'No se pudo cargar el visor.';
+  var detalle = document.createElement('small');
+  detalle.textContent = window.__errorMotor[0] || 'Comprueba la conexión e inténtalo otra vez.';
+  var boton = document.createElement('button');
+  boton.type = 'button';
+  boton.textContent = 'Recargar';
+  boton.onclick = function () { location.reload(); };
+  aviso.replaceChildren(titulo, detalle, boton);
+}
+setTimeout(__comprobarMotor, 9000);
+</script>
 
-<script type="module" defer src="scripts/ubicacion.js?v=75"></script>
-<script type="module" defer src="scripts/red.js?v=75"></script>
-<script type="module" defer src="scripts/relieve.js?v=75"></script>
-<script type="module" defer src="scripts/app.js?v=75"></script>
+<script defer src="scripts/ubicacion.js?v=74"></script>
+<script defer src="scripts/red.js?v=74"></script>
+<script defer src="scripts/relieve.js?v=74"></script>
+<script defer src="scripts/app.js?v=74"></script>
 
 <!-- ================= Diálogo de búsqueda ================= -->
 <div id="buscar" role="dialog" aria-modal="true" aria-labelledby="buscarT" style="display:none;">
