@@ -426,7 +426,8 @@ function pintarYa(){
       var k=dst(pe.latitude,pe.longitude,p[1],p[2]),d=dif(brg(pe.latitude,pe.longitude,p[1],p[2]),hdc),t=p[3]||"city",dv=0,inV=true;
       if(pan){var elC=elevC[p[1].toFixed(4)+","+p[2].toFixed(4)];if(typeof elC==="number"){var el=Math.atan2(elC+10-pan.H0-Math.pow(k*1000,2)*CURVATURA,k*1000)/R;dv=Math.abs(el-pitF);if(dv>vMaxP)inV=false}}
       var sc=Math.sqrt(d*d+0.35*dv*dv)+Math.min(k,40)*0.02;
-      return{t:t,n:p[0],la:p[1],lo:p[2],d:d,k:k,dv:dv,sc:sc,inV:inV};
+      // p = [lat, lon, nombre, tipo] → n=p[2] (nombre), la=p[0], lo=p[1], t=p[3]
+      return{t:t,n:p[2],la:p[0],lo:p[1],d:d,k:k,dv:dv,sc:sc,inV:inV};
     })
       .filter(function(p){return p.inV&&p.d<=tol&&p.k>0.5&&p.k<=alcance&&(verAldeas||(p.t!=="hamlet"&&p.t!=="isolated_dwelling"))&&!((p.t==="hamlet"||p.t==="isolated_dwelling")&&p.k>12)})
       .sort(cmpMira).slice(0,modoCoche?4:8);
@@ -453,7 +454,8 @@ function pintarYa(){
   // El aviso depende del pueblo mostrado (o de un fallo global reciente), no de la última consulta suelta
   var sinRel=usarRelieve?(vis?(panVis(vis)===null&&sinRelK[clave(vis)]===true):(!pan&&Date.now()<bloqRel)):false;
   var tipoVis=vis?(vis.t==="city"?"Ciudad":vis.t==="town"?"Villa":vis.t==="hamlet"?"Aldea":vis.t==="isolated_dwelling"?"Caserío":"Pueblo"):"";
-  $("mejor").textContent=vis?vis.n:"—";
+  var nombreVis=vis?(vis.n||vis[0]||"?"):"—"; // fallback por si la estructura cambia
+  $("mejor").textContent=nombreVis;
   $("mejor").style.color=vis?colorDe(vis):"";
   $("mejor").style.fontSize=Math.round(vis?Math.min(26,(SZ[vis.t]||30)*0.75):24)+"px";
   $("lista").innerHTML=vis?'<div class="it"><span><b style="color:'+colorDe(vis)+'">●</b> '+tipoVis+'</span><span>'+(vis.k<10?vis.k.toFixed(1):Math.round(vis.k))+' km · ±'+vis.d.toFixed(1)+'°</span></div>':"";
