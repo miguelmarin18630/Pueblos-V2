@@ -512,6 +512,20 @@ body.on #estado {
     color: #090d12;
     font-weight: 800;
 }
+.calopt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--txt2);
+    cursor: pointer;
+}
+.calopt input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--amber);
+}
 
 .fila2 {
     display: grid;

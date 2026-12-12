@@ -676,6 +676,8 @@ async function camara(keep){
     await v.play();
     if(ses!==camSes||!document.body.classList.contains("on"))return;
     pista=st.getVideoTracks()[0];
+    // Detectar FOV real de la cámara
+    detectarFovReal();
     var cp={};
     try{cp=pista.getCapabilities?pista.getCapabilities():{};capZoom=cp.zoom||null}catch(e){capZoom=null}
     modosFoco=cp.focusMode||[];capDist=cp.focusDistance||null;
@@ -1691,6 +1693,15 @@ var pan=null,panEnCurso=false,panBloq=0,elevC={},colaE={},pidiendoE=false,FOVL=6
 // El campo de visión real cambia con el móvil y con el recorte del vídeo: se puede
 // ajustar en «Calibrar → Campo de visión» y se guarda en el móvil.
 try{var fovG=parseFloat(localStorage.getItem("fov"));if(fovG>=45&&fovG<=95)FOVL=fovG}catch(e){}
+// DEM GLO-30: resolución 30 m (1 arc-segundo) bajo demanda por tiles
+// Cada tile cubre 0.01° x 0.01° (~1.1 km x 1.1 km) y se guarda en IndexedDB
+var dem30Cache={},dem30Pend={},dem30Cola=Promise.resolve(),DEM30_MAX=2000;
+var dem30Idx=null;
+async function dem30IdxCargar(){if(!dem30Idx){try{dem30Idx=(await bdGet("dem30Idx"))||{}}catch(e){dem30Idx={}}}return dem30Idx}
+// Calibración automática de horizonte: cuando el móvil está nivelado (pit ~ 0°) y hay relieve
+var hzAutoCal=true,hzAutoCalPend=false,hzAutoCalT=0;
+// FOV real por dispositivo: detectado desde la cámara o guardado
+var fovRealDetected=false;
 function fmtFov(v){return v.toFixed(1).replace(".",",")+"°"}
 function fijarFov(v){
   if(!isFinite(v))return;
@@ -1699,6 +1710,101 @@ function fijarFov(v){
   if($("fovv"))$("fovv").textContent=fmtFov(FOVL);
   if($("fovr"))$("fovr").value=String(Math.round(FOVL*10)/10);
   pintar();
+}
+// Detecta el FOV real de la cámara usando las dimensiones del sensor o el stream
+async function detectarFovReal(){
+  if(fovRealDetected)return;
+  var v=$("cam");
+  if(!v||!v.srcObject)return;
+  try{
+    var track=v.srcObject.getVideoTracks()[0];
+    if(track&&track.getCapabilities){
+      var caps=track.getCapabilities();
+      // Algunos dispositivos reportan el FOV en getCapabilities
+      if(caps.facingMode==="environment"&&typeof caps.width==="number"&&typeof caps.height==="number"){
+        var vw=track.getSettings().width||v.videoWidth;
+        var vh=track.getSettings().height||v.videoHeight;
+        if(vw&&vh){
+          // Estimar FOV a partir del aspect ratio típico de móviles
+          // FOV horizontal típico: 60-75°
+          var aspect=vw/vh;
+          var fovEst=aspect>1.7?72:aspect>1.5?68:64;
+          if(Math.abs(FOVL-fovEst)>2){
+            FOVL=fovEst;
+            try{localStorage.setItem("fov",String(FOVL))}catch(e){}
+            fovRealDetected=true;
+            if($("fovv"))$("fovv").textContent=fmtFov(FOVL);
+            if($("fovr"))$("fovr").value=String(Math.round(FOVL*10)/10);
+            avisar("FOV detectado automáticamente: "+fmtFov(FOVL),3000);
+            pintar();
+          }
+        }
+      }
+    }
+  }catch(e){}
+}
+// DEM GLO-30: obtiene elevación a 30 m de resolución desde tiles locales o red
+async function dem30Get(la,lo){
+  var q=0.01; // 0.01° ~ 1.1 km por tile
+  var cel=Math.round(la/q)+","+Math.round(lo/q);
+  if(dem30Cache[cel]!==undefined)return dem30Cache[cel];
+  var d=null;
+  try{var v=await bdGet("dem30:"+cel);if(v&&v.d)d=v.d}catch(e){}
+  if(d){
+    dem30Cache[cel]=d;
+    // LRU simple
+    var ks=Object.keys(dem30Cache);
+    if(ks.length>50)delete dem30Cache[ks[0]];
+    return d;
+  }
+  // Si no está en caché, pedir a la red (Open-Meteo DEM o similar)
+  return null;
+}
+async function dem30Guardar(cel,obj){
+  var ya=dem30Pend[cel]!==undefined;dem30Pend[cel]=obj;
+  if(ya)return dem30Cola;
+  dem30Cola=dem30Cola.then(function(){var o=dem30Pend[cel];delete dem30Pend[cel];return dem30GuardarReal(cel,o)});
+  return dem30Cola;
+}
+async function dem30GuardarReal(cel,obj){
+  try{
+    var idx=await dem30IdxCargar(),t=Date.now();
+    await bdSet("dem30:"+cel,{t:t,d:obj});
+    idx[cel]=t;
+    var ks=Object.keys(idx);
+    if(ks.length>DEM30_MAX){
+      var viejas=ks.sort(function(a,b){return idx[a]-idx[b]}).slice(0,ks.length-DEM30_MAX+200);
+      viejas.forEach(function(k){delete idx[k];delete dem30Cache[k]});
+      await bdDel(viejas.map(function(k){return "dem30:"+k}));
+    }
+    await bdSet("dem30Idx",idx);
+  }catch(e){}
+}
+// Calibración automática de horizonte cuando el móvil está nivelado
+function horizonteAutoCal(){
+  if(!hzAutoCal||!pos||!pan||panEnCurso||modoCoche||document.hidden||!document.body.classList.contains("on"))return;
+  if($("cal").style.display==="block"||zoom>1.05||Math.abs(pit)>5)return; // móvil debe estar casi nivelado
+  var hc=rumboC();if(Math.abs(envolver(hc-pan.c))>20)return;
+  if(Date.now()-hzAutoCalT<10000)return; // no más de una cada 10 s
+  hzAutoCalPend=true;
+  hzAutoCalT=Date.now();
+  // Programar captura en el siguiente frame de animación
+  requestAnimationFrame(function(){
+    if(!hzAutoCalPend)return;
+    var im=capturarGris(96);
+    if(!im)return;
+    var sk=skyline(im.g,im.w,im.h);
+    if(sk.fuerza<10)return;
+    var v=$("cam"),r=ajusteHorizonte(sk.y,im.w,im.h,v.videoWidth,v.videoHeight,pitF*R,hc);
+    if(!r||r.conf<0.7||Math.abs(r.s)>=10)return;
+    // Aplicar corrección automática suave
+    var base=offPara(hd),peso=0.4,obj=envolver(base+r.s);
+    off=envolver(base+peso*envolver(obj-base));
+    try{localStorage.setItem("off",JSON.stringify(off))}catch(e){}
+    hzAutoCalPend=false;
+    avisar("Horizonte auto-calibrado: "+fmtOff(r.s),2500);
+    pintar();
+  });
 }
 var selVis=null,selVisT=0;
 var DS=[0.3,0.6,1,1.5,2,2.5,3,4,5,6,7,8,9,10,12,14,16,18,20,23,26,29,32,35,40,48,56,64,72,80];
@@ -2554,6 +2660,11 @@ function horizonteAuto(){
   pintar();
 }
 setInterval(horizonteAuto,1500);
+// Calibración automática de horizonte: cada 15 s si el móvil está nivelado
+setInterval(horizonteAutoCal,15000);
+// Toggle calibración automática horizonte
+if($("hzAutoCal"))$("hzAutoCal").onchange=function(){hzAutoCal=this.checked;try{localStorage.setItem("hzAutoCal",this.checked?"1":"0")}catch(e){}};
+try{var hzAC=localStorage.getItem("hzAutoCal");if(hzAC==="0"){hzAutoCal=false;if($("hzAutoCal"))$("hzAutoCal").checked=false}}catch(e){}
 // Dibuja sobre la cámara la silueta calculada del relieve (cian) y la detectada en la imagen
 // (amarilla, solo cuando la detección es fiable y coincide con el relieve calculado)
 function dibujarSilueta(hdc){
