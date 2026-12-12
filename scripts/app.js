@@ -1542,6 +1542,13 @@ function mostrarToque(x,html){
 var toqueY=0;
 function identificarToque(x,y){
   clearTimeout(tTap);tapPico=null;
+  // Comprobaciones de precisión antes de identificar
+  if(typeof prec==="number"&&isFinite(prec)&&prec>3){
+    tapSel=null;mostrarToque(x,'<span style="color:#fbbf24">🧭</span> Brújula sin calibrar (precisión '+Math.round(prec)+'°). <a href="#" onclick="document.getElementById(\'calbtn\').click();return false">Calibra la brújula</a> para identificar.');tTap=setTimeout(finToque,8000);return}
+  if(!DEMLOC){
+    tapSel=null;mostrarToque(x,'<span style="color:#fbbf24">⏳</span> Cargando relieve… Espera a que termine para identificar con precisión.');tTap=setTimeout(finToque,5000);return}
+  if(pos&&typeof pos.accuracy==="number"&&pos.accuracy>30){
+    tapSel=null;mostrarToque(x,'<span style="color:#fbbf24">📍</span> GPS poco preciso (±'+Math.round(pos.accuracy)+' m). Espera señal mejor o elige pueblo en Buscar.');tTap=setTimeout(finToque,6000);return}
   var W=innerWidth,H=innerHeight,f=fEff(),best=null,i,p;
   toqueY=y;
   if(pit<-40||pit>(verPicos?55:30)){tapSel=null;mostrarToque(x,verPicos?"Baja un poco el móvil":"Apunta hacia el horizonte");tTap=setTimeout(finToque,3000);return}
