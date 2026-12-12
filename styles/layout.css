@@ -899,3 +899,38 @@ body.on #estado {
     border: 1px solid rgba(248,113,113,0.4);
     color: #fecaca;
 }
+
+/* Botones de acción en visorResultado */
+.res-acciones {
+    display: flex;
+    gap: 6px;
+    margin-left: 8px;
+}
+.res-acciones button {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    background: rgba(255,255,255,.08);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    cursor: pointer;
+}
+.res-acciones button:hover {background: rgba(255,255,255,.14)}
+.res-acciones button:active {background: rgba(255,255,255,.2)}
+.res-acciones button[hidden] {display: none}
+
+/* Diálogo Perfil de relieve */
+#perfil {position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.7)}
+#perfil[hidden] {display: none}
+#perfil .caja {width: 95%; max-width: 760px; max-height: 90vh; background: var(--panel); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column}
+.perfil-cab {display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border)}
+.perfil-cab h2 {margin: 0; font-size: 16px; color: var(--amber)}
+.perfil-cab button {width: 36px; height: 36px; border-radius: 10px; background: rgba(255,255,255,.1); border: 1px solid var(--border); color: var(--text); font-size: 18px; cursor: pointer}
+#perfilCanvas {width: 100%; height: 220px; background: rgba(0,0,0,.3); display: block}
+.perfil-detalles {padding: 10px 16px; font-size: 12px; color: var(--text-muted); border-top: 1px solid var(--border)}
+#perfilInfo {margin: 12px 16px 4px; font-size: 13px; color: var(--text)}
+#perfilInfo b {color: var(--amber)}

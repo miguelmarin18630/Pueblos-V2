@@ -143,9 +143,17 @@
     <section id="visorResultado" aria-label="Lugar identificado">
         <div class="res-cab">
             <div id="mejor" aria-live="polite" aria-atomic="true"></div>
-            <button id="ajustarRapido" type="button" title="Ajustar puntería si el nombre está desplazado" aria-label="Ajustar brújula">
-                <span aria-hidden="true">🎯</span><span>Ajustar</span>
-            </button>
+            <div class="res-acciones">
+                <button id="ajustarRapido" type="button" title="Ajustar puntería si el nombre está desplazado" aria-label="Ajustar brújula">
+                    <span aria-hidden="true">🎯</span><span>Ajustar</span>
+                </button>
+                <button id="compartirDestino" type="button" title="Compartir este destino" aria-label="Compartir destino" hidden>
+                    <span aria-hidden="true">🔗</span><span>Compartir</span>
+                </button>
+                <button id="perfilRelieve" type="button" title="Ver perfil de relieve hacia este destino" aria-label="Perfil de relieve" hidden>
+                    <span aria-hidden="true">📈</span><span>Perfil</span>
+                </button>
+            </div>
         </div>
         <div id="lista"></div>
         <div id="msg" role="status"></div>
@@ -154,6 +162,19 @@
         <button id="camAbrirChrome" type="button" hidden>🌐 Abrir en Chrome</button>
         <div id="info"></div>
     </section>
+
+    <!-- Perfil de relieve interactivo -->
+    <div id="perfil" role="dialog" aria-modal="true" aria-labelledby="perfilT" hidden>
+        <div class="caja">
+            <div class="perfil-cab">
+                <h2 id="perfilT">📈 Perfil de relieve</h2>
+                <button id="perfilCerrar" type="button" aria-label="Cerrar perfil">✕</button>
+            </div>
+            <p class="nota" id="perfilInfo">Calculando perfil...</p>
+            <canvas id="perfilCanvas" aria-label="Gráfico de elevación"></canvas>
+            <div id="perfilDetalles" class="perfil-detalles"></div>
+        </div>
+    </div>
 
     <section id="extras" aria-labelledby="explorarTitulo">
         <div class="extras-cab">

@@ -481,7 +481,171 @@ function pintarYa(){
   dibujarSilueta(hdc);
   if(invActivo)pintarInv();
   if(ochoActivo)actOcho();
+  actualizarBotonesDestino();
 }
+// Actualiza visibilidad de botones Compartir y Perfil según haya destino
+function actualizarBotonesDestino(){
+  var hay=!!(selVis||tapSel||tapPico||(invActivo&&invDest));
+  if($("compartirDestino"))$("compartirDestino").hidden=!hay;
+  if($("perfilRelieve"))$("perfilRelieve").hidden=!hay;
+}
+// ---- Compartir destino ----
+function obtenerDestinoActual(){
+  return selVis||tapSel||tapPico||(invActivo&&invDest)||null;
+}
+function urlDestino(dest){
+  if(!dest)return location.href;
+  var base=location.origin+location.pathname.replace(/\/+$/,"");
+  return base+"?dest="+encodeURIComponent(JSON.stringify({n:dest.n,la:dest.la,lo:dest.lo,t:dest.t||"hamlet",pk:!!dest.pk,e:dest.e||null}));
+}
+function compartirDestino(){
+  var dest=obtenerDestinoActual();
+  if(!dest){avisar("No hay destino para compartir",2500);return}
+  var url=urlDestino(dest);
+  var txt=dest.n+(dest.pk?" (pico)":"")+" · "+(dest.k?dest.k.toFixed(1)+" km":"")+"\n"+url;
+  if(navigator.share&&navigator.canShare({text:txt,url:url})){
+    navigator.share({title:dest.n,text:txt,url:url}).catch(function(e){if(e.name!=="AbortError")fallbackShare(url,txt)});
+  }else{
+    fallbackShare(url,txt);
+  }
+}
+function fallbackShare(url,txt){
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(txt).then(function(){
+      avisar("Enlace copiado al portapapeles",2500);
+    }).catch(function(){prompt("Copia este enlace:",url)});
+  }else{
+    prompt("Copia este enlace:",url);
+  }
+}
+// ---- Perfil de relieve interactivo ----
+var perfilDest=null;
+function abrirPerfil(dest){
+  perfilDest=dest||obtenerDestinoActual();
+  if(!perfilDest){avisar("No hay destino para el perfil",2500);return}
+  if(!pos){avisar("Necesitas ubicación GPS para el perfil",3000);return}
+  $("perfil").hidden=false;
+  $("perfilInfo").textContent="Calculando perfil hacia "+perfilDest.n+"...";
+  $("perfilDetalles").innerHTML="";
+  // Calcular perfil en background
+  setTimeout(function(){calcularPerfil()},50);
+}
+function cerrarPerfil(){
+  $("perfil").hidden=true;
+  perfilDest=null;
+}
+async function calcularPerfil(){
+  if(!perfilDest||!pos)return;
+  var la1=pos.latitude,lo1=pos.longitude,la2=perfilDest.la,lo2=perfilDest.lo;
+  var dist=dst(la1,lo1,la2,lo2);
+  if(dist<0.1){$("perfilInfo").textContent="Destino demasiado cerca para perfil";return}
+  // Muestras cada ~200 m a lo largo de la línea
+  var n=Math.min(100,Math.max(20,Math.round(dist*1000/200)));
+  var puntos=[],lats=[],lons=[];
+  for(var i=0;i<=n;i++){
+    var t=i/n;
+    var la=la1+t*(la2-la1),lo=lo1+t*(lo2-lo1);
+    puntos.push({la:la,lo:lo,d:dist*t});
+    lats.push(la.toFixed(5));lons.push(lo.toFixed(5));
+  }
+  // Obtener elevaciones: primero del relieve local (pan/DEM), luego red
+  var elevaciones=[];
+  var usenPan=pan&&usarRelieve&&DEMLOC;
+  if(usenPan){
+    // Usar panVis para cada punto (rápido, offline)
+    for(var i=0;i<puntos.length;i++){
+      var p=puntos[i];
+      var e=elevLocal(p.la,p.lo);
+      elevaciones.push(e!==null?e:NaN);
+    }
+  }else{
+    // Pedir a Open-Meteo en tandas
+    var CHUNK=50;
+    for(var i=0;i<lats.length;i+=CHUNK){
+      var al=await altitudes(lats.slice(i,i+CHUNK),lons.slice(i,i+CHUNK));
+      if(al&&al.h)elevaciones.push(...al.h);
+      else elevaciones.push(...new Array(Math.min(CHUNK,lats.length-i)).fill(NaN));
+    }
+  }
+  // Rellenar NaN con interpolación
+  var ultimo=null;
+  for(var i=0;i<elevaciones.length;i++){
+    if(!isNaN(elevaciones[i])){ultimo=elevaciones[i];continue}
+    if(ultimo!==null){
+      var j=i+1;while(j<elevaciones.length&&isNaN(elevaciones[j]))j++;
+      if(j<elevaciones.length){
+        var ini=ultimo,fin=elevaciones[j];
+        for(var k=i;k<j;k++)elevaciones[k]=ini+(fin-ini)*(k-i+1)/(j-i+1);
+      }else{elevaciones[i]=ultimo}
+    }
+  }
+  // Dibujar canvas
+  dibujarPerfil(puntos,elevaciones,dist,perfilDest);
+}
+function dibujarPerfil(puntos,elev,dist,dest){
+  var cv=$("perfilCanvas"),ctx=cv.getContext("2d");
+  var dpr=Math.min(2,window.devicePixelRatio||1);
+  var W=Math.min(innerWidth-32,700),H=220;
+  cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+"px";cv.style.height=H+"px";
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,W,H);
+  // Encontrar min/max elevación
+  var vals=elev.filter(function(v){return isFinite(v)});
+  if(!vals.length){$("perfilInfo").textContent="No hay datos de elevación";return}
+  var min=Math.min(...vals),max=Math.max(...vals);
+  var rango=max-min||100;
+  var margen=Math.max(20,rango*0.1);
+  min-=margen;max+=margen;
+  var x0=50,x1=W-20,y0=H-30,y1=20;
+  // Ejes
+  ctx.strokeStyle="rgba(255,255,255,.3)";
+  ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y0);ctx.stroke(); // X
+  ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x0,y1);ctx.stroke(); // Y
+  // Etiquetas Y
+  ctx.fillStyle="rgba(255,255,255,.7)";ctx.font="11px system-ui";ctx.textAlign="right";ctx.textBaseline="middle";
+  for(var i=0;i<=4;i++){
+    var v=min+(max-min)*i/4,y=y0-(y0-y1)*i/4;
+    ctx.fillText(Math.round(v)+" m",x0-6,y);
+  }
+  // Etiquetas X
+  ctx.textAlign="center";ctx.textBaseline="top";
+  for(var i=0;i<=5;i++){
+    var d=dist*i/5,x=x0+(x1-x0)*i/5;
+    ctx.fillText((d<1?Math.round(d*1000)+" m":d.toFixed(1)+" km"),x,y0+4);
+  }
+  // Perfil
+  ctx.strokeStyle="#34d399";ctx.lineWidth=2;ctx.lineJoin="round";ctx.lineCap="round";
+  ctx.beginPath();
+  var dibujado=false;
+  for(var i=0;i<puntos.length;i++){
+    if(!isFinite(elev[i])){dibujado=false;continue}
+    var x=x0+(x1-x0)*puntos[i].d/dist;
+    var y=y0-(y0-y1)*(elev[i]-min)/(max-min);
+    if(dibujado)ctx.lineTo(x,y);else{ctx.moveTo(x,y);dibujado=true}
+  }
+  ctx.stroke();
+  // Punto actual (origen)
+  ctx.fillStyle="#fb7185";ctx.beginPath();ctx.arc(x0,y0-(y0-y1)*(elev[0]-min)/(max-min),5,0,2*Math.PI);ctx.fill();
+  // Punto destino
+  var xe=x1,ye=y0-(y0-y1)*(elev[elev.length-1]-min)/(max-min);
+  ctx.fillStyle=dest.pk?"#34d399":colorDe({t:dest.t||"hamlet"});
+  ctx.beginPath();ctx.arc(xe,ye,6,0,2*Math.PI);ctx.fill();
+  // Detalles
+  var denivel=Math.round(elev[elev.length-1]-elev[0]);
+  var pendienteMax=0;
+  for(var i=1;i<elev.length;i++){
+    if(isFinite(elev[i])&&isFinite(elev[i-1])){
+      var dx=(puntos[i].d-puntos[i-1].d)*1000,dy=elev[i]-elev[i-1];
+      if(dx>0)pendienteMax=Math.max(pendienteMax,Math.abs(dy/dx)*100);
+    }
+  }
+  $("perfilInfo").innerHTML="<b>"+esc(dest.n)+"</b> · "+(dest.k?dest.k.toFixed(1):dist.toFixed(1))+" km · Desnivel: "+(denivel>=0?"+"+denivel:denivel)+" m · Pendiente máx: "+pendienteMax.toFixed(1)+" %";
+  $("perfilDetalles").innerHTML='<small>Origen: tu posición GPS ('+pos.latitude.toFixed(4)+", "+pos.longitude.toFixed(4)+')</small>';
+}
+if($("compartirDestino"))$("compartirDestino").onclick=compartirDestino;
+if($("perfilRelieve"))$("perfilRelieve").onclick=function(){abrirPerfil()};
+if($("perfilCerrar"))$("perfilCerrar").onclick=cerrarPerfil;
 // ---- Rumbo: filtro One-Euro ----
 // Antes: media movil fija (alpha 0,2), que suavizaba igual estando parado que girando:
 // dejaba 0,68° de temblor parado y 5,8° de retraso a 90°/s. Con One-Euro el corte sube
