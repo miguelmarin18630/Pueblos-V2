@@ -934,3 +934,37 @@ body.on #estado {
 .perfil-detalles {padding: 10px 16px; font-size: 12px; color: var(--text-muted); border-top: 1px solid var(--border)}
 #perfilInfo {margin: 12px 16px 4px; font-size: 13px; color: var(--text)}
 #perfilInfo b {color: var(--amber)}
+
+/* Diálogo Rutas GPX/KML (reusa estilos de perfil) */
+#rutas {position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.7)}
+#rutas[hidden] {display: none}
+#rutas .caja {width: 95%; max-width: 480px; background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 16px}
+#rutasInfo {margin: 12px 0; font-size: 13px; color: var(--text)}
+#rutas .fila {display: flex; align-items: center; gap: 12px; margin: 10px 0}
+#rutas .fila label {flex: 0 0 130px; font-size: 13px; color: var(--text-muted)}
+#rutas .fila select, #rutas .fila input[type="range"] {flex: 1}
+#rutas .fila input[type="checkbox"] {width: 20px; height: 20px; accent-color: var(--amber)}
+#rutas #rutaMuestrasVal {font-weight: 600; color: var(--amber); min-width: 3ch; text-align: right}
+#rutas .btns {display: flex; gap: 8px; margin-top: 16px}
+#rutas .btns button {flex: 1; padding: 10px; font-size: 14px; font-weight: 700; border-radius: 10px}
+#rutas #rutaGenerar {background: var(--amber); border: none; color: #090d12}
+#rutas #rutaCancelar {background: transparent; border: 1px solid var(--border)}
+
+/* Diálogo Copiloto */
+#copiloto {position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.7)}
+#copiloto[hidden] {display: none}
+#copiloto .caja {width: 95%; max-width: 480px; background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 16px}
+.copiloto-estado {margin: 12px 0; padding: 16px; background: rgba(255,255,255,.05); border-radius: 12px; text-align: center}
+.copiloto-meta {display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px}
+.copiloto-meta span {font-size: 13px; color: var(--text-muted)}
+.copiloto-meta span:first-child {font-size: 16px; font-weight: 700; color: var(--amber)}
+#copCanvas {width: 180px; height: 180px; margin: 0 auto; border-radius: 50%; background: radial-gradient(circle at center, rgba(52,211,153,.15), transparent 70%)}
+#copiloto .fila {display: flex; align-items: center; gap: 12px; margin: 10px 0}
+#copiloto .fila label {flex: 0 0 140px; font-size: 13px; color: var(--text-muted)}
+#copiloto .fila select {flex: 1}
+#copiloto .fila input[type="checkbox"] {width: 20px; height: 20px; accent-color: var(--amber)}
+#copiloto .btns {display: flex; gap: 8px; margin-top: 16px}
+#copiloto .btns button {flex: 1; padding: 12px; font-size: 14px; font-weight: 700; border-radius: 10px}
+#copiloto .btns button[hidden] {display: none}
+#copiloto #copIniciar {background: var(--amber); border: none; color: #090d12}
+#copiloto #copDetener {background: rgba(239,68,68,.2); border: 1px solid rgba(248,113,113,.4); color: #fecaca}

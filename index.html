@@ -176,6 +176,77 @@
         </div>
     </div>
 
+    <!-- Exportar ruta GPX/KML -->
+    <div id="rutas" role="dialog" aria-modal="true" aria-labelledby="rutasT" hidden>
+        <div class="caja">
+            <div class="perfil-cab">
+                <h2 id="rutasT">🗺 Exportar ruta</h2>
+                <button id="rutasCerrar" type="button" aria-label="Cerrar">✕</button>
+            </div>
+            <p class="nota" id="rutasInfo">Genera un archivo GPX o KML con el track hacia el destino seleccionado.</p>
+            <div class="fila">
+                <label for="rutaFormato">Formato</label>
+                <select id="rutaFormato">
+                    <option value="gpx">GPX (GPS Exchange Format)</option>
+                    <option value="kml">KML (Google Earth)</option>
+                </select>
+            </div>
+            <div class="fila">
+                <label for="rutaMuestras">Puntos de muestra</label>
+                <input type="range" id="rutaMuestras" min="20" max="200" step="10" value="50" aria-label="Número de puntos en la ruta">
+                <span id="rutaMuestrasVal">50</span>
+            </div>
+            <div class="fila">
+                <label for="rutaIncluirElev">Incluir elevación</label>
+                <input type="checkbox" id="rutaIncluirElev" checked>
+            </div>
+            <div class="btns">
+                <button id="rutaGenerar" type="button">Generar y descargar</button>
+                <button id="rutaCancelar" type="button">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modo Copiloto -->
+    <div id="copiloto" role="dialog" aria-modal="true" aria-labelledby="copilotoT" hidden>
+        <div class="caja">
+            <div class="perfil-cab">
+                <h2 id="copilotoT">🎧 Modo copiloto</h2>
+                <button id="copilotoCerrar" type="button" aria-label="Cerrar">✕</button>
+            </div>
+            <p class="nota" id="copilotoInfo">Guía por voz hacia el destino. Funciona con la app en segundo plano.</p>
+            <div class="copiloto-estado" id="copilotoEstado">
+                <div class="copiloto-meta">
+                    <span id="copDestino">—</span>
+                    <span id="copDist">—</span>
+                    <span id="copRumbo">—</span>
+                </div>
+                <canvas id="copCanvas" aria-hidden="true"></canvas>
+            </div>
+            <div class="fila">
+                <label for="copVoz">Voz</label>
+                <select id="copVoz"></select>
+            </div>
+            <div class="fila">
+                <label for="copIntervalo">Avisar cada</label>
+                <select id="copIntervalo">
+                    <option value="500">0,5 km</option>
+                    <option value="1000" selected>1 km</option>
+                    <option value="2000">2 km</option>
+                    <option value="5000">5 km</option>
+                </select>
+            </div>
+            <div class="fila">
+                <label for="copSoloGiros">Solo en cambios de dirección</label>
+                <input type="checkbox" id="copSoloGiros" checked>
+            </div>
+            <div class="btns">
+                <button id="copIniciar" type="button" class="btn-primary">🎧 Iniciar copiloto</button>
+                <button id="copDetener" type="button" hidden>⏹ Detener</button>
+            </div>
+        </div>
+    </div>
+
     <section id="extras" aria-labelledby="explorarTitulo">
         <div class="extras-cab">
             <h2 id="explorarTitulo">Prepara tu próxima salida</h2>
@@ -284,6 +355,14 @@
             <button id="masGuia" type="button">
                 <span class="ic" aria-hidden="true">📘</span>
                 <span class="mas-txt"><b>Guía e instrucciones</b><small>Ayuda rápida y manual PDF</small></span>
+            </button>
+            <button id="masRutas" type="button">
+                <span class="ic" aria-hidden="true">🗺</span>
+                <span class="mas-txt"><b>Exportar ruta (GPX/KML)</b><small>Guarda el track hacia el destino</small></span>
+            </button>
+            <button id="masCopiloto" type="button">
+                <span class="ic" aria-hidden="true">🎧</span>
+                <span class="mas-txt"><b>Modo copiloto</b><small>Guía por voz hacia el destino</small></span>
             </button>
         </div>
     </section>

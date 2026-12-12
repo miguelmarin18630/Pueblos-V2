@@ -646,6 +646,167 @@ function dibujarPerfil(puntos,elev,dist,dest){
 if($("compartirDestino"))$("compartirDestino").onclick=compartirDestino;
 if($("perfilRelieve"))$("perfilRelieve").onclick=function(){abrirPerfil()};
 if($("perfilCerrar"))$("perfilCerrar").onclick=cerrarPerfil;
+// ---- Rutas GPX/KML ----
+var rutasDest=null;
+function abrirRutas(dest){
+  rutasDest=dest||obtenerDestinoActual();
+  if(!rutasDest){avisar("No hay destino para la ruta",2500);return}
+  if(!pos){avisar("Necesitas ubicación GPS para generar la ruta",3000);return}
+  $("rutas").hidden=false;
+  actualizarRutasInfo();
+}
+function cerrarRutas(){$("rutas").hidden=true;rutasDest=null}
+function actualizarRutasInfo(){
+  if(!rutasDest||!pos)return;
+  var d=dst(pos.latitude,pos.longitude,rutasDest.la,rutasDest.lo);
+  $("rutasInfo").textContent="Ruta desde tu posición hasta "+rutasDest.n+" ("+(d<1?Math.round(d*1000)+" m":d.toFixed(1)+" km")+")";
+}
+if($("rutaMuestras"))$("rutaMuestras").oninput=function(){$("rutaMuestrasVal").textContent=this.value};
+if($("rutaCancelar"))$("rutaCancelar").onclick=cerrarRutas;
+if($("rutaCerrar"))$("rutaCerrar").onclick=cerrarRutas;
+if($("rutaGenerar"))$("rutaGenerar").onclick=async function(){
+  if(!rutasDest||!pos){avisar("Faltan datos",2000);return}
+  var fmt=$("rutaFormato").value,n=parseInt($("rutaMuestras").value),incluirElev=$("rutaIncluirElev").checked;
+  var la1=pos.latitude,lo1=pos.longitude,la2=rutasDest.la,lo2=rutasDest.lo;
+  var puntos=[];
+  for(var i=0;i<=n;i++){
+    var t=i/n;
+    puntos.push({la:la1+t*(la2-la1),lo:lo1+t*(lo2-lo1),d:dst(la1,lo1,la1+t*(la2-la1),lo1+t*(lo2-lo1))});
+  }
+  var elevaciones=[];
+  if(incluirElev){
+    var lats=puntos.map(function(p){return p.la.toFixed(5)}),lons=puntos.map(function(p){return p.lo.toFixed(5)});
+    var CHUNK=50;
+    for(var i=0;i<lats.length;i+=CHUNK){
+      var al=await altitudes(lats.slice(i,i+CHUNK),lons.slice(i,i+CHUNK));
+      if(al&&al.h)elevaciones.push(...al.h);
+      else elevaciones.push(...new Array(Math.min(CHUNK,lats.length-i)).fill(null));
+    }
+  }
+  var contenido="";
+  if(fmt==="gpx"){
+    contenido='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="¿Qué pueblo es?" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>'+esc(rutasDest.n)+'</name><trkseg>\n';
+    puntos.forEach(function(p,i){
+      contenido+='<trkpt lat="'+p.la.toFixed(6)+'" lon="'+p.lo.toFixed(6)+'">';
+      if(incluirElev&&elevaciones[i]!==null)contenido+='<ele>'+Math.round(elevaciones[i])+'</ele>';
+      contenido+='</trkpt>\n';
+    });
+    contenido+='</trkseg></trk></gpx>';
+  }else{
+    contenido='<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2">\n<Document><name>'+esc(rutasDest.n)+'</name>\n<Placemark><name>'+esc(rutasDest.n)+'</name><LineString><tessellate>1</tessellate><coordinates>\n';
+    puntos.forEach(function(p,i){
+      contenido+=p.lo.toFixed(6)+','+p.la.toFixed(6)+(incluirElev&&elevaciones[i]!==null?','+Math.round(elevaciones[i]):'')+'\n';
+    });
+    contenido+='</coordinates></LineString></Placemark></Document></kml>';
+  }
+  var blob=new Blob([contenido],{type:fmt==="gpx"?"application/gpx+xml":"application/vnd.google-earth.kml+xml"});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");
+  a.download=rutasDest.n.replace(/[^a-z0-9]/gi,"_")+"."+fmt;
+  a.href=url;document.body.appendChild(a);a.click();document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  avisar("Ruta "+fmt.toUpperCase()+" descargada",2500);
+  cerrarRutas();
+};
+if($("masRutas"))$("masRutas").onclick=function(){abrirRutas()};
+// ---- Modo Copiloto ----
+var copilotoActivo=false,copilotoWatch=null,copilotoUltAviso=0,copilotoUltRumbo=null,copilotoVoz=null;
+function abrirCopiloto(dest){
+  var d=dest||obtenerDestinoActual();
+  if(!d){avisar("No hay destino para el copiloto",2500);return}
+  if(!pos){avisar("Necesitas ubicación GPS",3000);return}
+  if(!("speechSynthesis" in window)){avisar("Tu navegador no soporta síntesis de voz",3000);return}
+  // Cargar voces
+  var voces=speechSynthesis.getVoices();
+  if(!voces.length){
+    speechSynthesis.onvoiceschanged=function(){
+      cargarVocesCopiloto();speechSynthesis.onvoiceschanged=null;
+    };
+  }else{cargarVocesCopiloto()}
+  $("copiloto").hidden=false;
+  actualizarCopilotoUI(d);
+}
+function cargarVocesCopiloto(){
+  var voces=speechSynthesis.getVoices().filter(function(v){return v.lang.startsWith("es")});
+  var sel=$("copVoz");sel.innerHTML="";
+  voces.forEach(function(v){var o=document.createElement("option");o.value=v.name;o.textContent=v.name+(v.default?" (por defecto)":"");sel.appendChild(o)});
+  if(!voces.length){var o=document.createElement("option");o.value="";o.textContent="Sin voces en español";sel.appendChild(o)}
+}
+function actualizarCopilotoUI(dest){
+  if(!dest||!pos)return;
+  var rumboDest=brg(pos.latitude,pos.longitude,dest.la,dest.lo);
+  var dist=dst(pos.latitude,pos.longitude,dest.la,dest.lo);
+  $("copDestino").textContent=dest.n+(dest.pk?" (pico)":"");
+  $("copDist").textContent=(dist<1?Math.round(dist*1000)+" m":dist.toFixed(1)+" km");
+  $("copRumbo").textContent="Rumbo "+Math.round(rumboDest)+"° "+puntoCardinal(rumboDest);
+  // Dibujar flecha en canvas
+  var cv=$("copCanvas"),ctx=cv.getContext("2d"),W=200,H=200;
+  cv.width=W;cv.height=H;
+  var ang=(rumboDest-rumboC())*Math.PI/180;
+  ctx.clearRect(0,0,W,H);
+  ctx.save();ctx.translate(W/2,H/2);ctx.rotate(-ang);
+  ctx.fillStyle="#34d399";ctx.beginPath();ctx.moveTo(0,-70);ctx.lineTo(-20,20);ctx.lineTo(20,20);ctx.closePath();ctx.fill();
+  ctx.restore();
+}
+function hablar(txt){
+  if(!copilotoActivo)return;
+  var u=new SpeechSynthesisUtterance(txt);
+  u.lang="es-ES";
+  var vozSel=$("copVoz").value;
+  if(vozSel){var v=speechSynthesis.getVoices().find(function(v){return v.name===vozSel});if(v)u.voice=v}
+  u.rate=1;u.pitch=1;u.volume=1;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+function copilotoLoop(){
+  if(!copilotoActivo||!pos||!copilotoDest)return;
+  var dest=copilotoDest;
+  var rumboDest=brg(pos.latitude,pos.longitude,dest.la,dest.lo);
+  var dist=dst(pos.latitude,pos.longitude,dest.la,dest.lo);
+  var intervalo=parseInt($("copIntervalo").value);
+  var soloGiros=$("copSoloGiros").checked;
+  var diffRumbo=copilotoUltRumbo===null?999:Math.abs(envolver(rumboDest-copilotoUltRumbo));
+  var avisarAhora=dist*1000-copilotoUltAviso>=intervalo||(soloGiros&&diffRumbo>30);
+  if(avisarAhora){
+    var dir=puntoCardinal(rumboDest);
+    var msg="Hacia "+dest.n+", "+(dist<1?Math.round(dist*1000)+" metros":dist.toFixed(1)+" kilómetros")+", rumbo "+Math.round(rumboDest)+" grados, "+dir;
+    hablar(msg);
+    copilotoUltAviso=dist*1000;
+    copilotoUltRumbo=rumboDest;
+  }
+  actualizarCopilotoUI(dest);
+}
+function iniciarCopiloto(){
+  var dest=obtenerDestinoActual();
+  if(!dest||!pos){avisar("No hay destino ni posición",2500);return}
+  copilotoDest=dest;
+  copilotoActivo=true;
+  copilotoUltAviso=0;copilotoUltRumbo=null;
+  $("copIniciar").hidden=true;$("copDetener").hidden=false;
+  copilotoWatch=navigator.geolocation.watchPosition(function(p){
+    pos={latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy,altitude:p.coords.altitude,timestamp:p.timestamp};
+    copilotoLoop();
+  },function(e){avisar("Error GPS copiloto: "+msgSinUbic(e),3000)},{enableHighAccuracy:true,timeout:15000,maximumAge:5000});
+  // Wake lock para mantener pantalla encendida
+  if("wakeLock" in navigator){
+    navigator.wakeLock.request("screen").then(function(wl){copilotoWakeLock=wl}).catch(function(){});
+  }
+  copilotoLoop();
+  avisar("Copiloto iniciado hacia "+dest.n,3000);
+}
+function detenerCopiloto(){
+  copilotoActivo=false;
+  if(copilotoWatch){navigator.geolocation.clearWatch(copilotoWatch);copilotoWatch=null}
+  if(copilotoWakeLock){copilotoWakeLock.release();copilotoWakeLock=null}
+  speechSynthesis.cancel();
+  $("copIniciar").hidden=false;$("copDetener").hidden=true;
+  avisar("Copiloto detenido",2000);
+}
+var copilotoDest=null,copilotoWakeLock=null;
+if($("copIniciar"))$("copIniciar").onclick=iniciarCopiloto;
+if($("copDetener"))$("copDetener").onclick=detenerCopiloto;
+if($("copilotoCerrar"))$("copilotoCerrar").onclick=function(){detenerCopiloto();$("copiloto").hidden=true};
+if($("masCopiloto"))$("masCopiloto").onclick=function(){abrirCopiloto()};
 // ---- Rumbo: filtro One-Euro ----
 // Antes: media movil fija (alpha 0,2), que suavizaba igual estando parado que girando:
 // dejaba 0,68° de temblor parado y 5,8° de retraso a 90°/s. Con One-Euro el corte sube
