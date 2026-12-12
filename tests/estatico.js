@@ -353,7 +353,7 @@ else mal('la tarjeta no avisa cuando el destino está en la mira');
 console.log('\nbúsqueda y relieve');
 if (/function buscarVisible\(/.test(app)) ok('hay comprobación de visibilidad por relieve en la búsqueda');
 else mal('falta la comprobación de visibilidad por relieve');
-if (/if\(!buscarVisible\(P0,lista\[iv\]\)\)\{ocultos\+\+;continue\}/.test(app)) ok('la lista de búsqueda filtra los lugares tapados por montañas');
+if (/if\(\(lista\[iv\]\.visPen\|\|0\)>=1\)\{ocultos\+\+;continue\}/.test(app)) ok('la lista de búsqueda filtra los lugares tapados por montañas');
 else mal('la lista de búsqueda no filtra los lugares tapados');
 if (/function rayoHorizonte\(/.test(app) && /var az=k\*2\.5/.test(app)) ok('la búsqueda usa el mismo horizonte por rayos de 2,5° que la cámara');
 else mal('la búsqueda no usa el horizonte de rayos de la cámara');

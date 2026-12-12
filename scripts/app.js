@@ -26,9 +26,14 @@ var TOL=3,pos=null,ultimaPos=null,hd=0,sm=null;
 var posElegida=null,posAprox=false,posFuente="",posFecha=0,oriUltima=0;
 // Margen angular de la mira. Si la brujula declara su error (webkitCompassAccuracy,
 // en grados) se ajusta a el; si no, se queda en 3°, el margen de siempre.
+// A más zoom, FOV menor -> tolerancia más estricta.
 function tolMira(){
   if(typeof prec!=="number"||!isFinite(prec)||prec<0||prec>25)return TOL;
-  return Math.max(1.5,Math.min(TOL,1+0.25*prec));
+  var base=Math.max(1.5,Math.min(TOL,1+0.25*prec));
+  // Zoom 1x -> factor 1.0, Zoom 6x -> factor 0.5 (mínimo 0.5°)
+  var z=(typeof zoom==="number"&&zoom>1)?zoom:1;
+  var factor=Math.max(0.5,1-0.1*(z-1));
+  return base*factor;
 }
 // La puntuación combina centrado y distancia. A igual puntuación gana el más cercano.
 function cmpMira(a,b){return (a.sc-b.sc)||(a.k-b.k)}
@@ -578,7 +583,7 @@ async function masPueblos(){
   if(cargando||Date.now()-intento<15000)return;
   cargando=true;intento=Date.now();
   // Prueba varios servidores y radios hasta que uno responda
-  var intentos=[["https://overpass.private.coffee/api/interpreter",80000,"city|town|village|hamlet"],["https://overpass-api.de/api/interpreter",30000,"city|town|village"]];
+  var intentos=[["https://overpass.private.coffee/api/interpreter",12000,"city|town|village|hamlet"],["https://overpass-api.de/api/interpreter",30000,"city|town|village"]];
   var ok=false;
   var consulta={la:pos.latitude,lo:pos.longitude};
   for(var t=0;t<intentos.length&&!ok;t++){
@@ -2662,7 +2667,7 @@ function pedirOSM(q){
 }
 function consultaOSM(la,lo){
   var p=la.toFixed(3)+","+lo.toFixed(3);
-  return '[out:csv(::lat,::lon,name,place,natural,ele;false;"|")][timeout:25];(node["place"~"^(city|town|village|hamlet|isolated_dwelling|locality)$"]["name"](around:15000,'+p+');node["natural"="peak"]["name"](around:50000,'+p+'););out;';
+  return '[out:csv(::lat,::lon,name,place,natural,ele;false;"|")][timeout:25];(node["place"~"^(city|town|village|hamlet|isolated_dwelling|locality)$"]["name"](around:8000,'+p+');node["natural"="peak"]["name"](around:20000,'+p+'););out;';
 }
 function osmEstado(t){
   try{$("osmres").textContent=t}catch(e){}
@@ -3095,6 +3100,28 @@ function buscarVisible(P0,p){
   visBusc[kc]=r;
   return r;
 }
+// Puntaje de visibilidad (0 = totalmente visible, >0 = penalización por estar tapado o en el borde)
+// Devuelve el margen angular en radianes sobre el horizonte: negativo = tapado, positivo = visible
+function visibilidadPuntaje(P0,p){
+  if(!usarRelieve||!P0||!(p.k>0.4))return 0;
+  if(!DEMLOC)return cacheV[clave(p)]===false?1:0;
+  var kc=P0.latitude.toFixed(4)+","+P0.longitude.toFixed(4)+">"+p.la.toFixed(4)+","+p.lo.toFixed(4)+(typeof p.e==="number"?"^"+Math.round(p.e):"");
+  if(visBusc[kc]!==undefined)return visBusc[kc]?0:1;
+  var j=nJ(p.k)-1;
+  if(j<0)return 0;
+  if(j>=DS.length)j=DS.length-1;
+  var f=brg(P0.latitude,P0.longitude,p.la,p.lo)/2.5,i=Math.floor(f)%144,i2=(i+1)%144,t=f-Math.floor(f);
+  var A=rayoHorizonte(i,P0),B=rayoHorizonte(i2,P0),H0=horizonteH0(P0);
+  if(!A||!B||H0===null)return 0;
+  var e=(typeof p.e==="number"&&p.e>0)?p.e:elevLocal(p.la,p.lo);
+  if(e===null)return 0;
+  var D=p.k*1000,occ=A[j]*(1-t)+B[j]*t;
+  // Margen angular: >0 se ve, <0 tapado. Normalizamos a penalización 0..1
+  var margen=Math.atan2(e+10-H0-D*D*CURVATURA,D)-(occ-0.004);
+  var pen=margen>=0?0:Math.min(1,-margen/0.05); // 0.05 rad ≈ 2.8° de margen completo
+  visBusc[kc]=pen===0;
+  return pen;
+}
 var busquedasPorNombre={};
 function filtrarNombres(datos,filtro,catalogo){
   if(!filtro)return datos;
@@ -3212,21 +3239,33 @@ function llenarBuscarLista(filtro){
     if(vistos[k])return;vistos[k]=1;limpio.push(p);
   });
   lista=limpio;
-  // Filtro por distancia (los picos también) y orden
+  // Filtro por distancia (los picos también)
   if(P0)lista=lista.filter(function(p){return p.k<=BUSCAR_KM});
+  // Penalización por visibilidad (antes de ordenar: los tapados quedan al final)
+  if(P0&&usarRelieve&&document.body.classList.contains("on")&&!buscarModoUbic&&!buscarModoOrigen){
+    lista.forEach(function(p){
+      p.visPen=visibilidadPuntaje(P0,p);
+    });
+  }
   if(f)lista.forEach(function(p){
     var nombre=normNombre(p.n);
     p.orden=nombre===f?0:nombre.startsWith(f)?1:2;
   });
-  lista.sort(function(a,b){return ((a.orden||0)-(b.orden||0))||(P0?a.k-b.k:a.n.localeCompare(b.n,"es"))});
+  // Orden: coincidencia exacta > empieza por > contiene; luego visibilidad; luego distancia
+  lista.sort(function(a,b){
+    var o=(a.orden||0)-(b.orden||0);
+    if(o!==0)return o;
+    var vp=(a.visPen||0)-(b.visPen||0);
+    if(vp!==0)return vp;
+    return P0?a.k-b.k:a.n.localeCompare(b.n,"es");
+  });
   // En el móvil, miles de botones congelan la lista: se muestran solo los más cercanos
   var totalRes=lista.length,MAXRES=buscarModoUbic?200:40,ocultos=0,hayMas=false;
   if(P0&&usarRelieve&&document.body.classList.contains("on")&&!buscarModoUbic&&!buscarModoOrigen){
-    // Relieve activado: fuera de la lista los lugares que una montaña tapa desde aquí
-    // (se recorren de más cerca a más lejos hasta llenar la lista)
+    // Relieve activado: fuera de la lista los lugares que una montaña tapa claramente (penalización 1)
     var visibles=[];
     for(var iv=0;iv<lista.length;iv++){
-      if(!buscarVisible(P0,lista[iv])){ocultos++;continue}
+      if((lista[iv].visPen||0)>=1){ocultos++;continue}
       if(visibles.length>=MAXRES){hayMas=true;break}
       visibles.push(lista[iv]);
     }
