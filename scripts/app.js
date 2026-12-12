@@ -4674,6 +4674,40 @@ function mostrarVersion(){
   var el=$("versionWeb");if(el)el.textContent=v;
 }
 mostrarVersion();
+// Comprueba si hay versión nueva comparando con el Service Worker
+function comprobarVersionNueva(){
+  if(!("serviceWorker" in navigator))return;
+  navigator.serviceWorker.getRegistration().then(function(reg){
+    if(!reg)return;
+    // Leer versión actual del script
+    var actual=null;
+    var scripts=document.scripts;
+    for(var i=0;i<scripts.length;i++){
+      var m=scripts[i].src.match(/app\.js\?v=([^&"']+)/);
+      if(m){actual="v"+m[1];break}
+    }
+    if(!actual)return;
+    // Pedir al SW su versión (via mensaje)
+    var channel=new MessageChannel();
+    channel.port1.onmessage=function(e){
+      var swVer=e.data?.version;
+      if(swVer&&swVer!==actual){
+        // Hay versión nueva en el SW
+        var badge=$("versionBadge"),txt=$("versionBadgeText"),btn=$("versionRefresh");
+        if(badge&&txt){
+          txt.textContent="Nueva versión: "+swVer+" (tienes "+actual+")";
+          badge.hidden=false;
+          if(btn)btn.onclick=function(){reg.update();location.reload(true)};
+        }
+      }
+    };
+    reg.active?.postMessage({type:"getVersion"},[channel.port2]);
+  }).catch(function(){});
+}
+// Ejecutar comprobación tras cargar
+if("requestIdleCallback" in window)requestIdleCallback(comprobarVersionNueva,{timeout:3000});
+else setTimeout(comprobarVersionNueva,3000);
+
 // ---- Arranque de la interfaz ----
 (function arrancarUI(){
   // El motor ha arrancado: se quita el vigilante de "no se pudo cargar"

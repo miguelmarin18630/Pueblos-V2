@@ -191,6 +191,32 @@ body:not(.on) main {
     .hero-actions { margin-top: 14px; gap: 7px; }
     .hero-actions button { padding-inline: 11px; min-height: 46px; gap: 10px; font-size: .92rem; }
     .hero-note { margin-top: 6px; }
+    /* Version badge en portada */
+    .hero-version {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 8px;
+        padding: 4px 10px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--pine);
+        background: #e7ecdc;
+        border-radius: 20px;
+        white-space: nowrap;
+    }
+    .hero-version[hidden] { display: none !important; }
+    .hero-version .btn-ghost {
+        padding: 2px 6px;
+        min-height: 28px;
+        font-size: 14px;
+        line-height: 1;
+        background: transparent;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        color: var(--pine);
+    }
+    .hero-version .btn-ghost:hover { background: rgba(255,255,255,0.5); }
     .hero-figure { min-height: 0; aspect-ratio: 1.55; border-radius: 16px; }
     .hero-caption { left: 10px; bottom: 10px; }
     #extras { margin-top: 19px; }

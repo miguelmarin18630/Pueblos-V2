@@ -110,3 +110,10 @@ self.addEventListener('fetch', (event) => {
         })());
     }
 });
+
+// Responde a peticiones de versión desde la app
+self.addEventListener('message', (event) => {
+    if (event.data?.type === 'getVersion' && event.ports?.[0]) {
+        event.ports[0].postMessage({ version: VERSION });
+    }
+});
