@@ -453,12 +453,14 @@ function pintarYa(){
   if(vis)a2hsTrasIdentificar();
   // El aviso depende del pueblo mostrado (o de un fallo global reciente), no de la última consulta suelta
   var sinRel=usarRelieve?(vis?(panVis(vis)===null&&sinRelK[clave(vis)]===true):(!pan&&Date.now()<bloqRel)):false;
-  var tipoVis=vis?(vis.t==="city"?"Ciudad":vis.t==="town"?"Villa":vis.t==="hamlet"?"Aldea":vis.t==="isolated_dwelling"?"Caserío":"Pueblo"):"";
   var nombreVis=vis?(vis.n||vis[0]||"?"):"—"; // fallback por si la estructura cambia
   $("mejor").textContent=nombreVis;
   $("mejor").style.color=vis?colorDe(vis):"";
   $("mejor").style.fontSize=Math.round(vis?Math.min(26,(SZ[vis.t]||30)*0.75):24)+"px";
-  $("lista").innerHTML=vis?'<div class="it"><span><b style="color:'+colorDe(vis)+'">●</b> '+tipoVis+'</span><span>'+(vis.k<10?vis.k.toFixed(1):Math.round(vis.k))+' km · ±'+vis.d.toFixed(1)+'°</span></div>':"";
+  // lista: lat, lon, km, elevación (si pico)
+  var elevTxt=vis&&vis.e!=null&&vis.e>=0?" · "+Math.round(vis.e).toLocaleString("es-ES")+" m":"";
+  var latLon=vis&&vis.la!=null&&vis.lo!=null?vis.la.toFixed(4)+", "+vis.lo.toFixed(4):"";
+  $("lista").innerHTML=vis?'<div class="it"><span>'+latLon+'</span><span>'+(vis.k<10?vis.k.toFixed(1):Math.round(vis.k))+' km'+elevTxt+'</span></div>':"";
   $("msg").textContent=fuera?"Apunta hacia el horizonte con el móvil en vertical.":!usarRelieve?"Relieve desactivado: se muestran los pueblos por dirección, sin comprobar si una montaña los tapa.":vis?(sinRel?"⚠ Sin datos de relieve"+(errRel?" ("+errRel+")":"")+": solo compruebo lo cercano (menos de 10 km).":"Relieve comprobado ("+fuenteRel+")"):pend?(panEnCurso?"Descargando el relieve de la zona… "+panProg:"Comprobando visibilidad…"):(sinRel?"No veo ningún pueblo cercano. Sin datos de relieve"+(errRel?" ("+errRel+")":"")+" no puedo comprobar lo lejano.":sinPueblos(pe,hdc,r));
   $("msg").className=(!fuera&&!vis&&!pend&&!sinRel)?"aviso":"";
   if(verPicos){
@@ -4751,6 +4753,20 @@ else setTimeout(comprobarVersionNueva,3000);
     g.setAttribute("aria-busy","false");
     g.style.opacity="";
   }
+  // Decoración navideña: gorro hasta 31/12, "Feliz 2027" del 1 al 6/1
+  (function navidad(){
+    var hoy=new Date(),d=hoy.getDate(),m=hoy.getMonth()+1;
+    var gorro=$("navidadGorro"),msg=$("navidadMensaje");
+    if(!gorro||!msg)return;
+    if(m===12&&d<=31){
+      gorro.hidden=false;
+      msg.hidden=true;
+    }else if(m===1&&d>=1&&d<=6){
+      gorro.hidden=true;
+      msg.textContent="¡Feliz 2027!";
+      msg.hidden=false;
+    }
+  })();
   // Leer destino compartido antes de iniciar el catálogo
   prepararDestinoCompartido();
   // En la primera apertura se muestra la guía de uso una sola vez

@@ -109,7 +109,7 @@ test('la flecha espera una brújula válida y salir cancela el seguimiento', { t
     assert.equal(await pagina.locator('#invFlecha').isVisible(), false);
     assert.match(await pagina.locator('#invIndicacion').innerText(), /esperando brújula/);
     await pagina.evaluate(() => window.dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha: 30, beta: 90, gamma: 0, absolute: true })));
-    await pagina.locator('body.rumbo-listo').waitFor({ state: 'attached' });
+    await pagina.locator('#invFlecha').waitFor({ state: 'visible', timeout: 10000 });
     assert.equal(await pagina.locator('#invFlecha').isVisible(), true);
     await pagina.locator('#salir').click();
     await pagina.locator('#confsi').click();
