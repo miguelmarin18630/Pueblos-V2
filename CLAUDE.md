@@ -2,7 +2,7 @@
 
 > **Este manual es obligatorio y vivo.** Cualquier IA que retome el proyecto debe leerlo
 > entero y **actualizar la sección 2 (Estado actual) cada vez que se publique un cambio**.
-> Última actualización: **10 de diciembre de 2026 · v73 web · app 1.6.7**.
+> Última actualización: **13 de diciembre de 2026 · v76 web · app 1.6.8**.
 
 ---
 
@@ -14,8 +14,8 @@
 | Web publicada | https://pueblos.marinweb.org |
 | Repo web | `C:\Proyectos\Pueblos\01_WEB_ACTUAL\Pueblos` |
 | Remoto | https://github.com/miguelmarin18630/Pueblos-V2.git (`main`) |
-| Versión web actual | **v73** (v71 rediseño, v72 arreglo de 320 px, v73 alineación de guía y manual) |
-| App Android actual | **1.6.7** (versionCode **14**) |
+| Versión web actual | **v76** (v71 rediseño, v72 arreglo de 320 px, v73 alineación de guía y manual, v75 bug campo identificación y regra PDF/guía, v76 círculo fijo, historial, copiloto, enlaces compartidos y CSP) |
+| App Android actual | **1.6.8** (versionCode **15**) |
 | Proyecto Android | `C:\Proyectos\Pueblos\03_PROYECTO_ANDROID\Pueblos-Android` |
 | Ficha y datos Play | `C:\Proyectos\Pueblos\08_GOOGLE_PLAY` |
 | Paquete Play | `C:\Proyectos\Pueblos\Pueblos-Google-Play-1.6.6.zip` |
@@ -260,7 +260,41 @@ Publicada y verificada en producción el 19/11/2026.
 
 - **Capturar guarda sin diálogos**: en Android via `AndroidApp.guardarImagen` (`Pictures/Screenshots`) y descarga directa en navegador/PWA.
 
-### 2.10 Pendientes
+### 2.10 Web v76 — corrección de fallos y enlaces compartidos
+
+Publicada el 13/12/2026 (commit pendiente).
+
+- **Círculo de enfoque persistente**: el anillo que aparece al tocar la pantalla para
+  identificar quedaba visible indefinidamente si el usuario tenía activada la opción
+  «Reducir movimiento» del sistema. Se añade limpieza por `animationend` y temporizador
+  de respaldo (1,2 s) en `anilloFoco()`, y se oculta también al salir.
+- **Avisos de toque mal posicionados**: la variable `toqueY` se asignaba después de
+  varios retornos tempranos, haciendo que el primer aviso (brújula, relieve, GPS,
+  inclinación) saliera en posición incorrecta. Ahora se asigna al entrar en
+  `identificarToque()`.
+- **Enlace «Calibra la brújula» bloqueado por CSP**: usaba `onclick` en línea
+  (prohibido por `script-src 'self'`). Se cambia a un enlace con `id="toqueCal"` y
+  se asigna el manejador desde `app.js`; además se habilita `pointer-events:auto`
+  solo en el enlace dentro de `#toque` (que tiene `pointer-events:none`).
+- **Historial vacío**: la lectura y deduplicación usaban el campo `t` (tipo de lugar)
+  en lugar de `ts` (timestamp). Corregido en `historialLeer()`, `historialGuardar()`
+  y `historialAgregar()`.
+- **Copiloto mantiene GPS/voz tras salir**: `salir()` no llamaba a
+  `detenerCopiloto()`. Ahora lo hace (con `silencioso=true`) y se corrige el cálculo
+  de avisos por distancia (usar valor absoluto y `null` inicial).
+- **Enlaces compartidos no funcionaban**: se generaban URLs `?dest=...` pero no había
+  código que las consumiera. Añadida `prepararDestinoCompartido()` que valida el JSON,
+  prepara el destino y muestra aviso en la portada; el visor se abre solo al pulsar
+  «Abrir visor» (sin pedir sensores antes).
+- **Warning consola `#rutaCerrar`**: el ID real es `rutasCerrar` (plural). Corregido.
+- **Seguridad CSP**: el vigilante de arranque se mueve a `scripts/arranque.js` (ya
+  existente) y se referencia desde `index.html` y `sw.js`; no se relaja la política.
+- **Pruebas nuevas**: test Playwright de círculo con `reducedMotion: 'reduce'` y test
+  de enlace de calibración en aviso de toque.
+- **Pruebas**: 9 comprobaciones Node y 6 de Chromium en verde; PDF de la guía
+  regenerado y verificado por SHA-256 en producción.
+
+### 2.11 Pendientes
 
 - **Probar sensores en móvil real** (Safari iPhone y APK Android): cámara, GPS y brújula;
   falta confirmar la precisión y el arranque del visor en hardware.
@@ -366,6 +400,8 @@ $env:Path="$env:JAVA_HOME\bin;$env:Path"
 | v71 | 2026-12-10 | Rediseño de portada, visor y búsqueda: búsqueda sin cámara, descarga sin conexión, Mis lugares con JSON, privacidad, relieve en worker, cachés por versión, guía y PDF nuevos, CI con Playwright. |
 | v72 | 2026-12-10 | Arregla el desbordamiento de la portada a 320 px y conserva los catálogos descargados. |
 | v73 | 2026-12-10 | Alineación documental: guía y PDF a v73, versionado completo y manual al día (v71–v73). Sin cambios funcionales. |
+| v75 | 2026-12-13 | Bug fix campo identificación (n=p[0] en lugar de n=p[2]); regeneración PDF guía v75 desde docs/guia.html; actualización manual v75; CSP y seguridad improvements. |
+| v76 | 2026-12-13 | Círculo fijo con reduced-motion, avisos toque, enlace calibración CSP, historial (campo ts), copiloto limpieza GPS/voz, enlaces compartidos ?dest=, warning #rutasCerrar, vigilante arranque a archivo, 6 tests Chromium. |
 
 ---
 

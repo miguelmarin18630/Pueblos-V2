@@ -24,11 +24,12 @@ after(async () => {
 });
 
 async function escenario(opciones = {}) {
+  const { camaraOk = false, ...restOpts } = opciones;
   const contexto = await navegador.newContext({
     viewport: { width: 390, height: 740 },
     permissions: ['geolocation'],
     geolocation: { latitude: 37.1773, longitude: -3.5986, accuracy: 10 },
-    ...opciones,
+    ...restOpts,
   });
   const externos = [];
   await contexto.route('**/*', route => {
@@ -39,7 +40,7 @@ async function escenario(opciones = {}) {
   const pagina = await contexto.newPage();
   const errores = [];
   pagina.on('pageerror', error => errores.push(error.message));
-  await pagina.addInitScript(() => {
+  await pagina.addInitScript((opts) => {
     const gps = navigator.geolocation;
     const get = gps.getCurrentPosition.bind(gps);
     const watch = gps.watchPosition.bind(gps);
@@ -49,12 +50,24 @@ async function escenario(opciones = {}) {
     gps.getCurrentPosition = (...args) => { window.pruebaSensores.gps++; return get(...args); };
     gps.watchPosition = (...args) => { const id = watch(...args); activos.add(id); return id; };
     gps.clearWatch = id => { activos.delete(id); clear(id); };
-    navigator.mediaDevices.getUserMedia = async () => {
-      window.pruebaSensores.camara++;
-      throw new DOMException('Permiso simulado', 'NotAllowedError');
-    };
+    if (opts.camaraOk) {
+      navigator.mediaDevices.getUserMedia = async () => {
+        window.pruebaSensores.camara++;
+        const canvas = document.createElement('canvas');
+        canvas.width = 640; canvas.height = 480;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#222';
+        ctx.fillRect(0, 0, 640, 480);
+        return canvas.captureStream(5);
+      };
+    } else {
+      navigator.mediaDevices.getUserMedia = async () => {
+        window.pruebaSensores.camara++;
+        throw new DOMException('Permiso simulado', 'NotAllowedError');
+      };
+    }
     localStorage.setItem('guiaVista', '1');
-  });
+  }, { camaraOk });
   await pagina.goto(url + '/');
   await pagina.waitForFunction(() => window.__motorListo === true);
   return { contexto, pagina, errores, externos };
@@ -152,6 +165,71 @@ test('los lugares importados se guardan y la última ubicación se puede borrar'
     await pagina.locator('#faltaT').click();
     await pagina.locator('#borrarUbicacion').click();
     assert.equal(await pagina.evaluate(() => localStorage.getItem('ubiUltima')), null);
+    assert.deepEqual(errores, []);
+  } finally { await contexto.close(); }
+});
+
+test('el círculo de enfoque desaparece aunque el usuario reduzca las animaciones', { timeout: 45000 }, async () => {
+  const { contexto, pagina, errores } = await escenario({
+    viewport: { width: 390, height: 740 },
+    reducedMotion: 'reduce',
+  });
+  try {
+    // Ir directo al visor simulando que ya se completó el flujo de permisos
+    await pagina.evaluate(() => {
+      document.body.classList.add('on');
+      const video = document.getElementById('cam');
+      if (video) {
+        video.width = 640; video.height = 480;
+        video.style.position = 'fixed'; video.style.inset = '0';
+      }
+      window.stream = { getTracks: () => [] };
+    });
+    // Tocar el centro del vídeo
+    await pagina.locator('#cam').first().click({ position: { x: 320, y: 240 } });
+    // Esperar un poco para que se inicie la animación y el temporizador
+    await pagina.waitForTimeout(1600);
+    // El círculo de enfoque debe estar oculto (la clase .v se quita)
+    const focoOculto = await pagina.evaluate(() => {
+      const e = document.getElementById('foco');
+      return !e || e.className === '';
+    });
+    assert.equal(focoOculto, true, 'El círculo de enfoque debe desaparecer aunque reduced-motion esté activo');
+    assert.deepEqual(errores, []);
+  } finally { await contexto.close(); }
+});
+
+test('el enlace de calibración en el aviso de toque abre el panel de calibración', { timeout: 45000 }, async () => {
+  const { contexto, pagina, errores } = await escenario({
+    viewport: { width: 390, height: 740 },
+  });
+  try {
+    // Ir directo al visor simulando que ya se completó el flujo de permisos
+    await pagina.evaluate(() => {
+      document.body.classList.add('on');
+      const video = document.getElementById('cam');
+      if (video) {
+        video.width = 640; video.height = 480;
+        video.style.position = 'fixed'; video.style.inset = '0';
+      }
+      window.stream = { getTracks: () => [] };
+    });
+    // Insertar manualmente el aviso de toque con el enlace de calibración
+    // para probar que el click en #toqueCal abre el panel de calibración
+    await pagina.evaluate(() => {
+      const b = document.getElementById('toque');
+      b.innerHTML = '<span style="color:#fbbf24">🧭</span> Brújula sin calibrar. <a id="toqueCal" href="#cal">Calibra la brújula</a>';
+      b.style.display = 'block';
+    });
+    // Pulsar el enlace (forzar click para evitar interceptación)
+    await pagina.locator('#toqueCal').click({ force: true });
+    await pagina.waitForTimeout(300);
+    // El panel de calibración debe estar visible
+    const calVisible = await pagina.evaluate(() => {
+      const cal = document.getElementById('cal');
+      return cal && cal.style.display !== 'none';
+    });
+    assert.equal(calVisible, true, 'El panel de calibración debe abrirse');
     assert.deepEqual(errores, []);
   } finally { await contexto.close(); }
 });

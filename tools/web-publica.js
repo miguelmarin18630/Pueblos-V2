@@ -7,7 +7,7 @@ const archivos = [
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
   'docs/guia.html', 'docs/guia-pueblos.pdf', 'data/LICENCIA-DATOS.md',
   'data/pueblos.js', 'data/picos.js', 'data/relieve.bin',
-  'scripts/app.js', 'scripts/ubicacion.js', 'scripts/red.js', 'scripts/relieve.js', 'scripts/relieve-worker.js',
+  'scripts/arranque.js', 'scripts/app.js', 'scripts/ubicacion.js', 'scripts/red.js', 'scripts/relieve.js', 'scripts/relieve-worker.js',
   'styles/base.css', 'styles/portada.css', 'styles/layout.css',
   'styles/camera.css', 'styles/ayuda.css', 'styles/interfaz.css',
 ];

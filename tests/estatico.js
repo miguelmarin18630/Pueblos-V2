@@ -66,9 +66,11 @@ else ok(ids.length + ' ids, sin duplicados');
 if (/<style[^>]*>[\s\S]{200,}/.test(html)) mal('hay CSS en línea (debería estar en styles/)');
 else ok('sin CSS en línea');
 // El vigilante del arranque vive en un <script> inline a propósito (debe estar en el HTML)
-const htmlParaScript = html.replace(/<script>[\s\S]*?<\/script>/gi, '');
-if (/<script(?![^>]*\bsrc=)[^>]*>[\s\S]{200,}/i.test(htmlParaScript)) mal('hay JavaScript en línea (debería estar en scripts/)');
-else ok('sin JavaScript en línea (el vigilante del arranque está permitido)');
+// El vigilante del arranque ahora está en scripts/arranque.js, no en el HTML
+if (/<script(?![^>]*\bsrc=)[^>]*>[\s\S]{200,}/i.test(html)) mal('hay JavaScript en línea (debería estar en scripts/)');
+else ok('sin JavaScript en línea');
+if (html.includes('scripts/arranque.js')) ok('arranque.js referenciado en index.html');
+else mal('falta la referencia a scripts/arranque.js');
 
 const og = /og:image" content="([^"]+)"/.exec(html);
 if (og) ok('og:image = ' + og[1]);

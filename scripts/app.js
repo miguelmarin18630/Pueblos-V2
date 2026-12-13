@@ -131,7 +131,7 @@ function descomprimirRelieve(buf){
   if(typeof Worker==="undefined")return decodificarRelieve(buf);
   return new Promise(function(resolve,reject){
     var w;
-    try{w=new Worker("scripts/relieve-worker.js?v=75")}catch(error){resolve(decodificarRelieve(buf));return}
+    try{w=new Worker("scripts/relieve-worker.js?v=76")}catch(error){resolve(decodificarRelieve(buf));return}
     var timer=setTimeout(function(){w.terminate();reject(new Error("Tiempo de preparación agotado"))},20000);
     function fin(){clearTimeout(timer);w.terminate()}
     w.onmessage=function(e){fin();if(e.data.error)reject(new Error(e.data.error));else resolve(e.data.relieve)};
@@ -426,8 +426,8 @@ function pintarYa(){
       var k=dst(pe.latitude,pe.longitude,p[1],p[2]),d=dif(brg(pe.latitude,pe.longitude,p[1],p[2]),hdc),t=p[3]||"city",dv=0,inV=true;
       if(pan){var elC=elevC[p[1].toFixed(4)+","+p[2].toFixed(4)];if(typeof elC==="number"){var el=Math.atan2(elC+10-pan.H0-Math.pow(k*1000,2)*CURVATURA,k*1000)/R;dv=Math.abs(el-pitF);if(dv>vMaxP)inV=false}}
       var sc=Math.sqrt(d*d+0.35*dv*dv)+Math.min(k,40)*0.02;
-      // p = [lat, lon, nombre, tipo] → n=p[2] (nombre), la=p[0], lo=p[1], t=p[3]
-      return{t:t,n:p[2],la:p[0],lo:p[1],d:d,k:k,dv:dv,sc:sc,inV:inV};
+      // p = [nombre, lat, lon, tipo] (ver parseLineas) → n=p[0], la=p[1], lo=p[2], t=p[3]
+      return{t:t,n:p[0],la:p[1],lo:p[2],d:d,k:k,dv:dv,sc:sc,inV:inV};
     })
       .filter(function(p){return p.inV&&p.d<=tol&&p.k>0.5&&p.k<=alcance&&(verAldeas||(p.t!=="hamlet"&&p.t!=="isolated_dwelling"))&&!((p.t==="hamlet"||p.t==="isolated_dwelling")&&p.k>12)})
       .sort(cmpMira).slice(0,modoCoche?4:8);
@@ -499,6 +499,22 @@ function urlDestino(dest){
   if(!dest)return location.href;
   var base=location.origin+location.pathname.replace(/\/+$/,"");
   return base+"?dest="+encodeURIComponent(JSON.stringify({n:dest.n,la:dest.la,lo:dest.lo,t:dest.t||"hamlet",pk:!!dest.pk,e:dest.e||null}));
+}
+var destinoCompartido=null;
+function prepararDestinoCompartido(){
+  var d;
+  try{
+    var valor=new URLSearchParams(location.search).get("dest");
+    if(!valor||valor.length>2000)return;
+    d=JSON.parse(valor);
+  }catch(e){return}
+  if(!d||typeof d.n!=="string"||!d.n.trim()||typeof d.la!=="number"||typeof d.lo!=="number"||!isFinite(d.la)||!isFinite(d.lo)||Math.abs(d.la)>90||Math.abs(d.lo)>180)return;
+  var pico=d.pk===true||d.t==="peak"||d.t==="pico";
+  var tipos=["city","town","village","hamlet","isolated_dwelling","suburb","neighbourhood"];
+  destinoCompartido={n:d.n.trim().slice(0,120),la:d.la,lo:d.lo,t:pico?"pico":(tipos.indexOf(d.t)>=0?d.t:"hamlet"),pk:pico,e:pico&&typeof d.e==="number"&&isFinite(d.e)&&d.e>=0&&d.e<=9000?d.e:null};
+  invDest=destinoCompartido;invPendiente=true;
+  textoSiCambio("inicioEstado","Destino compartido: "+destinoCompartido.n+". Pulsa «Abrir visor» para activar la cámara y el GPS.");
+  var titulo=document.querySelector("#go .go1");if(titulo)titulo.textContent="Abrir destino compartido";
 }
 function compartirDestino(){
   var dest=obtenerDestinoActual();
@@ -651,6 +667,7 @@ if($("perfilCerrar"))$("perfilCerrar").onclick=cerrarPerfil;
 // ---- Rutas GPX/KML ----
 var rutasDest=null;
 function abrirRutas(dest){
+  cerrarMas();
   rutasDest=dest||obtenerDestinoActual();
   if(!rutasDest){avisar("No hay destino para la ruta",2500);return}
   if(!pos){avisar("Necesitas ubicación GPS para generar la ruta",3000);return}
@@ -665,7 +682,7 @@ function actualizarRutasInfo(){
 }
 if($("rutaMuestras"))$("rutaMuestras").oninput=function(){$("rutaMuestrasVal").textContent=this.value};
 if($("rutaCancelar"))$("rutaCancelar").onclick=cerrarRutas;
-if($("rutaCerrar"))$("rutaCerrar").onclick=cerrarRutas;
+if($("rutasCerrar"))$("rutasCerrar").onclick=cerrarRutas;
 if($("rutaGenerar"))$("rutaGenerar").onclick=async function(){
   if(!rutasDest||!pos){avisar("Faltan datos",2000);return}
   var fmt=$("rutaFormato").value,n=parseInt($("rutaMuestras").value),incluirElev=$("rutaIncluirElev").checked;
@@ -712,8 +729,9 @@ if($("rutaGenerar"))$("rutaGenerar").onclick=async function(){
 };
 if($("masRutas"))$("masRutas").onclick=function(){abrirRutas()};
 // ---- Modo Copiloto ----
-var copilotoActivo=false,copilotoWatch=null,copilotoUltAviso=0,copilotoUltRumbo=null,copilotoVoz=null;
+var copilotoActivo=false,copilotoWatch=null,copilotoUltAviso=null,copilotoUltRumbo=null,copilotoVoz=null;
 function abrirCopiloto(dest){
+  cerrarMas();
   var d=dest||obtenerDestinoActual();
   if(!d){avisar("No hay destino para el copiloto",2500);return}
   if(!pos){avisar("Necesitas ubicación GPS",3000);return}
@@ -768,7 +786,7 @@ function copilotoLoop(){
   var intervalo=parseInt($("copIntervalo").value);
   var soloGiros=$("copSoloGiros").checked;
   var diffRumbo=copilotoUltRumbo===null?999:Math.abs(envolver(rumboDest-copilotoUltRumbo));
-  var avisarAhora=dist*1000-copilotoUltAviso>=intervalo||(soloGiros&&diffRumbo>30);
+  var avisarAhora=copilotoUltAviso===null||Math.abs(dist*1000-copilotoUltAviso)>=intervalo||(soloGiros&&diffRumbo>30);
   if(avisarAhora){
     var dir=puntoCardinal(rumboDest);
     var msg="Hacia "+dest.n+", "+(dist<1?Math.round(dist*1000)+" metros":dist.toFixed(1)+" kilómetros")+", rumbo "+Math.round(rumboDest)+" grados, "+dir;
@@ -783,7 +801,7 @@ function iniciarCopiloto(){
   if(!dest||!pos){avisar("No hay destino ni posición",2500);return}
   copilotoDest=dest;
   copilotoActivo=true;
-  copilotoUltAviso=0;copilotoUltRumbo=null;
+  copilotoUltAviso=null;copilotoUltRumbo=null;
   $("copIniciar").hidden=true;$("copDetener").hidden=false;
   copilotoWatch=navigator.geolocation.watchPosition(function(p){
     pos={latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy,altitude:p.coords.altitude,timestamp:p.timestamp};
@@ -791,18 +809,18 @@ function iniciarCopiloto(){
   },function(e){avisar("Error GPS copiloto: "+msgSinUbic(e),3000)},{enableHighAccuracy:true,timeout:15000,maximumAge:5000});
   // Wake lock para mantener pantalla encendida
   if("wakeLock" in navigator){
-    navigator.wakeLock.request("screen").then(function(wl){copilotoWakeLock=wl}).catch(function(){});
+    navigator.wakeLock.request("screen").then(function(wl){if(copilotoActivo)copilotoWakeLock=wl;else wl.release()}).catch(function(){});
   }
   copilotoLoop();
   avisar("Copiloto iniciado hacia "+dest.n,3000);
 }
-function detenerCopiloto(){
+function detenerCopiloto(silencioso){
   copilotoActivo=false;
-  if(copilotoWatch){navigator.geolocation.clearWatch(copilotoWatch);copilotoWatch=null}
-  if(copilotoWakeLock){copilotoWakeLock.release();copilotoWakeLock=null}
-  speechSynthesis.cancel();
+  if(copilotoWatch!==null){navigator.geolocation.clearWatch(copilotoWatch);copilotoWatch=null}
+  if(copilotoWakeLock){copilotoWakeLock.release().catch(nada);copilotoWakeLock=null}
+  if("speechSynthesis" in window)speechSynthesis.cancel();
   $("copIniciar").hidden=false;$("copDetener").hidden=true;
-  avisar("Copiloto detenido",2000);
+  if(!silencioso)avisar("Copiloto detenido",2000);
 }
 var copilotoDest=null,copilotoWakeLock=null;
 if($("copIniciar"))$("copIniciar").onclick=iniciarCopiloto;
@@ -1098,6 +1116,10 @@ function activarInv(dest){
 }
 function desactivarInv(){
   invActivo=false;invDest=null;invPendiente=false;
+  if(destinoCompartido){
+    destinoCompartido=null;textoSiCambio("inicioEstado","");
+    var titulo=document.querySelector("#go .go1");if(titulo)titulo.textContent="Abrir visor";
+  }
   document.body.classList.remove("buscando");
   mostrarInvFlecha(false);
   $("invFlecha").classList.remove("alcanzado");
@@ -1149,19 +1171,19 @@ function historialLeer(){
   try{
     var v=JSON.parse(localStorage.getItem(HISTORIAL_KEY)||"[]");
     return Array.isArray(v)?v.filter(function(h){
-      return h&&typeof h.n==="string"&&h.n&&isFinite(h.la)&&isFinite(h.lo)&&isFinite(h.t);
+      return h&&typeof h.n==="string"&&h.n&&isFinite(h.la)&&isFinite(h.lo)&&isFinite(h.ts);
     }):[];
   }catch(e){return[]}
 }
 function historialGuardar(arr){
-  try{localStorage.setItem(HISTORIAL_KEY,JSON.stringify(arr.slice(-HISTORIAL_MAX)))}catch(e){}
+  try{localStorage.setItem(HISTORIAL_KEY,JSON.stringify(arr.slice(0,HISTORIAL_MAX)))}catch(e){}
 }
 function historialAgregar(lugar){
   var h=historialLeer();
   // Evitar duplicados recientes (mismo nombre y coords en 24h)
   var ahora=Date.now();
   var filtrados=h.filter(function(x){
-    return !(x.n===lugar.n&&Math.abs(x.la-lugar.la)<1e-5&&Math.abs(x.lo-lugar.lo)<1e-5&&ahora-x.t<86400000);
+    return !(x.n===lugar.n&&Math.abs(x.la-lugar.la)<1e-5&&Math.abs(x.lo-lugar.lo)<1e-5&&ahora-x.ts<86400000);
   });
   filtrados.unshift({n:lugar.n,la:lugar.la,lo:lugar.lo,t:lugar.t||"hamlet",pk:!!lugar.pk,e:lugar.e||null,ts:ahora});
   historialGuardar(filtrados);
@@ -1356,7 +1378,7 @@ function cargarCatalogoPueblos(){
   return cargaBaseP;
 }
 function espera(ms){return new Promise(function(r){setTimeout(r,ms)})}
-function salir(){cancelarInicio();clearTimeout(oriVence);clearTimeout(gpsVence);oriUltima=0;document.body.classList.remove("rumbo-listo");try{clearTimeout(tTap);tapSel=null;$("toque").style.display="none"}catch(e){}camErr="";camBusy=false;camSes++;iniciando=false;$("go").disabled=false;
+function salir(){cancelarInicio();clearTimeout(oriVence);clearTimeout(gpsVence);oriUltima=0;document.body.classList.remove("rumbo-listo");detenerCopiloto(true);$("copiloto").hidden=true;camErr="";camBusy=false;camSes++;iniciando=false;$("go").disabled=false;
   if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}
   window.removeEventListener("deviceorientationabsolute",onOri,true);
   window.removeEventListener("deviceorientation",onOri,true);
@@ -1882,9 +1904,14 @@ function iniciarFoco(){
     w.className="v";
   }
 }
+var focoTemp=null;
+function ocultarFoco(){clearTimeout(focoTemp);$("foco").className=""}
 function anilloFoco(x,y){
-  var e=$("foco");e.style.left=x+"px";e.style.top=y+"px";e.className="";void e.offsetWidth;e.className="v";
+  var e=$("foco");clearTimeout(focoTemp);e.style.left=x+"px";e.style.top=y+"px";e.className="";void e.offsetWidth;e.className="v";
+  // La animación es decorativa: el foco nunca debe depender de ella para desaparecer.
+  focoTemp=setTimeout(ocultarFoco,1200);
 }
+$("foco").addEventListener("animationend",ocultarFoco);
 async function reiniciarCamara(){
   // iPhone/Safari no deja controlar el foco: volver a abrir la cámara hace que enfoque de nuevo
   if(!stream||camBusy)return;
@@ -1922,6 +1949,8 @@ function distTxt(k){return (k<10?k.toFixed(1):Math.round(k)).toString().replace(
 function mostrarToque(x,html){
   var b=$("toque"),W=innerWidth,H=innerHeight;
   b.innerHTML=html;b.style.display="block";
+  var cal=b.querySelector("#toqueCal");
+  if(cal)cal.onclick=function(ev){ev.preventDefault();finToque();abrirCal()};
   var w=b.offsetWidth,h=b.offsetHeight;
   var l=Math.max(8,Math.min(W-w-8,x-w/2)),t=toqueY-h-50;
   if(t<8)t=toqueY+50;
@@ -1929,16 +1958,15 @@ function mostrarToque(x,html){
 }
 var toqueY=0;
 function identificarToque(x,y){
-  clearTimeout(tTap);tapPico=null;
+  clearTimeout(tTap);tapPico=null;toqueY=y;
   // Comprobaciones de precisión antes de identificar
   if(typeof prec==="number"&&isFinite(prec)&&prec>3){
-    tapSel=null;mostrarToque(x,'<span style="color:#fbbf24">🧭</span> Brújula sin calibrar (precisión '+Math.round(prec)+'°). <a href="#" onclick="document.getElementById(\'calbtn\').click();return false">Calibra la brújula</a> para identificar.');tTap=setTimeout(finToque,8000);return}
+    tapSel=null;mostrarToque(x,'<span style="color:#fbbf24">🧭</span> Brújula sin calibrar (precisión '+Math.round(prec)+'°). <a id="toqueCal" href="#cal">Calibra la brújula</a> para identificar.');tTap=setTimeout(finToque,8000);return}
   if(!DEMLOC){
     tapSel=null;mostrarToque(x,'<span style="color:#fbbf24">⏳</span> Cargando relieve… Espera a que termine para identificar con precisión.');tTap=setTimeout(finToque,5000);return}
   if(pos&&typeof pos.accuracy==="number"&&pos.accuracy>30){
     tapSel=null;mostrarToque(x,'<span style="color:#fbbf24">📍</span> GPS poco preciso (±'+Math.round(pos.accuracy)+' m). Espera señal mejor o elige pueblo en Buscar.');tTap=setTimeout(finToque,6000);return}
   var W=innerWidth,H=innerHeight,f=fEff(),best=null,i,p;
-  toqueY=y;
   if(pit<-40||pit>(verPicos?55:30)){tapSel=null;mostrarToque(x,verPicos?"Baja un poco el móvil":"Apunta hacia el horizonte");tTap=setTimeout(finToque,3000);return}
   // 1) Lo que ya está dibujado: punto o etiqueta bajo el dedo (el más cercano al toque)
   var bd=1e9;
@@ -2012,7 +2040,7 @@ function identificarToque(x,y){
   tTap=setTimeout(finToque,6000);
   pintar();
 }
-function finToque(){tapSel=null;tapPico=null;$("toque").style.display="none";pintar()}
+function finToque(){clearTimeout(tTap);tapSel=null;tapPico=null;ocultarFoco();var b=$("toque");b.style.display="none";b.innerHTML="";pintar()}
 
 var tToast=null,tCons=null;
 function avisar(txt,ms){var t=$("toast");t.textContent=txt;t.className="";void t.offsetWidth;t.className="v";clearTimeout(tToast);tToast=setTimeout(function(){t.className=""},ms||6200)}
@@ -4723,6 +4751,8 @@ else setTimeout(comprobarVersionNueva,3000);
     g.setAttribute("aria-busy","false");
     g.style.opacity="";
   }
+  // Leer destino compartido antes de iniciar el catálogo
+  prepararDestinoCompartido();
   // En la primera apertura se muestra la guía de uso una sola vez
   actualizarConteos();
   if("requestIdleCallback" in window)requestIdleCallback(cargarCatalogoPueblos,{timeout:2500});

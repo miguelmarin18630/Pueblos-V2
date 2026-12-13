@@ -1,5 +1,5 @@
 /* El código se instala como una unidad. Los datos se guardan por revisión. */
-const VERSION = 'v75';
+const VERSION = 'v76';
 const VERSION_DATOS = 'v71';
 const PREFIJO = 'que-pueblo-';
 const CACHE_CODIGO = PREFIJO + 'cod-' + VERSION;
@@ -8,17 +8,18 @@ const CODIGO = [
     './',
     './index.html',
     './manifest.json',
-    './styles/base.css?v=75',
-    './styles/portada.css?v=75',
-    './styles/layout.css?v=75',
-    './styles/camera.css?v=75',
-    './styles/ayuda.css?v=75',
-    './styles/interfaz.css?v=75',
-    './scripts/app.js?v=75',
-    './scripts/ubicacion.js?v=75',
-    './scripts/red.js?v=75',
-    './scripts/relieve.js?v=75',
-    './scripts/relieve-worker.js?v=75',
+    './styles/base.css?v=76',
+    './styles/portada.css?v=76',
+    './styles/layout.css?v=76',
+    './styles/camera.css?v=76',
+    './styles/ayuda.css?v=76',
+    './styles/interfaz.css?v=76',
+    './scripts/arranque.js?v=76',
+    './scripts/app.js?v=76',
+    './scripts/ubicacion.js?v=76',
+    './scripts/red.js?v=76',
+    './scripts/relieve.js?v=76',
+    './scripts/relieve-worker.js?v=76',
     './assets/horizonte.webp',
     './docs/guia.html',
     './docs/guia.html?embed=1',
