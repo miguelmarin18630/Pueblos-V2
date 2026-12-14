@@ -361,19 +361,21 @@ body.on #visorResultado {
 
 body.on.buscando #visorResultado,
 body.on.calibrando #visorResultado,
-body.on.calibrando #bar {
+body.on.calibrando #bar,
+body.on.resultado-cerrado #visorResultado {
     display: none;
 }
 
 .res-cab {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     /* Layout robusto: nombre a la izquierda (trunca), botones a la derecha (fijos) */
 }
 
 .res-cab #mejor {
-    flex: 1 1 0%;           /* ocupa el espacio restante, trunca si hace falta */
+    flex: 1 0 100%;         /* el nombre tiene su propia fila: nunca lo aplastan los botones */
     min-width: 0;           /* clave: permite que flex encoge el elemento */
     white-space: nowrap;
     overflow: hidden;
@@ -387,6 +389,12 @@ body.on.calibrando #bar {
     align-items: center;
     gap: 4px;
     flex: 0 0 auto;         /* nunca crece ni se encoge, siempre visible */
+    margin: 8px 0 0 auto;
+}
+
+@media (max-width: 390px) {
+    #compartirDestino span:last-child,
+    #perfilRelieve span:last-child { display: none; }
 }
 
 #cerrarVisor {
@@ -943,6 +951,11 @@ body.on #fdw.v {
     font-weight: 700;
     text-align: center;
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+}
+
+#toque a {
+    pointer-events: auto;
+    position: relative;
 }
 
 #toque small {

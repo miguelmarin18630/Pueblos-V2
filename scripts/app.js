@@ -131,7 +131,7 @@ function descomprimirRelieve(buf){
   if(typeof Worker==="undefined")return decodificarRelieve(buf);
   return new Promise(function(resolve,reject){
     var w;
-    try{w=new Worker("scripts/relieve-worker.js?v=77")}catch(error){resolve(decodificarRelieve(buf));return}
+    try{w=new Worker("scripts/relieve-worker.js?v=78")}catch(error){resolve(decodificarRelieve(buf));return}
     var timer=setTimeout(function(){w.terminate();reject(new Error("Tiempo de preparación agotado"))},20000);
     function fin(){clearTimeout(timer);w.terminate()}
     w.onmessage=function(e){fin();if(e.data.error)reject(new Error(e.data.error));else resolve(e.data.relieve)};
@@ -359,6 +359,27 @@ function pintarCintaRumbo(hdc){
   if(html!==cintaC){cintaC=html;el.innerHTML=html}
 }
 var rafP=0;
+var resultadoOculto=false;
+// Un único formato para la mira, un toque y un destino buscado o compartido.
+function puntoCompleto(p){
+  if(!p)return null;
+  var pico=p.pk===true||p.pico===true||p.t==="pico"||p.t==="peak";
+  var e=typeof p.e==="number"&&isFinite(p.e)&&p.e>=0?p.e:null;
+  if(e===null&&!pico)e=elevLocal(p.la,p.lo);
+  var k=typeof p.dk==="number"?p.dk:(typeof p.k==="number"?p.k:(pos?dst(pos.latitude,pos.longitude,p.la,p.lo):null));
+  return{n:p.n,la:p.la,lo:p.lo,t:pico?"pico":(p.t||"hamlet"),pk:pico,e:e,k:k,dk:k};
+}
+function mostrarResultadoPunto(p){
+  p=puntoCompleto(p);
+  $("mejor").textContent=p?((p.pk?"▲ ":"")+p.n):"—";
+  $("mejor").style.color=p?colorDe(p):"";
+  $("mejor").style.fontSize=p?Math.round(Math.min(26,(SZ[p.t]||30)*0.75))+"px":"24px";
+  if(!p){$("lista").replaceChildren();return}
+  var latLon=p.la.toFixed(4)+", "+p.lo.toFixed(4);
+  var distancia=typeof p.k==="number"?distTxt(p.k):"—";
+  var elevacion=typeof p.e==="number"?" · "+Math.round(p.e).toLocaleString("es-ES")+" m":"";
+  $("lista").innerHTML='<div class="it"><span>'+esc(latLon)+'</span><span>'+esc(distancia+elevacion)+'</span></div>';
+}
 // Agrupa todas las peticiones de repintado en un solo dibujo por fotograma
 function pintar(){
   if(rafP)return;
@@ -416,7 +437,7 @@ function pintarYa(){
   if(camReB)camReB.hidden=!camErr;
   var camAbB=$("camAbrirChrome");
   if(camAbB)camAbB.hidden=!(camErr&&entornoCamara()==="instalada");
-  var r=[],vis=null,pend=false,i,fuera=(pit<-40||pit>(verPicos?55:30));
+  var r=[],vis=null,pend=false,i,fuera=(pit<-40||pit>(verPicos?55:30)),pm=null;
   if(!fuera&&!verPicos){
     // Prefiltro rápido por recuadro (la base local puede tener decenas de miles de localidades y esto corre 10 veces/s)
     var z=(typeof zoom==="number"&&zoom>1)?zoom:1;
@@ -453,25 +474,14 @@ function pintarYa(){
   if(vis)a2hsTrasIdentificar();
   // El aviso depende del pueblo mostrado (o de un fallo global reciente), no de la última consulta suelta
   var sinRel=usarRelieve?(vis?(panVis(vis)===null&&sinRelK[clave(vis)]===true):(!pan&&Date.now()<bloqRel)):false;
-  var nombreVis=vis?(vis.n||vis[0]||"?"):"—"; // fallback por si la estructura cambia
-  $("mejor").textContent=nombreVis;
-  $("mejor").style.color=vis?colorDe(vis):"";
-  $("mejor").style.fontSize=Math.round(vis?Math.min(26,(SZ[vis.t]||30)*0.75):24)+"px";
-  // lista: lat, lon, km, elevación (si pico)
-  var elevTxt=vis&&vis.e!=null&&vis.e>=0?" · "+Math.round(vis.e).toLocaleString("es-ES")+" m":"";
-  var latLon=vis&&vis.la!=null&&vis.lo!=null?vis.la.toFixed(4)+", "+vis.lo.toFixed(4):"";
-  $("lista").innerHTML=vis?'<div class="it"><span>'+latLon+'</span><span>'+(vis.k<10?vis.k.toFixed(1):Math.round(vis.k))+' km'+elevTxt+'</span></div>':"";
+  // La tarjeta se dibuja después de elegir también la cumbre de la mira.
   $("msg").textContent=fuera?"Apunta hacia el horizonte con el móvil en vertical.":!usarRelieve?"Relieve desactivado: se muestran los pueblos por dirección, sin comprobar si una montaña los tapa.":vis?(sinRel?"⚠ Sin datos de relieve"+(errRel?" ("+errRel+")":"")+": solo compruebo lo cercano (menos de 10 km).":"Relieve comprobado ("+fuenteRel+")"):pend?(panEnCurso?"Descargando el relieve de la zona… "+panProg:"Comprobando visibilidad…"):(sinRel?"No veo ningún pueblo cercano. Sin datos de relieve"+(errRel?" ("+errRel+")":"")+" no puedo comprobar lo lejano.":sinPueblos(pe,hdc,r));
   $("msg").className=(!fuera&&!vis&&!pend&&!sinRel)?"aviso":"";
   if(verPicos){
     // Modo picos: el panel habla de picos, no de pueblos
     if(pos&&!pkCargando&&Date.now()>pkProx&&(!PK.length||(pkCentro&&dst(pos.latitude,pos.longitude,pkCentro.la,pkCentro.lo)>=20)))cargarPicos();
-    var pm=(!fuera&&PK.length)?picoMira(pe,hdc):null;
+    pm=(!fuera&&PK.length)?picoMira(pe,hdc):null;
     if(pm)a2hsTrasIdentificar();
-    $("mejor").textContent=pm?"▲ "+pm.n:"—";
-    $("mejor").style.color=pm?COLPK:"";
-    $("mejor").style.fontSize="24px";
-    $("lista").innerHTML=pm?'<div class="it"><span><b style="color:'+COLPK+'">▲</b> Cumbre</span><span>'+Math.round(pm.e).toLocaleString("es-ES")+' m · '+(pm.dk<10?pm.dk.toFixed(1):Math.round(pm.dk))+' km</span></div>':"";
     $("msg").className=(pkEstado==="error"||(!fuera&&PK.length&&!pm&&pan))?"aviso":"";
     $("msg").textContent=fuera?"Baja un poco el móvil: apunta hacia la cumbre, no al cielo.":
       pkEstado==="cargando"&&!PK.length?"Descargando los picos de tu zona (radio de 80 km)…":
@@ -481,6 +491,7 @@ function pintarYa(){
       pm?PK.length+" picos cargados · alcance "+alcance+" km":
       "Ningún pico en la mira (hasta "+alcance+" km). Prueba a girar o pulsa «Más lejos».";
   }
+  mostrarResultadoPunto(tapPico||tapSel||(verPicos?pm:vis));
   if(document.body.classList.contains("on")&&!fuera)etiquetas(pe,hdc,pm);else limpiarEtq();
   dibujarSilueta(hdc);
   if(invActivo)pintarInv();
@@ -489,16 +500,17 @@ function pintarYa(){
 }
 // Actualiza visibilidad de botones Compartir y Perfil según haya destino
 function actualizarBotonesDestino(){
-  var hay=!!(selVis||tapSel||tapPico||(invActivo&&invDest));
+  var hay=!!obtenerDestinoActual();
   if($("compartirDestino"))$("compartirDestino").hidden=!hay;
   if($("perfilRelieve"))$("perfilRelieve").hidden=!hay;
 }
 // ---- Compartir destino ----
 function obtenerDestinoActual(){
-  return selVis||tapSel||tapPico||(invActivo&&invDest)||null;
+  return tapPico||tapSel||(invActivo&&invDest)||selVis||(verPicos?pkSel:null)||null;
 }
 function urlDestino(dest){
   if(!dest)return location.href;
+  dest=puntoCompleto(dest);
   var base=location.origin+location.pathname.replace(/\/+$/,"");
   return base+"?dest="+encodeURIComponent(JSON.stringify({n:dest.n,la:dest.la,lo:dest.lo,t:dest.t||"hamlet",pk:!!dest.pk,e:dest.e||null}));
 }
@@ -746,6 +758,7 @@ function abrirCopiloto(dest){
     };
   }else{cargarVocesCopiloto()}
   $("copiloto").hidden=false;
+  copilotoDest=d;
   actualizarCopilotoUI(d);
 }
 function cargarVocesCopiloto(){
@@ -799,7 +812,7 @@ function copilotoLoop(){
   actualizarCopilotoUI(dest);
 }
 function iniciarCopiloto(){
-  var dest=obtenerDestinoActual();
+  var dest=copilotoDest||obtenerDestinoActual();
   if(!dest||!pos){avisar("No hay destino ni posición",2500);return}
   copilotoDest=dest;
   copilotoActivo=true;
@@ -1102,7 +1115,8 @@ function mostrarInvFlecha(visible){
 }
 function activarInv(dest){
   if(!dest)return;
-  invDest=dest;
+  resultadoOculto=false;document.body.classList.remove("resultado-cerrado");
+  invDest=puntoCompleto(dest);
   if(!document.body.classList.contains("on")){
     invPendiente=true;
     cerrarBuscador();
@@ -1394,7 +1408,7 @@ function salir(){cancelarInicio();clearTimeout(oriVence);clearTimeout(gpsVence);
   // Cerrar búsqueda y modo flecha
   $("buscar").style.display="none";buscarSel=null;desactivarInv();
   $("go").style.display="";
-  limpiarEtq();pan=null;selVis=null;selVisT=0;hzOff=0;hzPrev=null;hzDet=null;dibujarSilueta(0);
+  limpiarEtq();pan=null;selVis=null;selVisT=0;resultadoOculto=false;document.body.classList.remove("resultado-cerrado");hzOff=0;hzPrev=null;hzDet=null;dibujarSilueta(0);
   verPicos=false;actAldeasBtn();document.body.classList.remove("picos");$("picosb").classList.remove("act");$("picosb").setAttribute("aria-pressed","false");
   zoom=1;pista=null;capZoom=null;modosFoco=[];capDist=null;clearTimeout(tFoco);$("fdw").className="";stabX=0;stabY=0;stabEsc=1;aplicarTransformCam();$("zval").textContent=fmtZoom(1);clearTimeout(tToast);clearTimeout(tCons);$("toast").className="";$("calbtn").classList.remove("pista");$("conf").style.display="none";
   panGen++;panEnCurso=false;
@@ -1404,6 +1418,7 @@ function salir(){cancelarInicio();clearTimeout(oriVence);clearTimeout(gpsVence);
   ultimaPos=null;posElegida=null;
   cintaC="";if($("cintaRumbo"))$("cintaRumbo").innerHTML="";
   $("rumbo").textContent="";$("mejor").textContent="";$("mejor").style.color="";$("lista").innerHTML="";
+  finToque();
   $("msg").textContent="Has terminado: cámara, GPS y brújula apagados. Pulsa «Apuntar al horizonte» para empezar de nuevo.";
   // En la app Android se deja de usar (y se olvida) la ubicación y la cámara
   liberarPermisosAndroid();
@@ -1500,6 +1515,10 @@ function aplicarVivo(delta){
   $("calst").textContent="";
   pintar();
 }
+function cerrarResultado(){
+  finToque();selVis=null;selVisT=0;resultadoOculto=true;
+  document.body.classList.add("resultado-cerrado");actualizarBotonesDestino();pintar();
+}
 function abrirCalibracion(){
   if(!pos)return;
   cerrarMas();
@@ -1518,7 +1537,7 @@ function abrirCalibracion(){
 }
 $("calbtn").onclick=abrirCalibracion;
 if($("ajustarRapido"))$("ajustarRapido").onclick=abrirCalibracion;
-if($("cerrarVisor"))$("cerrarVisor").onclick=function(){selVis=null;selVisT=0;tapSel=null;tapPico=null;$("toque").style.display="none";actualizarBotonesDestino();pintar()};
+if($("cerrarVisor"))$("cerrarVisor").onclick=cerrarResultado;
 if($("eCal"))$("eCal").onclick=abrirCalibracion;
 if($("eBrj"))$("eBrj").onclick=function(){
   if(prec!==null&&(prec<0||prec>20)){abrirCalibracion();calVista(3);return}
@@ -1952,7 +1971,7 @@ function mostrarToque(x,html){
   var b=$("toque"),W=innerWidth,H=innerHeight;
   b.innerHTML=html;b.style.display="block";
   var cal=b.querySelector("#toqueCal");
-  if(cal)cal.onclick=function(ev){ev.preventDefault();finToque();abrirCal()};
+  if(cal)cal.onclick=function(ev){ev.preventDefault();finToque();abrirCalibracion()};
   var w=b.offsetWidth,h=b.offsetHeight;
   var l=Math.max(8,Math.min(W-w-8,x-w/2)),t=toqueY-h-50;
   if(t<8)t=toqueY+50;
@@ -2019,6 +2038,8 @@ function identificarToque(x,y){
   if(!best){tapSel=null;mostrarToque(x,(verPicos?"Aquí no veo ningún pico":"Aquí no veo ningún pueblo")+'<small>Prueba a pulsar más cerca de un punto de color</small>');tTap=setTimeout(finToque,3500);pintar();return}
   if(best.pico){
     tapSel=null;
+    tapPico=puntoCompleto(best);
+    resultadoOculto=false;document.body.classList.remove("resultado-cerrado");
     // Si la etiqueta del pico ya está dibujada, se resalta en vez de abrir un
     // bocadillo que la duplique y tape las etiquetas de al lado.
     var ya=null;
@@ -2027,7 +2048,6 @@ function identificarToque(x,y){
       if(ph.pico&&ph.n===best.n&&Math.abs(ph.la-best.la)<1e-6&&Math.abs(ph.lo-best.lo)<1e-6){ya=ph;break}
     }
     if(ya){
-      tapPico={n:best.n,la:best.la,lo:best.lo};
       historialAgregar({n:best.n,la:best.la,lo:best.lo,t:"peak",pk:true,e:best.e});
       $("toque").style.display="none";
       tTap=setTimeout(finToque,6000);pintar();return;
@@ -2036,7 +2056,8 @@ function identificarToque(x,y){
     historialAgregar({n:best.n,la:best.la,lo:best.lo,t:"peak",pk:true,e:best.e});
     tTap=setTimeout(finToque,6000);pintar();return;
   }
-  tapSel={n:best.n,la:best.la,lo:best.lo};
+  tapSel=puntoCompleto(best);
+  resultadoOculto=false;document.body.classList.remove("resultado-cerrado");
   mostrarToque(x,'<span style="color:'+colorDe(best)+'">●</span> '+esc(best.n)+'<small>a '+distTxt(best.dk)+'</small>');
   historialAgregar({n:best.n,la:best.la,lo:best.lo,t:best.t||"hamlet"});
   tTap=setTimeout(finToque,6000);
@@ -2410,7 +2431,7 @@ function fEff(){
 }
 var COL={city:"#fb7185",town:"#fbbf24",village:"#fbbf24",hamlet:"#38bdf8",isolated_dwelling:"#38bdf8"},COLPK="#34d399";
 // El color indica el tamaño de la localidad (ciudad / pueblo / aldea); el verde queda para los picos
-function colorDe(q){return COL[q.t]||COL.city}
+function colorDe(q){return q&&(q.pk||q.pico||q.t==="pico"||q.t==="peak")?COLPK:(COL[q.t]||COL.city)}
 // Radio aparente de un pueblo en grados: una ciudad ocupa mucho más horizonte que una aldea
 function radPueblo(t,dk){
   var km=t==="city"?2.5:t==="town"?1.2:t==="village"?0.6:0.35;
@@ -2797,12 +2818,13 @@ function picoMira(pe,hdc){
       if(dv>vMax)continue; // ni siquiera cabe en el encuadre vertical
     }
     sc=Math.sqrt(dd*dd+0.6*dv*dv)-k.e/10000; // centrado en pantalla; a igualdad, el mas alto
-    if(pkSel&&k.n===pkSel.n&&Math.abs(k.la-pkSel.la)<1e-6&&Math.abs(k.lo-pkSel.lo)<1e-6){prev={n:k.n,la:k.la,lo:k.lo,e:k.e,dk:dk};prevSc=sc}
-    if(sc<bs){bs=sc;best={n:k.n,la:k.la,lo:k.lo,e:k.e,dk:dk}}
+    if(pkSel&&k.n===pkSel.n&&Math.abs(k.la-pkSel.la)<1e-6&&Math.abs(k.lo-pkSel.lo)<1e-6){prev={n:k.n,la:k.la,lo:k.lo,e:k.e,dk:dk,t:"pico",pk:true};prevSc=sc}
+    if(sc<bs){bs=sc;best={n:k.n,la:k.la,lo:k.lo,e:k.e,dk:dk,t:"pico",pk:true}}
   }
   if(best&&prev&&prev.n!==best.n&&prevSc<=bs+0.8&&Date.now()-pkSelT<2500){best=prev;bs=prevSc}
-  if(best&&(!pkSel||pkSel.n!==best.n||Math.abs(pkSel.la-best.la)>1e-6||Math.abs(pkSel.lo-best.lo)>1e-6)){pkSel={n:best.n,la:best.la,lo:best.lo,e:best.e};pkSelT=Date.now()}
-  return best;
+  if(best&&(!pkSel||pkSel.n!==best.n||Math.abs(pkSel.la-best.la)>1e-6||Math.abs(pkSel.lo-best.lo)>1e-6))pkSelT=Date.now();
+  pkSel=best?{n:best.n,la:best.la,lo:best.lo,t:"pico",pk:true,e:best.e,k:best.dk,dk:best.dk}:null;
+  return pkSel;
 }
 // Los nombres muy largos no caben en una etiqueta: se cortan por palabra completa.
 // El nombre entero sigue en el panel y al tocar (etqHit guarda el original).
@@ -4183,7 +4205,8 @@ var ubiEspera=null;
 var dialogos=[
   ["conf","confno"],["offlineDialog","offlineCerrar"],["ayuda","ayudaCerrar"],
   ["permisos","permno"],["buscar","buscarCerrar"],["ubica","ubicaCerrar"],
-  ["guia","guiaok"],["adios","volver"],["anadir","acerra"],["masSheet","masCerrar"]
+  ["guia","guiaok"],["adios","volver"],["anadir","acerra"],["masSheet","masCerrar"],
+  ["perfil","perfilCerrar"],["rutas","rutasCerrar"],["copiloto","copilotoCerrar"]
 ];
 var focoAnterior=null,dialogoActual=null,inactivos=[];
 function modalActivo(){
@@ -4550,6 +4573,7 @@ async function iniciar2(signal){
     // Si el usuario pidió una búsqueda direccional antes de tener GPS, se activa ahora
     if(invPendiente&&invDest){
       invPendiente=false;
+      filtroSegunTipo(invDest.t);
       document.body.classList.add("buscando");
       invActivo=true;
       pintarInv();
@@ -4755,13 +4779,14 @@ else setTimeout(comprobarVersionNueva,3000);
   }
   // Decoración navideña: gorro hasta 31/12, "Feliz 2027" del 1 al 6/1
   (function navidad(){
-    var hoy=new Date(),d=hoy.getDate(),m=hoy.getMonth()+1;
+    var hoy=new Date(),a=hoy.getFullYear(),d=hoy.getDate(),m=hoy.getMonth()+1;
     var gorro=$("navidadGorro"),msg=$("navidadMensaje");
     if(!gorro||!msg)return;
-    if(m===12&&d<=31){
+    gorro.hidden=true;msg.hidden=true;
+    if(a===2026&&m===12){
       gorro.hidden=false;
       msg.hidden=true;
-    }else if(m===1&&d>=1&&d<=6){
+    }else if(a===2027&&m===1&&d>=1&&d<=6){
       gorro.hidden=true;
       msg.textContent="¡Feliz 2027!";
       msg.hidden=false;

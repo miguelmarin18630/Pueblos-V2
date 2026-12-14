@@ -73,7 +73,21 @@ body:not(.on) main {
     font: 400 clamp(3.35rem, 6.2vw, 6.2rem)/.95 Georgia, serif;
     letter-spacing: -.074em;
 }
+#hero h1 { position: relative; width: fit-content; max-width: 100%; }
 #hero h1 em { font-weight: 400; color: var(--olive); }
+#navidadGorro {
+    position: absolute;
+    width: clamp(40px, 5.2vw, 70px);
+    height: auto;
+    right: -8px;
+    top: -27px;
+    transform: rotate(14deg);
+    pointer-events: none;
+}
+#navidadGorro[hidden] { display: none; }
+#navidadGorro svg { display: block; width: 100%; height: auto; }
+#navidadMensaje { color: var(--pine); font-weight: 750; }
+
 .hero-sub { max-width: 31rem; margin: 23px 0 0; font-size: clamp(1rem, 1.5vw, 1.2rem); }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 23px; }
 .hero-actions button { width: auto; min-height: 52px; }

@@ -2,7 +2,7 @@
 
 > **Este manual es obligatorio y vivo.** Cualquier IA que retome el proyecto debe leerlo
 > entero y **actualizar la sección 2 (Estado actual) cada vez que se publique un cambio**.
-> Última actualización: **13 de diciembre de 2026 · v76 web · app 1.6.8**.
+> Última actualización: **15 de diciembre de 2026 · v78 web · app 1.6.8**.
 
 ---
 
@@ -14,7 +14,7 @@
 | Web publicada | https://pueblos.marinweb.org |
 | Repo web | `C:\Proyectos\Pueblos\01_WEB_ACTUAL\Pueblos` |
 | Remoto | https://github.com/miguelmarin18630/Pueblos-V2.git (`main`) |
-| Versión web actual | **v76** (v71 rediseño, v72 arreglo de 320 px, v73 alineación de guía y manual, v75 bug campo identificación y regra PDF/guía, v76 círculo fijo, historial, copiloto, enlaces compartidos y CSP) |
+| Versión web actual | **v78** (v76 círculo fijo, historial, copiloto, enlaces compartidos y CSP; v77 datos del punto y decoración temporal; v78 identificación, calibración, cumbres, compartir y accesibilidad) |
 | App Android actual | **1.6.8** (versionCode **15**) |
 | Proyecto Android | `C:\Proyectos\Pueblos\03_PROYECTO_ANDROID\Pueblos-Android` |
 | Ficha y datos Play | `C:\Proyectos\Pueblos\08_GOOGLE_PLAY` |
@@ -76,7 +76,7 @@ npm ci
 npm test                     → 9 pruebas Node (estatico, busqueda, rumbo, vista,
                                declinacion, calibracion, relieve, servicios)
 npx playwright install chromium
-npm run test:navegador       → 4 pruebas Chromium
+npm run test:navegador       → 9 pruebas Chromium
 npm run preparar:publicacion → genera dist/ y comprueba el listado público
 ```
 
@@ -162,6 +162,29 @@ npm run preparar:publicacion → genera dist/ y comprueba el listado público
 ---
 
 ## 2. ESTADO ACTUAL (actualizar en cada release)
+
+### 2.0 Web v78 — datos completos, calibración y selección fiable
+
+Publicada el 14/12/2026. PDF de 18 páginas A4, 1.273.825 bytes y SHA-256 `1aff77d705ff2b9d1f918af2913897a17f16a8d4a44907fb82f8b6b01fdffed0`.
+
+- **Tarjeta de identificación**: muestra nombre, latitud, longitud, distancia y elevación
+  para la mira, un toque o un destino. El nombre ocupa una fila propia y las acciones otra,
+  sin solaparse en pantallas estrechas; el cierre con ✕ permanece hasta otra identificación.
+- **Cumbres y herramientas**: los puntos tocados conservan tipo, coordenadas, distancia y
+  elevación. Compartir, Perfil, Rutas y Copiloto usan el punto seleccionado; los enlaces de
+  cumbres activan Picos. Copiloto conserva su destino al abrir el diálogo.
+- **Calibración y accesibilidad**: «Calibra la brújula» abre el panel real mediante
+  `abrirCalibracion()`, y los diálogos Perfil, Rutas y Copiloto atrapan y devuelven el foco.
+- **Salida y fechas**: salir limpia aviso, anillo y tarjeta, además de cámara, GPS y voz.
+  El gorro solo aparece en diciembre de 2026 y «¡Feliz 2027!» del 1 al 6 de enero de 2027.
+- **Documentación**: guía actualizada con los nuevos datos, cierre y acciones; PDF regenerado.
+- **Pruebas**: 9 comprobaciones Node y 9 de Chromium en verde, con cámara, GPS y orientación
+  simulados; incluye datos, compartir, cierre, cumbres compartidas, fechas, foco y calibración.
+
+### 2.0.1 Web v77 — commit `4552953`
+
+- Versionado completo de la tarjeta con latitud, longitud, distancia y elevación, y de la
+  decoración temporal de la portada introducidas en el cambio anterior.
 
 ### 2.1 Web v73 — alineación de la guía y del manual con la versión publicada
 
@@ -337,11 +360,12 @@ function cambiar(ruta, pares) {
   if (s === antes) { console.log('sin cambios: ' + ruta.split('/').pop()); return; }
   fs.writeFileSync(ruta, s, 'utf8'); console.log('actualizado: ' + ruta.split('/').pop());
 }
-cambiar(raiz + '/index.html', [['?v=73', '?v=74']]);
-cambiar(raiz + '/sw.js', [["const VERSION = 'v73'", "const VERSION = 'v74'"], ['?v=73', '?v=74']]);
-cambiar(raiz + '/scripts/app.js', [['?v=73', '?v=74']]);
-cambiar(raiz + '/scripts/relieve-worker.js', [['?v=73', '?v=74']]);
-cambiar(raiz + '/docs/guia.html', [['versión 73', 'versión 74'], ['· v73 ·', '· v74 ·']]);
+cambiar(raiz + '/index.html', [['?v=77', '?v=78']]);
+cambiar(raiz + '/sw.js', [["const VERSION = 'v77'", "const VERSION = 'v78'"], ['?v=77', '?v=78']]);
+cambiar(raiz + '/scripts/app.js', [['?v=77', '?v=78']]);
+cambiar(raiz + '/scripts/relieve-worker.js', [['?v=77', '?v=78']]);
+cambiar(raiz + '/scripts/modules/relief.js', [['?v=77', '?v=78']]);
+cambiar(raiz + '/docs/guia.html', [['versión 77', 'versión 78'], ['· v77 ·', '· v78 ·']]);
 ```
 
 ### 4.1 PDF de la guía (procedimiento v73)
@@ -402,6 +426,8 @@ $env:Path="$env:JAVA_HOME\bin;$env:Path"
 | v73 | 2026-12-10 | Alineación documental: guía y PDF a v73, versionado completo y manual al día (v71–v73). Sin cambios funcionales. |
 | v75 | 2026-12-13 | Bug fix campo identificación (n=p[0] en lugar de n=p[2]); regeneración PDF guía v75 desde docs/guia.html; actualización manual v75; CSP y seguridad improvements. |
 | v76 | 2026-12-13 | Círculo fijo con reduced-motion, avisos toque, enlace calibración CSP, historial (campo ts), copiloto limpieza GPS/voz, enlaces compartidos ?dest=, warning #rutasCerrar, vigilante arranque a archivo, 6 tests Chromium. |
+| v77 | 2026-12-13 | Datos del punto y decoración temporal; versionado completo. |
+| v78 | 2026-12-15 | Tarjeta con datos completos y cierre persistente; calibración, cumbres, compartir, diálogos y fechas corregidos; 9 pruebas Node y 9 Chromium. |
 
 ---
 

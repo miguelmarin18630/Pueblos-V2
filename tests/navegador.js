@@ -73,6 +73,32 @@ async function escenario(opciones = {}) {
   return { contexto, pagina, errores, externos };
 }
 
+async function abrirVisorReal(pagina) {
+  await pagina.locator('#go').click();
+  if (await pagina.locator('#permok').isVisible()) await pagina.locator('#permok').click();
+  await pagina.locator('body.on').waitFor({ state: 'attached' });
+  await pagina.waitForFunction(() => document.querySelector('#cam').srcObject?.getTracks().some(t => t.readyState === 'live'));
+}
+
+async function orientar(pagina, precision) {
+  await pagina.evaluate((accuracy) => {
+    const evento = new DeviceOrientationEvent('deviceorientationabsolute', { alpha: 30, beta: 90, gamma: 0, absolute: true });
+    Object.defineProperty(evento, 'webkitCompassAccuracy', { value: accuracy });
+    window.dispatchEvent(evento);
+  }, precision);
+}
+
+async function comprobarModal(pagina, selector) {
+  await pagina.locator(selector).waitFor({ state: 'visible' });
+  await pagina.waitForFunction(sel => document.querySelector(sel).contains(document.activeElement), selector);
+  for (let i = 0; i < 8; i++) {
+    await pagina.keyboard.press('Tab');
+    assert.equal(await pagina.locator(selector).evaluate(el => el.contains(document.activeElement)), true, selector + ' debe conservar el foco');
+  }
+  await pagina.keyboard.press('Escape');
+  await pagina.locator(selector).waitFor({ state: 'hidden' });
+}
+
 test('la portada cabe y el buscador ofrece rumbo sin pedir sensores', { timeout: 30000 }, async () => {
   const { contexto, pagina, errores } = await escenario({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
   try {
@@ -170,66 +196,127 @@ test('los lugares importados se guardan y la última ubicación se puede borrar'
 });
 
 test('el círculo de enfoque desaparece aunque el usuario reduzca las animaciones', { timeout: 45000 }, async () => {
-  const { contexto, pagina, errores } = await escenario({
-    viewport: { width: 390, height: 740 },
-    reducedMotion: 'reduce',
-  });
+  const { contexto, pagina, errores } = await escenario({ camaraOk: true, reducedMotion: 'reduce' });
   try {
-    // Ir directo al visor simulando que ya se completó el flujo de permisos
-    await pagina.evaluate(() => {
-      document.body.classList.add('on');
-      const video = document.getElementById('cam');
-      if (video) {
-        video.width = 640; video.height = 480;
-        video.style.position = 'fixed'; video.style.inset = '0';
-      }
-      window.stream = { getTracks: () => [] };
-    });
-    // Tocar el centro del vídeo
-    await pagina.locator('#cam').first().click({ position: { x: 320, y: 240 } });
-    // Esperar un poco para que se inicie la animación y el temporizador
-    await pagina.waitForTimeout(1600);
-    // El círculo de enfoque debe estar oculto (la clase .v se quita)
-    const focoOculto = await pagina.evaluate(() => {
-      const e = document.getElementById('foco');
-      return !e || e.className === '';
-    });
-    assert.equal(focoOculto, true, 'El círculo de enfoque debe desaparecer aunque reduced-motion esté activo');
+    await abrirVisorReal(pagina);
+    await pagina.locator('#cam').click({ position: { x: 195, y: 220 } });
+    assert.equal(await pagina.locator('#foco').getAttribute('class'), 'v', 'El toque real debe crear el círculo');
+    await pagina.waitForFunction(() => document.querySelector('#foco').className === '');
     assert.deepEqual(errores, []);
   } finally { await contexto.close(); }
 });
 
-test('el enlace de calibración en el aviso de toque abre el panel de calibración', { timeout: 45000 }, async () => {
-  const { contexto, pagina, errores } = await escenario({
-    viewport: { width: 390, height: 740 },
-  });
+test('el enlace de calibración acepta el toque y abre el panel real', { timeout: 45000 }, async () => {
+  const { contexto, pagina, errores } = await escenario({ camaraOk: true });
   try {
-    // Ir directo al visor simulando que ya se completó el flujo de permisos
+    await abrirVisorReal(pagina);
+    await orientar(pagina, 10);
+    await pagina.locator('#cam').click({ position: { x: 195, y: 220 } });
+    await pagina.locator('#toqueCal').waitFor({ state: 'visible' });
+    assert.equal(await pagina.locator('#toqueCal').evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === el;
+    }), true, 'El enlace no debe dejar pasar el toque a la cámara');
+    await pagina.locator('#toqueCal').click();
+    await pagina.locator('#cal').waitFor({ state: 'visible' });
+    assert.equal(await pagina.locator('body').evaluate(el => el.classList.contains('calibrando')), true);
+    assert.deepEqual(errores, []);
+  } finally { await contexto.close(); }
+});
+
+test('el punto tocado conserva sus datos al mostrarlo, compartirlo y abrir herramientas', { timeout: 60000 }, async () => {
+  const { contexto, pagina, errores } = await escenario({ camaraOk: true });
+  try {
+    await abrirVisorReal(pagina);
+    await orientar(pagina, 0);
+    const etiqueta = pagina.locator('#etq .et').first();
+    await etiqueta.waitFor({ state: 'visible', timeout: 25000 });
+    await pagina.waitForFunction(() => /Relieve comprobado/.test(document.querySelector('#msg').textContent), null, { timeout: 25000 });
+    const zona = await etiqueta.boundingBox();
+    await pagina.mouse.click(zona.x + zona.width / 2, zona.y + zona.height / 2);
+    await pagina.locator('#toque').waitFor({ state: 'visible' });
+    const nombre = await pagina.locator('#mejor').innerText();
+    assert.ok((await pagina.locator('#mejor').boundingBox()).width > 100, 'El nombre no debe quedar aplastado por los botones');
+    assert.match(await pagina.locator('#toque').innerText(), new RegExp(nombre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    const detalle = await pagina.locator('#lista').innerText();
+    assert.match(detalle, /\d{1,2}\.\d{4}, -\d\.\d{4}/);
+    assert.match(detalle, /\d+(?:,\d)? km/);
+    assert.match(detalle, /\d[\d.]* m/);
+    assert.doesNotMatch(detalle, /Ciudad|Villa|Pueblo|Aldea|Caserío|Cumbre/);
     await pagina.evaluate(() => {
-      document.body.classList.add('on');
-      const video = document.getElementById('cam');
-      if (video) {
-        video.width = 640; video.height = 480;
-        video.style.position = 'fixed'; video.style.inset = '0';
-      }
-      window.stream = { getTracks: () => [] };
+      Object.defineProperty(navigator, 'share', { configurable: true, value: async datos => { window.destinoCompartidoPrueba = datos; } });
+      Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
     });
-    // Insertar manualmente el aviso de toque con el enlace de calibración
-    // para probar que el click en #toqueCal abre el panel de calibración
-    await pagina.evaluate(() => {
-      const b = document.getElementById('toque');
-      b.innerHTML = '<span style="color:#fbbf24">🧭</span> Brújula sin calibrar. <a id="toqueCal" href="#cal">Calibra la brújula</a>';
-      b.style.display = 'block';
-    });
-    // Pulsar el enlace (forzar click para evitar interceptación)
-    await pagina.locator('#toqueCal').click({ force: true });
-    await pagina.waitForTimeout(300);
-    // El panel de calibración debe estar visible
-    const calVisible = await pagina.evaluate(() => {
-      const cal = document.getElementById('cal');
-      return cal && cal.style.display !== 'none';
-    });
-    assert.equal(calVisible, true, 'El panel de calibración debe abrirse');
+    await pagina.locator('#compartirDestino').click();
+    const compartido = await pagina.evaluate(() => window.destinoCompartidoPrueba);
+    assert.equal(compartido.title, nombre);
+    const destino = JSON.parse(new URL(compartido.url).searchParams.get('dest'));
+    assert.equal(destino.n, nombre);
+    assert.equal(destino.pk, false);
+    assert.notEqual(destino.t, 'hamlet');
+    assert.equal(typeof destino.e, 'number');
+    await pagina.locator('#perfilRelieve').click();
+    await comprobarModal(pagina, '#perfil');
+    await pagina.locator('#masBtn').click();
+    await pagina.locator('#masRutas').click();
+    await comprobarModal(pagina, '#rutas');
+    await pagina.locator('#masBtn').click();
+    await pagina.locator('#masCopiloto').click();
+    await comprobarModal(pagina, '#copiloto');
+    await pagina.locator('#cerrarVisor').click();
+    await pagina.locator('#visorResultado').waitFor({ state: 'hidden' });
+    await pagina.waitForTimeout(350);
+    assert.equal(await pagina.locator('#visorResultado').isVisible(), false);
+    await pagina.locator('#salir').click();
+    await pagina.locator('#confsi').click();
+    await pagina.locator('body.on').waitFor({ state: 'detached' });
+    assert.equal(await pagina.locator('#toque').isVisible(), false);
+    assert.equal(await pagina.locator('#foco').getAttribute('class'), '');
+    assert.equal(await pagina.evaluate(() => pruebaSensores.activos.size), 0);
+    assert.deepEqual(errores, []);
+  } finally { await contexto.close(); }
+});
+
+test('un enlace de cumbre activa Picos y conserva su destino al entrar', { timeout: 45000 }, async () => {
+  const { contexto, pagina, errores } = await escenario({ camaraOk: true });
+  try {
+    const destino = { n: 'Mulhacén', la: 37.0533, lo: -3.3115, t: 'pico', pk: true, e: 3479 };
+    await pagina.goto(url + '/?dest=' + encodeURIComponent(JSON.stringify(destino)));
+    await pagina.waitForFunction(() => window.__motorListo === true);
+    assert.match(await pagina.locator('#inicioEstado').innerText(), /Mulhacén/);
+    await abrirVisorReal(pagina);
+    assert.equal(await pagina.locator('#picosb').getAttribute('aria-pressed'), 'true');
+    assert.equal(await pagina.locator('body').evaluate(el => el.classList.contains('buscando')), true);
+    assert.match(await pagina.locator('#invPanel').innerText(), /Mulhacén/);
+    assert.deepEqual(errores, []);
+  } finally { await contexto.close(); }
+});
+
+test('el gorro y Feliz 2027 solo aparecen en sus fechas y años', { timeout: 45000 }, async () => {
+  const { contexto, pagina, errores } = await escenario();
+  try {
+    const casos = [
+      ['2026-12-31T12:00:00', true, false],
+      ['2027-01-01T12:00:00', false, true],
+      ['2027-01-06T12:00:00', false, true],
+      ['2027-01-07T12:00:00', false, false],
+      ['2028-01-03T12:00:00', false, false],
+    ];
+    for (const [fecha, gorro, mensaje] of casos) {
+      await pagina.addInitScript(fechaFija => {
+        const FechaReal = Date, ahora = new FechaReal(fechaFija).valueOf();
+        window.Date = class extends FechaReal {
+          constructor(...args) { super(...(args.length ? args : [ahora])); }
+          static now() { return ahora; }
+        };
+      }, fecha);
+      await pagina.reload();
+      await pagina.waitForFunction(() => window.__motorListo === true);
+      assert.equal(await pagina.locator('#navidadGorro').isVisible(), gorro, fecha);
+      assert.equal(await pagina.locator('#navidadMensaje').isVisible(), mensaje, fecha);
+      if (mensaje) assert.equal(await pagina.locator('#navidadMensaje').innerText(), '¡Feliz 2027!');
+    }
+    assert.equal(await pagina.locator('#navidadGorro svg path').count(), 3);
     assert.deepEqual(errores, []);
   } finally { await contexto.close(); }
 });
