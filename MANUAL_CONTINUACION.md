@@ -163,9 +163,9 @@ npm run preparar:publicacion → genera dist/ y comprueba el listado público
 
 ## 2. ESTADO ACTUAL (actualizar en cada release)
 
-### 2.0 Web v78 — datos completos, calibración y selección fiable
+### 2.1 Web v78 — datos completos, calibración y selección fiable · commit `50f2b32`
 
-Publicada el 14/12/2026. PDF de 18 páginas A4, 1.273.825 bytes y SHA-256 `1aff77d705ff2b9d1f918af2913897a17f16a8d4a44907fb82f8b6b01fdffed0`.
+Publicada y verificada en producción el 15/12/2026: código v78 y PDF con SHA-256 idéntico al local. `1aff77d705ff2b9d1f918af2913897a17f16a8d4a44907fb82f8b6b01fdffed0`.
 
 - **Tarjeta de identificación**: muestra nombre, latitud, longitud, distancia y elevación
   para la mira, un toque o un destino. El nombre ocupa una fila propia y las acciones otra,
