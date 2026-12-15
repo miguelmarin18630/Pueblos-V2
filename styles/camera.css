@@ -438,27 +438,6 @@ body.on.calibrando #reabrirVisor { display: none; }
 #cerrarVisor:hover {background: rgba(239, 68, 68, 0.28)}
 #cerrarVisor:active {background: rgba(239, 68, 68, 0.4)}
 
-#ajustarRapido {
-    width: auto;
-    min-height: 36px;
-    padding: 6px 12px;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid var(--border-strong);
-    color: var(--text);
-    font-size: 12.5px;
-    font-weight: 700;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    flex: none;
-    white-space: nowrap;
-}
-
-#ajustarRapido:hover {
-    background: rgba(255, 255, 255, 0.14);
-}
-
 #camReintentar,
 #camAbrirChrome {
     display: block;
