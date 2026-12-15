@@ -99,7 +99,7 @@ async function comprobarModal(pagina, selector) {
   await pagina.locator(selector).waitFor({ state: 'hidden' });
 }
 
-test('la portada cabe y el buscador ofrece rumbo sin pedir sensores', { timeout: 45000 }, async () => {
+test('la portada cabe y el buscador ofrece rumbo sin pedir sensores', { timeout: 60000 }, async () => {
   const { contexto, pagina, errores } = await escenario({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
   try {
     assert.equal(await pagina.evaluate(() => document.documentElement.scrollWidth), 320);

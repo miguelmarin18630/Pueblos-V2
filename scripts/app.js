@@ -131,7 +131,7 @@ function descomprimirRelieve(buf){
   if(typeof Worker==="undefined")return decodificarRelieve(buf);
   return new Promise(function(resolve,reject){
     var w;
-    try{w=new Worker("scripts/relieve-worker.js?v=80")}catch(error){resolve(decodificarRelieve(buf));return}
+    try{w=new Worker("scripts/relieve-worker.js?v=81")}catch(error){resolve(decodificarRelieve(buf));return}
     var timer=setTimeout(function(){w.terminate();reject(new Error("Tiempo de preparación agotado"))},20000);
     function fin(){clearTimeout(timer);w.terminate()}
     w.onmessage=function(e){fin();if(e.data.error)reject(new Error(e.data.error));else resolve(e.data.relieve)};
@@ -2003,13 +2003,13 @@ function identificarToque(x,y){
   // La precisión del sensor no sustituye ni invalida una calibración ya guardada.
   // Usa el mismo umbral que el indicador: una corrección manual o el 8 permiten identificar.
   if(!brujulaCalibrada()&&typeof prec==="number"&&isFinite(prec)&&(prec<0||prec>20)){
-    tapSel=null;mostrarToque(x,'<span style="color:#fbbf24">🧭</span> Brújula sin calibrar (precisión '+Math.round(prec)+'°). <a id="toqueCal" href="#cal">Calibra la brújula</a> para identificar.');tTap=setTimeout(finToque,8000);return}
+    tapSel=null;mostrarToque(x,'<div class="toque-nombre"><span style="color:#fbbf24">🧭</span> Brújula sin calibrar</div><div class="toque-detalle">Precisión '+Math.round(prec)+'°. <a id="toqueCal" href="#cal">Calibra la brújula</a> para identificar.</div>');tTap=setTimeout(finToque,8000);return}
   if(!DEMLOC){
-    tapSel=null;mostrarToque(x,'<span style="color:#fbbf24">⏳</span> Cargando relieve… Espera a que termine para identificar con precisión.');tTap=setTimeout(finToque,5000);return}
+    tapSel=null;mostrarToque(x,'<div class="toque-nombre"><span style="color:#fbbf24">⏳</span> Cargando relieve…</div><div class="toque-detalle">Espera a que termine para identificar con precisión.</div>');tTap=setTimeout(finToque,5000);return}
   if(pos&&typeof pos.accuracy==="number"&&pos.accuracy>30){
-    tapSel=null;mostrarToque(x,'<span style="color:#fbbf24">📍</span> GPS poco preciso (±'+Math.round(pos.accuracy)+' m). Espera señal mejor o elige pueblo en Buscar.');tTap=setTimeout(finToque,6000);return}
+    tapSel=null;mostrarToque(x,'<div class="toque-nombre"><span style="color:#fbbf24">📍</span> GPS poco preciso</div><div class="toque-detalle">±'+Math.round(pos.accuracy)+' m. Espera señal mejor o elige pueblo en Buscar.</div>');tTap=setTimeout(finToque,6000);return}
   var W=innerWidth,H=innerHeight,f=fEff(),best=null,i,p;
-  if(pit<-40||pit>(verPicos?55:30)){tapSel=null;mostrarToque(x,verPicos?"Baja un poco el móvil":"Apunta hacia el horizonte");tTap=setTimeout(finToque,3000);return}
+  if(pit<-40||pit>(verPicos?55:30)){tapSel=null;mostrarToque(x,'<div class="toque-nombre">'+(verPicos?"Baja un poco el móvil":"Apunta hacia el horizonte")+'</div>');tTap=setTimeout(finToque,3000);return}
   // 1) Lo que ya está dibujado: punto o etiqueta bajo el dedo (el más cercano al toque)
   var bd=1e9;
   for(i=0;i<etqHit.length;i++){
@@ -2056,7 +2056,7 @@ function identificarToque(x,y){
       if(sc<bs){bs=sc;best=cand}
     }
   }
-  if(!best){tapSel=null;mostrarToque(x,(verPicos?"Aquí no veo ningún pico":"Aquí no veo ningún pueblo")+'<small>Prueba a pulsar más cerca de un punto de color</small>');tTap=setTimeout(finToque,3500);pintar();return}
+  if(!best){tapSel=null;mostrarToque(x,'<div class="toque-nombre">'+(verPicos?"Aquí no veo ningún pico":"Aquí no veo ningún pueblo")+'</div><div class="toque-detalle">Prueba a pulsar más cerca de un punto de color</div>');tTap=setTimeout(finToque,3500);pintar();return}
   if(best.pico){
     tapSel=null;
     tapPico=puntoCompleto(best);
@@ -2073,13 +2073,13 @@ function identificarToque(x,y){
       $("toque").style.display="none";
       tTap=setTimeout(finToque,6000);pintar();return;
     }
-    mostrarToque(x,'<span style="color:'+COLPK+'">▲</span> '+esc(best.n)+'<small>'+Math.round(best.e).toLocaleString("es-ES")+' m · a '+distTxt(best.dk)+'</small>');
+    mostrarToque(x,'<div class="toque-nombre"><span style="color:'+COLPK+'">▲</span> '+esc(best.n)+'</div><div class="toque-detalle">'+Math.round(best.e).toLocaleString("es-ES")+' m · a '+distTxt(best.dk)+'</div>');
     historialAgregar({n:best.n,la:best.la,lo:best.lo,t:"peak",pk:true,e:best.e});
     tTap=setTimeout(finToque,6000);pintar();return;
   }
   tapSel=puntoCompleto(best);
   resultadoOculto=false;document.body.classList.remove("resultado-cerrado");
-  mostrarToque(x,'<span style="color:'+colorDe(best)+'">●</span> '+esc(best.n)+'<small>a '+distTxt(best.dk)+'</small>');
+  mostrarToque(x,'<div class="toque-nombre"><span style="color:'+colorDe(best)+'">●</span> '+esc(best.n)+'</div><div class="toque-detalle">a '+distTxt(best.dk)+'</div>');
   historialAgregar({n:best.n,la:best.la,lo:best.lo,t:best.t||"hamlet"});
   tTap=setTimeout(finToque,6000);
   pintar();
