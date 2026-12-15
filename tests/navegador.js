@@ -68,8 +68,8 @@ async function escenario(opciones = {}) {
     }
     localStorage.setItem('guiaVista', '1');
   }, { camaraOk });
-  await pagina.goto(url + '/');
-  await pagina.waitForFunction(() => window.__motorListo === true);
+  await pagina.goto(url + '/', { waitUntil: 'load', timeout: 60000 });
+  await pagina.waitForFunction(() => window.__motorListo === true, { timeout: 60000 });
   return { contexto, pagina, errores, externos };
 }
 

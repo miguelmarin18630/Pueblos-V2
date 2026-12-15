@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Fondo circular con gradiente -->
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#1a1a2e"/>
+      <stop offset="50%" style="stop-color:#16213e"/>
+      <stop offset="100%" style="stop-color:#0f0f23"/>
+    </linearGradient>
+    <linearGradient id="mountainGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#2575fc"/>
+      <stop offset="50%" style="stop-color:#00c9a7"/>
+      <stop offset="100%" style="stop-color:#00e5ff"/>
+    </linearGradient>
+    <linearGradient id="compassGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#ffd60a"/>
+      <stop offset="100%" style="stop-color:#ffe259"/>
+    </linearGradient>
+    <linearGradient id="pinGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#ff4d6d"/>
+      <stop offset="100%" style="stop-color:#ff6b8a"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Círculo base -->
+  <circle cx="256" cy="256" r="248" fill="url(#bgGrad)" stroke="#2d2d4a" stroke-width="6"/>
+
+  <!-- Montañas estilizadas en el fondo -->
+  <path d="M80,400 L180,200 L280,320 L380,150 L480,300 L480,400 Z" fill="url(#mountainGrad)" opacity="0.3"/>
+  <path d="M60,420 L140,260 L220,380 L300,220 L380,360 L480,200 L480,420 Z" fill="url(#mountainGrad)" opacity="0.2"/>
+
+  <!-- Brújula central -->
+  <circle cx="256" cy="256" r="110" fill="none" stroke="url(#compassGrad)" stroke-width="4" opacity="0.8"/>
+
+  <!-- Marcas cardinales de la brújula -->
+  <g stroke="url(#compassGrad)" stroke-width="3" stroke-linecap="round">
+    <!-- Norte -->
+    <line x1="256" y1="150" x2="256" y2="180"/>
+    <text x="256" y="140" text-anchor="middle" fill="#ffe259" font-size="18" font-weight="bold" font-family="system-ui">N</text>
+    <!-- Sur -->
+    <line x1="256" y1="326" x2="256" y2="356"/>
+    <text x="256" y="378" text-anchor="middle" fill="#ffe259" font-size="18" font-weight="bold" font-family="system-ui">S</text>
+    <!-- Este -->
+    <line x1="326" y1="256" x2="356" y2="256"/>
+    <text x="378" y="262" text-anchor="middle" fill="#ffe259" font-size="18" font-weight="bold" font-family="system-ui">E</text>
+    <!-- Oeste -->
+    <line x1="156" y1="256" x2="186" y2="256"/>
+    <text x="134" y="262" text-anchor="middle" fill="#ffe259" font-size="18" font-weight="bold" font-family="system-ui">O</text>
+  </g>
+
+  <!-- Aguja de la brújula -->
+  <g transform="translate(256, 256) rotate(-20)">
+    <!-- Aguja norte (roja) -->
+    <path d="M0,-80 L-8,0 L0,20 L8,0 Z" fill="url(#pinGrad)" filter="drop-shadow(0 2px 4px rgba(255,77,109,0.4))"/>
+    <!-- Aguja sur (blanca) -->
+    <path d="M0,80 L-8,0 L0,-20 L8,0 Z" fill="#eef2ff" filter="drop-shadow(0 2px 4px rgba(0,0,0,0.3))"/>
+    <!-- Centro de la aguja -->
+    <circle cx="0" cy="0" r="10" fill="#1a1a2e" stroke="#ffe259" stroke-width="2"/>
+    <circle cx="0" cy="0" r="5" fill="#ffe259"/>
+  </g>
+
+  <!-- Pin de ubicación en la esquina superior derecha -->
+  <g transform="translate(380, 132)">
+    <path d="M0,0 C0,-25 -20,-40 -20,-20 C-20,0 0,25 0,25 C0,25 20,0 20,-20 C20,-40 0,-25 0,0 Z" fill="url(#pinGrad)" filter="drop-shadow(0 3px 6px rgba(255,77,109,0.4))"/>
+    <circle cx="0" cy="-20" r="7" fill="#1a1a2e"/>
+    <circle cx="0" cy="-20" r="4" fill="#ffe259"/>
+  </g>
+
+  <!-- Mira/crosshair sutil en el centro -->
+  <g stroke="#00e5ff" stroke-width="1.5" opacity="0.4">
+    <circle cx="256" cy="256" r="95" fill="none"/>
+    <line x1="256" y1="246" x2="256" y2="232"/>
+    <line x1="256" y1="266" x2="256" y2="280"/>
+    <line x1="246" y1="256" x2="232" y2="256"/>
+    <line x1="266" y1="256" x2="280" y2="256"/>
+  </g>
+
+  <!-- Texto "¿QPE?" pequeño en la parte inferior -->
+  <text x="256" y="460" text-anchor="middle" fill="#6a7a9a" font-size="16" font-weight="600" font-family="system-ui" letter-spacing="1">¿QPE?</text>
+</svg>
