@@ -131,7 +131,7 @@ function descomprimirRelieve(buf){
   if(typeof Worker==="undefined")return decodificarRelieve(buf);
   return new Promise(function(resolve,reject){
     var w;
-    try{w=new Worker("scripts/relieve-worker.js?v=78")}catch(error){resolve(decodificarRelieve(buf));return}
+    try{w=new Worker("scripts/relieve-worker.js?v=79")}catch(error){resolve(decodificarRelieve(buf));return}
     var timer=setTimeout(function(){w.terminate();reject(new Error("Tiempo de preparación agotado"))},20000);
     function fin(){clearTimeout(timer);w.terminate()}
     w.onmessage=function(e){fin();if(e.data.error)reject(new Error(e.data.error));else resolve(e.data.relieve)};
@@ -332,7 +332,7 @@ function actualizarEstado(){
   if(prec!==null&&(prec<0||prec>20))ocho8=false;
   // Verde si la brújula está bien (calibrada, o precisa sin necesidad de calibrar); ámbar «Sin calibrar»
   // si hay datos de brújula pero falta calibrar; gris solo mientras aún no llega ningún dato.
-  var calOk=!!(off||Object.keys(tab).length||ocho8),imprecisa=prec!==null&&(prec<0||prec>20);
+  var calOk=brujulaCalibrada(),imprecisa=prec!==null&&(prec<0||prec>20);
   var corr=calOk?offPara(hd):0;
   c=calOk?(Math.abs(corr)>18?["av","Calibrada "+fmtOff(corr)]:["ok","Calibrada ✓"]):oriN===0?["n","Calibración …"]:imprecisa||prec===null?["av","Sin calibrar"]:["ok","Calibración ✓"];
   var k=g.join()+b.join()+c.join();
@@ -918,6 +918,7 @@ function onOri(e){
   }
   if(typeof e.beta==="number")setPit(e.beta-90);
   if(typeof e.webkitCompassAccuracy==="number")prec=e.webkitCompassAccuracy;
+  if(ochoActivo)actOcho();
   if(Number.isFinite(e.webkitCompassHeading)){setH(e.webkitCompassHeading);return}
   // Android: si hay evento absoluto con datos, ignoro el relativo (su alpha no apunta al norte y mezclarlos hace saltar el rumbo)
   if(abs)oriAbs=true;
@@ -1408,7 +1409,7 @@ function salir(){cancelarInicio();clearTimeout(oriVence);clearTimeout(gpsVence);
   // Cerrar búsqueda y modo flecha
   $("buscar").style.display="none";buscarSel=null;desactivarInv();
   $("go").style.display="";
-  limpiarEtq();pan=null;selVis=null;selVisT=0;resultadoOculto=false;document.body.classList.remove("resultado-cerrado");hzOff=0;hzPrev=null;hzDet=null;dibujarSilueta(0);
+  limpiarEtq();pan=null;selVis=null;selVisT=0;resultadoOculto=false;resultadoGuardado=null;document.body.classList.remove("resultado-cerrado");hzOff=0;hzPrev=null;hzDet=null;dibujarSilueta(0);
   verPicos=false;actAldeasBtn();document.body.classList.remove("picos");$("picosb").classList.remove("act");$("picosb").setAttribute("aria-pressed","false");
   zoom=1;pista=null;capZoom=null;modosFoco=[];capDist=null;clearTimeout(tFoco);$("fdw").className="";stabX=0;stabY=0;stabEsc=1;aplicarTransformCam();$("zval").textContent=fmtZoom(1);clearTimeout(tToast);clearTimeout(tCons);$("toast").className="";$("calbtn").classList.remove("pista");$("conf").style.display="none";
   panGen++;panEnCurso=false;
@@ -1453,7 +1454,12 @@ var off=0,verAldeas=false,prec=null,calList=[];
 try{var so=parseFloat(localStorage.getItem("off"));if(!isNaN(so))off=so}catch(e){}
 var tab={};
 try{var st0=JSON.parse(localStorage.getItem("tab")||"{}");if(st0&&typeof st0==="object")tab=st0}catch(e){}
+function brujulaCalibrada(){return !!(off||Object.keys(tab).length||ocho8)}
 function guardarOff(){try{localStorage.setItem("off",String(off));localStorage.setItem("tab",JSON.stringify(tab))}catch(e){}}
+function recargarCalibracion(){
+  try{var so=parseFloat(localStorage.getItem("off"));if(!isNaN(so))off=so}catch(e){}
+  try{var st0=JSON.parse(localStorage.getItem("tab")||"{}");if(st0&&typeof st0==="object")tab=st0}catch(e){}
+}
 function ponerTab(h,o){tab[Math.round(((h%360)+360)%360/45)%8]={o:o,n:1}}
 // Corrección de brújula para el rumbo h: mezcla lo aprendido en cada dirección (0°, 45°, 90°…); lejos de lo aprendido vale el ajuste global
 function offPara(h){
@@ -1515,9 +1521,22 @@ function aplicarVivo(delta){
   $("calst").textContent="";
   pintar();
 }
+var resultadoGuardado=null;
 function cerrarResultado(){
+  resultadoGuardado=puntoCompleto(obtenerDestinoActual());
   finToque();selVis=null;selVisT=0;resultadoOculto=true;
-  document.body.classList.add("resultado-cerrado");actualizarBotonesDestino();pintar();
+  document.body.classList.add("resultado-cerrado");
+  $("reabrirVisor").setAttribute("aria-expanded","false");
+  actualizarBotonesDestino();pintar();
+}
+function reabrirResultado(){
+  finToque();
+  if(resultadoGuardado){
+    if(resultadoGuardado.pk)tapPico=resultadoGuardado;else tapSel=resultadoGuardado;
+  }
+  resultadoOculto=false;document.body.classList.remove("resultado-cerrado");
+  $("reabrirVisor").setAttribute("aria-expanded","true");
+  actualizarBotonesDestino();pintar();
 }
 function abrirCalibracion(){
   if(!pos)return;
@@ -1538,6 +1557,7 @@ function abrirCalibracion(){
 $("calbtn").onclick=abrirCalibracion;
 if($("ajustarRapido"))$("ajustarRapido").onclick=abrirCalibracion;
 if($("cerrarVisor"))$("cerrarVisor").onclick=cerrarResultado;
+if($("reabrirVisor"))$("reabrirVisor").onclick=reabrirResultado;
 if($("eCal"))$("eCal").onclick=abrirCalibracion;
 if($("eBrj"))$("eBrj").onclick=function(){
   if(prec!==null&&(prec<0||prec>20)){abrirCalibracion();calVista(3);return}
@@ -1980,8 +2000,9 @@ function mostrarToque(x,html){
 var toqueY=0;
 function identificarToque(x,y){
   clearTimeout(tTap);tapPico=null;toqueY=y;
-  // Comprobaciones de precisión antes de identificar
-  if(typeof prec==="number"&&isFinite(prec)&&prec>3){
+  // La precisión del sensor no sustituye ni invalida una calibración ya guardada.
+  // Usa el mismo umbral que el indicador: una corrección manual o el 8 permiten identificar.
+  if(!brujulaCalibrada()&&typeof prec==="number"&&isFinite(prec)&&(prec<0||prec>20)){
     tapSel=null;mostrarToque(x,'<span style="color:#fbbf24">🧭</span> Brújula sin calibrar (precisión '+Math.round(prec)+'°). <a id="toqueCal" href="#cal">Calibra la brújula</a> para identificar.');tTap=setTimeout(finToque,8000);return}
   if(!DEMLOC){
     tapSel=null;mostrarToque(x,'<span style="color:#fbbf24">⏳</span> Cargando relieve… Espera a que termine para identificar con precisión.');tTap=setTimeout(finToque,5000);return}
@@ -4853,4 +4874,5 @@ if("serviceWorker" in navigator&&location.protocol!=="file:"&&!window.AndroidApp
     navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(function(){});
   });
 }
+window.recargarCalibracion = recargarCalibracion;
 })();

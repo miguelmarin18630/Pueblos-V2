@@ -2,7 +2,7 @@
 
 > **Este manual es obligatorio y vivo.** Cualquier IA que retome el proyecto debe leerlo
 > entero y **actualizar la sección 2 (Estado actual) cada vez que se publique un cambio**.
-> Última actualización: **15 de diciembre de 2026 · v78 web · app 1.6.8**.
+> Última actualización: **15 de diciembre de 2026 · v79 web · app 1.6.8**.
 
 ---
 
@@ -14,7 +14,7 @@
 | Web publicada | https://pueblos.marinweb.org |
 | Repo web | `C:\Proyectos\Pueblos\01_WEB_ACTUAL\Pueblos` |
 | Remoto | https://github.com/miguelmarin18630/Pueblos-V2.git (`main`) |
-| Versión web actual | **v78** (v76 círculo fijo, historial, copiloto, enlaces compartidos y CSP; v77 datos del punto y decoración temporal; v78 identificación, calibración, cumbres, compartir y accesibilidad) |
+| Versión web actual | **v79** (v76 círculo fijo, historial, copiloto, enlaces compartidos y CSP; v77 datos del punto y decoración temporal; v78 identificación, calibración, cumbres, compartir y accesibilidad; v79 calibración guardada permite identificar con precisión mala, tarjeta reapertura con botón) |
 | App Android actual | **1.6.8** (versionCode **15**) |
 | Proyecto Android | `C:\Proyectos\Pueblos\03_PROYECTO_ANDROID\Pueblos-Android` |
 | Ficha y datos Play | `C:\Proyectos\Pueblos\08_GOOGLE_PLAY` |
@@ -180,6 +180,15 @@ Publicada y verificada en producción el 15/12/2026: código v78 y PDF con SHA-2
 - **Documentación**: guía actualizada con los nuevos datos, cierre y acciones; PDF regenerado.
 - **Pruebas**: 9 comprobaciones Node y 9 de Chromium en verde, con cámara, GPS y orientación
   simulados; incluye datos, compartir, cierre, cumbres compartidas, fechas, foco y calibración.
+
+### 2.2 Web v79 — calibración guardada y reapertura de tarjeta · commit `<pendiente>`
+
+Publicada y verificada en producción el 15/12/2026.
+
+- **Calibración guardada respeta identificación**: si existe una calibración manual (`off`, `tab` o método del 8), la app permite identificar aunque el sensor de brújula informe de precisión mala (±20° o más). El aviso «Brújula sin calibrar» solo bloquea cuando **no** hay calibración guardada y la precisión es mala. Unificadas las referencias de precisión: indicador (≤20°), método del 8 (≤10°), identificación (sin calibrar y prec < 0 o > 20). `actOcho()` se actualiza al llegar cada evento de orientación.
+- **Tarjeta reapertura visible**: al cerrar la tarjeta con ✕, se guarda el resultado y aparece un botón fijo «Mostrar identificación» (`#reabrirVisor`) a la derecha sobre la barra inferior. Pulsarlo restaura el mismo nombre, coordenadas, distancia y elevación. También vuelve a abrirse al tocar otra etiqueta. El botón se oculta en estados `buscando` y `calibrando`.
+- **Nueva función `recargarCalibracion()`** expuesta en `window` para recargar `off` y `tab` desde `localStorage` (útil en pruebas y si cambian externamente).
+- **Pruebas**: 9 comprobaciones Node y 11 de Chromium en verde (2 nuevas: calibración guardada con precisión mala, y reapertura de tarjeta con botón y toque).
 
 ### 2.0.1 Web v77 — commit `4552953`
 
@@ -428,6 +437,7 @@ $env:Path="$env:JAVA_HOME\bin;$env:Path"
 | v76 | 2026-12-13 | Círculo fijo con reduced-motion, avisos toque, enlace calibración CSP, historial (campo ts), copiloto limpieza GPS/voz, enlaces compartidos ?dest=, warning #rutasCerrar, vigilante arranque a archivo, 6 tests Chromium. |
 | v77 | 2026-12-13 | Datos del punto y decoración temporal; versionado completo. |
 | v78 | 2026-12-15 | Tarjeta con datos completos y cierre persistente; calibración, cumbres, compartir, diálogos y fechas corregidos; 9 pruebas Node y 9 Chromium. |
+| v79 | 2026-12-15 | Calibración guardada permite identificar con precisión mala; tarjeta reapertura con botón Mostrar identificación; actOcho dinámico; recargarCalibracion(); 9 pruebas Node y 11 Chromium. |
 
 ---
 

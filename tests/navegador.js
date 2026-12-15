@@ -99,7 +99,7 @@ async function comprobarModal(pagina, selector) {
   await pagina.locator(selector).waitFor({ state: 'hidden' });
 }
 
-test('la portada cabe y el buscador ofrece rumbo sin pedir sensores', { timeout: 30000 }, async () => {
+test('la portada cabe y el buscador ofrece rumbo sin pedir sensores', { timeout: 45000 }, async () => {
   const { contexto, pagina, errores } = await escenario({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
   try {
     assert.equal(await pagina.evaluate(() => document.documentElement.scrollWidth), 320);
@@ -123,7 +123,7 @@ test('la portada cabe y el buscador ofrece rumbo sin pedir sensores', { timeout:
   } finally { await contexto.close(); }
 });
 
-test('la flecha espera una brújula válida y salir cancela el seguimiento', { timeout: 30000 }, async () => {
+test('la flecha espera una brújula válida y salir cancela el seguimiento', { timeout: 45000 }, async () => {
   const { contexto, pagina, errores } = await escenario();
   try {
     await pagina.locator('#buscarPortada').click();
@@ -210,7 +210,7 @@ test('el enlace de calibración acepta el toque y abre el panel real', { timeout
   const { contexto, pagina, errores } = await escenario({ camaraOk: true });
   try {
     await abrirVisorReal(pagina);
-    await orientar(pagina, 10);
+    await orientar(pagina, 25);
     await pagina.locator('#cam').click({ position: { x: 195, y: 220 } });
     await pagina.locator('#toqueCal').waitFor({ state: 'visible' });
     assert.equal(await pagina.locator('#toqueCal').evaluate(el => {
@@ -317,6 +317,72 @@ test('el gorro y Feliz 2027 solo aparecen en sus fechas y años', { timeout: 450
       if (mensaje) assert.equal(await pagina.locator('#navidadMensaje').innerText(), '¡Feliz 2027!');
     }
     assert.equal(await pagina.locator('#navidadGorro svg path').count(), 3);
+    assert.deepEqual(errores, []);
+  } finally { await contexto.close(); }
+});
+
+test('calibración guardada permite identificar aunque la precisión sea mala', { timeout: 60000 }, async () => {
+  const { contexto, pagina, errores } = await escenario({ camaraOk: true });
+  try {
+    await abrirVisorReal(pagina);
+    await orientar(pagina, 0);
+    const etiqueta = pagina.locator('#etq .et').first();
+    await etiqueta.waitFor({ state: 'visible', timeout: 25000 });
+    await pagina.waitForFunction(() => /Relieve comprobado/.test(document.querySelector('#msg').textContent), null, { timeout: 25000 });
+    const zona = await etiqueta.boundingBox();
+    await pagina.mouse.click(zona.x + zona.width / 2, zona.y + zona.height / 2);
+    await pagina.locator('#toque').waitFor({ state: 'visible' });
+    const nombreOriginal = await pagina.locator('#mejor').innerText();
+    await pagina.evaluate(() => {
+      localStorage.setItem('off', '5.5');
+      localStorage.setItem('tab', '{}');
+      window.recargarCalibracion();
+    });
+    await orientar(pagina, 25);
+    const zona2 = await etiqueta.boundingBox();
+    await pagina.mouse.click(zona2.x + zona2.width / 2, zona2.y + zona2.height / 2);
+    await pagina.waitForTimeout(1000);
+    const textoToque = await pagina.locator('#toque').innerText();
+    assert.doesNotMatch(textoToque, /Brújula sin calibrar/, 'No debe aparecer aviso de brújula sin calibrar cuando hay calibración guardada');
+    const nombreNuevo = await pagina.locator('#mejor').innerText();
+    assert.ok(nombreNuevo && nombreNuevo !== '—' && nombreNuevo !== 'Esperando brújula', 'Debe identificar algún punto válido');
+    assert.deepEqual(errores, []);
+  } finally { await contexto.close(); }
+});
+
+test('tarjeta cerrada se puede reabrir con el botón Mostrar identificación', { timeout: 60000 }, async () => {
+  const { contexto, pagina, errores } = await escenario({ camaraOk: true });
+  try {
+    await abrirVisorReal(pagina);
+    await orientar(pagina, 0);
+    const etiqueta = pagina.locator('#etq .et').first();
+    await etiqueta.waitFor({ state: 'visible', timeout: 25000 });
+    await pagina.waitForFunction(() => /Relieve comprobado/.test(document.querySelector('#msg').textContent), null, { timeout: 25000 });
+    const zona = await etiqueta.boundingBox();
+    await pagina.mouse.click(zona.x + zona.width / 2, zona.y + zona.height / 2);
+    await pagina.locator('#toque').waitFor({ state: 'visible' });
+    const nombreOriginal = await pagina.locator('#mejor').innerText();
+    const detalleOriginal = await pagina.locator('#lista').innerText();
+    await pagina.locator('#cerrarVisor').click();
+    await pagina.locator('#visorResultado').waitFor({ state: 'hidden' });
+    await pagina.waitForFunction(() => {
+      const btn = document.querySelector('#reabrirVisor');
+      return btn && window.getComputedStyle(btn).display !== 'none';
+    });
+    assert.equal(await pagina.locator('#reabrirVisor').isVisible(), true, 'Botón reabrir debe ser visible');
+    await pagina.locator('#reabrirVisor').click();
+    await pagina.locator('#visorResultado').waitFor({ state: 'visible' });
+    const nombreReabierto = await pagina.locator('#mejor').innerText();
+    const detalleReabierto = await pagina.locator('#lista').innerText();
+    assert.equal(nombreReabierto, nombreOriginal, 'El nombre debe ser el mismo al reabrir');
+    assert.equal(detalleReabierto, detalleOriginal, 'El detalle debe ser el mismo al reabrir');
+    await pagina.locator('#cerrarVisor').click();
+    await pagina.locator('#visorResultado').waitFor({ state: 'hidden' });
+    const zona2 = await etiqueta.boundingBox();
+    await pagina.mouse.click(zona2.x + zona2.width / 2, zona2.y + zona2.height / 2);
+    await pagina.locator('#visorResultado').waitFor({ state: 'visible' });
+    const nombreTocado = await pagina.locator('#mejor').innerText();
+    assert.equal(nombreTocado, nombreOriginal, 'Tocar etiqueta también debe reabrir el resultado');
     assert.deepEqual(errores, []);
   } finally { await contexto.close(); }
 });

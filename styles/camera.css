@@ -366,6 +366,28 @@ body.on.resultado-cerrado #visorResultado {
     display: none;
 }
 
+#reabrirVisor { display: none; }
+body.on.resultado-cerrado #reabrirVisor {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    position: fixed;
+    right: 12px;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 74px);
+    z-index: 4;
+    min-height: 42px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: rgba(9, 13, 18, 0.9);
+    color: var(--text);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    font-size: 13px;
+    font-weight: 700;
+}
+body.on.buscando #reabrirVisor,
+body.on.calibrando #reabrirVisor { display: none; }
+
 .res-cab {
     display: flex;
     flex-wrap: wrap;
