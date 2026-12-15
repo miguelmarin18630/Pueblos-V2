@@ -131,7 +131,7 @@ function descomprimirRelieve(buf){
   if(typeof Worker==="undefined")return decodificarRelieve(buf);
   return new Promise(function(resolve,reject){
     var w;
-    try{w=new Worker("scripts/relieve-worker.js?v=81")}catch(error){resolve(decodificarRelieve(buf));return}
+    try{w=new Worker("scripts/relieve-worker.js?v=82")}catch(error){resolve(decodificarRelieve(buf));return}
     var timer=setTimeout(function(){w.terminate();reject(new Error("Tiempo de preparación agotado"))},20000);
     function fin(){clearTimeout(timer);w.terminate()}
     w.onmessage=function(e){fin();if(e.data.error)reject(new Error(e.data.error));else resolve(e.data.relieve)};
@@ -2073,13 +2073,11 @@ function identificarToque(x,y){
       $("toque").style.display="none";
       tTap=setTimeout(finToque,6000);pintar();return;
     }
-    mostrarToque(x,'<div class="toque-nombre"><span style="color:'+COLPK+'">▲</span> '+esc(best.n)+'</div><div class="toque-detalle">'+Math.round(best.e).toLocaleString("es-ES")+' m · a '+distTxt(best.dk)+'</div>');
     historialAgregar({n:best.n,la:best.la,lo:best.lo,t:"peak",pk:true,e:best.e});
     tTap=setTimeout(finToque,6000);pintar();return;
   }
   tapSel=puntoCompleto(best);
   resultadoOculto=false;document.body.classList.remove("resultado-cerrado");
-  mostrarToque(x,'<div class="toque-nombre"><span style="color:'+colorDe(best)+'">●</span> '+esc(best.n)+'</div><div class="toque-detalle">a '+distTxt(best.dk)+'</div>');
   historialAgregar({n:best.n,la:best.la,lo:best.lo,t:best.t||"hamlet"});
   tTap=setTimeout(finToque,6000);
   pintar();

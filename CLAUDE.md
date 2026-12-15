@@ -2,7 +2,7 @@
 
 > **Este manual es obligatorio y vivo.** Cualquier IA que retome el proyecto debe leerlo
 > entero y **actualizar la sección 2 (Estado actual) cada vez que se publique un cambio**.
-> Última actualización: **15 de diciembre de 2026 · v81 web · app 1.6.8**.
+> Última actualización: **15 de diciembre de 2026 · v82 web · app 1.6.8**.
 
 ---
 
@@ -14,7 +14,7 @@
 | Web publicada | https://pueblos.marinweb.org |
 | Repo web | `C:\Proyectos\Pueblos\01_WEB_ACTUAL\Pueblos` |
 | Remoto | https://github.com/miguelmarin18630/Pueblos-V2.git (`main`) |
-| Versión web actual | **v81** (v76 círculo fijo, historial, copiloto, enlaces compartidos y CSP; v77 datos del punto y decoración temporal; v78 identificación, calibración, cumbres, compartir y accesibilidad; v79 calibración guardada permite identificar con precisión mala, tarjeta reapertura con botón; v80 elimina botón Ajustar de tarjeta, usa solo Calibrar en barra inferior; v81 bocadillo de identificación más compacto con flexbox, guía actualizada) |
+| Versión web actual | **v82** (v76 círculo fijo, historial, copiloto, enlaces compartidos y CSP; v77 datos del punto y decoración temporal; v78 identificación, calibración, cumbres, compartir y accesibilidad; v79 calibración guardada permite identificar con precisión mala, tarjeta reapertura con botón; v80 elimina botón Ajustar de tarjeta, usa solo Calibrar en barra inferior; v81 bocadillo más compacto con flexbox; v82 elimina bocadillo duplicado en identificación exitosa, info en tarjeta inferior centrada) |
 | App Android actual | **1.6.8** (versionCode **15**) |
 | Proyecto Android | `C:\Proyectos\Pueblos\03_PROYECTO_ANDROID\Pueblos-Android` |
 | Ficha y datos Play | `C:\Proyectos\Pueblos\08_GOOGLE_PLAY` |
@@ -440,6 +440,7 @@ $env:Path="$env:JAVA_HOME\bin;$env:Path"
 | v79 | 2026-12-15 | Calibración guardada permite identificar con precisión mala; tarjeta reapertura con botón Mostrar identificación; actOcho dinámico; recargarCalibracion(); 9 pruebas Node y 11 Chromium. |
 | v80 | 2026-12-15 | Elimina botón Ajustar de la tarjeta de identificación (duplicado de Calibrar en barra inferior); reduce altura de la tarjeta; 9 pruebas Node y 11 Chromium. |
 | v81 | 2026-12-15 | Bocadillo de identificación (#toque) rediseñado con flexbox column: nombre/icono arriba, detalle (distancia, elevación, precisión) abajo; más compacto y tapa menos la cámara; guía y PDF actualizados; 9 pruebas Node y 11 Chromium. |
+| v82 | 2026-12-15 | Elimina bocadillo #toque en identificación exitosa (duplicado de tarjeta inferior); info va a #visorResultado con nombre centrado; tarjeta más compacta (padding 8px, gap 6px); guía y PDF actualizados; 9 pruebas Node y 11 Chromium. |
 
 ---
 

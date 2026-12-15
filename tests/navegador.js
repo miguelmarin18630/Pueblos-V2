@@ -234,10 +234,10 @@ test('el punto tocado conserva sus datos al mostrarlo, compartirlo y abrir herra
     await pagina.waitForFunction(() => /Relieve comprobado/.test(document.querySelector('#msg').textContent), null, { timeout: 25000 });
     const zona = await etiqueta.boundingBox();
     await pagina.mouse.click(zona.x + zona.width / 2, zona.y + zona.height / 2);
-    await pagina.locator('#toque').waitFor({ state: 'visible' });
+    // Ahora no aparece #toque para identificación exitosa; se muestra en #visorResultado
+    await pagina.waitForFunction(() => document.querySelector('#mejor').textContent.trim() !== '' && document.querySelector('#mejor').textContent !== 'Esperando brújula');
     const nombre = await pagina.locator('#mejor').innerText();
     assert.ok((await pagina.locator('#mejor').boundingBox()).width > 100, 'El nombre no debe quedar aplastado por los botones');
-    assert.match(await pagina.locator('#toque').innerText(), new RegExp(nombre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
     const detalle = await pagina.locator('#lista').innerText();
     assert.match(detalle, /\d{1,2}\.\d{4}, -\d\.\d{4}/);
     assert.match(detalle, /\d+(?:,\d)? km/);
